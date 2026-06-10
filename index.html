@@ -10,8 +10,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="ZenBot">
-  <!-- Typography: DM Serif Display + Outfit -->
-  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <!-- Typography: DM Serif Display + Outfit — loaded non-render-blocking (media-swap trick):
+       a print stylesheet never blocks first paint; onload flips it live once fetched. The iOS
+       wrapper has no SW to cap a stalled fetch, and styles.css ships Georgia/-apple-system fallbacks. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -43,7 +47,7 @@
       </div>
 
       <div class="presets-section">
-        <label class="presets-label">Quick start:</label>
+        <label class="presets-label">Quick start</label>
         <div class="preset-buttons">
           <button type="button" class="preset-btn" data-topic="Detailed focus on breathing" data-duration="8">
             Breathing Focus <span class="preset-duration">8 min</span>
@@ -59,8 +63,9 @@
 
       <form id="meditationForm">
         <div class="form-group">
-          <label for="prompt">What topic?</label>
-          <input type="text" id="prompt" name="prompt" required>
+          <label for="prompt">Topic</label>
+          <!-- No `required`: bells-only sits are topicless; the submit handler validates. -->
+          <input type="text" id="prompt" name="prompt" placeholder="the breath, restlessness, gratitude…">
         </div>
         <div class="form-row">
           <div class="form-group">
@@ -293,6 +298,8 @@
   </section>
 
   <!-- JavaScript -->
+  <!-- Optional local secrets (gitignored; 404s harmlessly when absent) -->
+  <script src="env.local.js"></script>
   <script src="js/config.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/kb.js"></script>

@@ -17,3 +17,6 @@
 /ios/DerivedData/
 /ios/ZenBot.xcodeproj/
 /ios/ZenBot/Info.plist
+
+# Local secrets (pre-seeded API keys)
+/env.local.js

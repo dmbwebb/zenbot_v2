@@ -7,8 +7,20 @@ window.addEventListener('DOMContentLoaded', async () => {
     UI.showScreen('home');
 
     // ----- navigation -----
+    // A sit keeps playing if the user navigates away; the sit screen is only ever
+    // shown by UI.startSit, so the "Sit" tab doubles as the route back to it.
+    const sitResumable = () =>
+        UI.activeSession && audioManager.player.src && !audioManager.player.ended &&
+        (audioManager.isPlaying || audioManager.player.currentTime > 0);
     document.querySelectorAll('.nav-link').forEach(btn => {
-        btn.addEventListener('click', () => UI.showScreen(btn.dataset.nav));
+        btn.addEventListener('click', () => {
+            if (btn.dataset.nav === 'home' && sitResumable()) {
+                UI.showScreen('sit');
+                btn.classList.add('active'); // no nav-link maps to 'sit'
+                return;
+            }
+            UI.showScreen(btn.dataset.nav);
+        });
     });
 
     // ----- home -----
@@ -88,11 +100,14 @@ window.addEventListener('DOMContentLoaded', async () => {
     });
 
     audioManager.onComplete = () => {
-        // Let the final bell ring out, then move to reflection — unless the user
-        // already left the sit screen (manual Finish, new session, etc.).
+        // Let the final bell ring out, then move to reflection. Fires only at the
+        // natural end of the timeline (stopPlayback pauses, so manual Finish and
+        // new sessions never reach here) — finalize even if the user navigated
+        // away mid-sit, or the session would never be saved to the journal. Skip
+        // only if reflect is already open (user hit Finish during the 1.5s wait).
         setTimeout(() => {
-            const sitVisible = document.querySelector('[data-screen="sit"]').style.display !== 'none';
-            if (sitVisible) UI.finishSit();
+            const reflectVisible = document.querySelector('[data-screen="reflect"]').style.display !== 'none';
+            if (UI.activeSession && !reflectVisible) UI.finishSit();
         }, 1500);
     };
     audioManager.onPlayState = (isPlaying) => {
@@ -138,10 +153,23 @@ window.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('speedRange').addEventListener('input', (e) => {
         document.getElementById('speedValue').textContent = `${e.target.value}×`;
     });
-    document.getElementById('resetPathBtn').addEventListener('click', () => {
-        if (confirm('Reset the Retreat Path to stage 1?')) {
+    // Two-tap confirm — native confirm() is a silent no-op in the iOS WKWebView
+    // (no WKUIDelegate), so the button itself asks for confirmation.
+    const resetPathBtn = document.getElementById('resetPathBtn');
+    let resetPathTimer = null;
+    resetPathBtn.addEventListener('click', () => {
+        if (resetPathTimer) {
+            clearTimeout(resetPathTimer);
+            resetPathTimer = null;
+            resetPathBtn.textContent = 'Reset path to stage 1';
             Journal.resetPath();
             UI.renderHome();
+        } else {
+            resetPathBtn.textContent = 'Tap again to confirm';
+            resetPathTimer = setTimeout(() => {
+                resetPathTimer = null;
+                resetPathBtn.textContent = 'Reset path to stage 1';
+            }, 4000);
         }
     });
     document.getElementById('importReadingsInput').addEventListener('change', async (e) => {

@@ -38,8 +38,13 @@ const TTS = {
 
     async _elevenLabs(text, { previousText, nextText, audioContext }) {
         const s = Storage.getSettings();
-        // Gentle pause between sentences within the block (kept sparse for stability).
-        const spoken = this.splitSentences(text).join(' <break time="1.0s" /> ');
+        // Gentle pause between sentences within the block — kept sparse: ElevenLabs
+        // warns too many break tags per request causes instability, so long blocks
+        // (talk paragraphs) go through unmodified and natural prosody paces them.
+        const sentences = this.splitSentences(text);
+        const spoken = sentences.length <= 4
+            ? sentences.join(' <break time="1.0s" /> ')
+            : text;
 
         const body = {
             text: spoken,

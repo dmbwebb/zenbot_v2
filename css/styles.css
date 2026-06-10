@@ -1,7 +1,8 @@
 /* ZenBot - Refined Zen Design System */
 
-/* Typography: DM Serif Display for headings, Outfit for body */
-@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Outfit:wght@300;400;500;600&display=swap');
+/* Typography: DM Serif Display for headings, Outfit for body — loaded from index.html
+   via a non-render-blocking <link>. No @import here: it would silently re-introduce a
+   render-blocking fetch of the same URL. */
 
 /* ===== CSS Variables ===== */
 :root {
@@ -13,13 +14,14 @@
 
   --text-primary: #2C2C2C;
   --text-secondary: #5A5A5A;
-  --text-muted: #8A8A8A;
+  --text-muted: #6F6F6F; /* WCAG AA: ~5.0:1 on white, ~4.6:1 on --bg-primary (was #8A8A8A ≈ 3.5:1) */
 
   --accent-sage: #6B8F71;
   --accent-sage-light: #9BB59F;
   --accent-sage-dark: #4A6E50;
   --accent-warm: #C9A96E;
   --accent-warm-light: #DFC9A0;
+  --accent-warm-dark: #7E6330;
   --accent-stone: #B5A999;
 
   /* Shadows - Warm, layered */
@@ -143,11 +145,11 @@ h1 {
 label {
   display: block;
   font-family: var(--font-body);
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 500;
   color: var(--text-secondary);
   margin-bottom: var(--space-sm);
-  letter-spacing: 0.03em;
+  letter-spacing: 0.07em; /* all-caps wants more tracking than mixed case */
   text-transform: uppercase;
 }
 
@@ -435,7 +437,7 @@ button[type="submit"]:not(:disabled)::after {
 
 .time-display {
   font-family: var(--font-body);
-  font-size: 1.1rem;
+  font-size: 1.35rem; /* the quiet focal anchor of the sit screen */
   font-weight: 300;
   color: var(--text-primary);
   margin-bottom: var(--space-md);
@@ -446,7 +448,7 @@ button[type="submit"]:not(:disabled)::after {
 .audio-progress-bar {
   width: 100%;
   height: 4px;
-  background: rgba(44, 44, 44, 0.06);
+  background: rgba(44, 44, 44, 0.1); /* 0.06 was a near-invisible hairline on the white card */
   border-radius: var(--radius-full);
   overflow: hidden;
   margin-bottom: var(--space-xl);
@@ -770,6 +772,7 @@ button[type="submit"]:not(:disabled)::after {
 .path-stage {
   font-family: var(--font-display);
   font-size: 1.05rem;
+  line-height: 1.35; /* serif title wraps to two lines on phones — body's 1.65 reads gappy */
   color: var(--text-primary);
 }
 
@@ -786,6 +789,7 @@ button[type="submit"]:not(:disabled)::after {
   font-size: 0.85rem;
   letter-spacing: 0.05em;
   white-space: nowrap;
+  flex-shrink: 0; /* never clip the label — .path-card-text wraps instead */
 }
 
 .path-btn:hover {
@@ -867,7 +871,7 @@ textarea:focus {
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: var(--accent-warm);
+  color: var(--accent-warm-dark); /* --accent-warm is ~2:1 on --bg-warm; this is ~4.8:1 */
   margin: 0 0 var(--space-md) 0;
 }
 
@@ -937,7 +941,7 @@ textarea:focus {
   color: var(--text-muted);
 }
 
-.prepare-container .text-btn, .sit-container .text-btn {
+.prepare-container .text-btn, .sit-container .text-btn, #skipReflectionBtn {
   display: block;
   margin: var(--space-md) auto 0;
 }
@@ -977,9 +981,9 @@ textarea:focus {
 }
 
 .rating-label {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 500;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.07em; /* match form labels */
   color: var(--text-secondary);
   text-transform: uppercase;
 }
@@ -1175,6 +1179,7 @@ textarea:focus {
 }
 
 .chat-input-row button {
+  width: auto; /* override button[type="submit"] { width: 100% } — it starves the flex input to a sliver */
   background: var(--accent-sage);
   color: white;
   padding: 0 var(--space-lg);

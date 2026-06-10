@@ -46,12 +46,25 @@ const Storage = {
                 this._set(CONFIG.settingsKey, settings);
             }
         }
+        // env.local.js (gitignored, local/iOS-bundle only) seeds keys not set in the UI.
+        // Overlay at read time — never persisted, so removing the file removes the keys.
+        const env = window.ZENBOT_ENV || {};
+        if (!settings.anthropicKey && env.ANTHROPIC_API_KEY) settings.anthropicKey = env.ANTHROPIC_API_KEY;
+        if (!settings.elevenlabsKey && env.ELEVENLABS_API_KEY) settings.elevenlabsKey = env.ELEVENLABS_API_KEY;
+        if (!settings.openaiKey && env.OPENAI_API_KEY) settings.openaiKey = env.OPENAI_API_KEY;
         return settings;
     },
 
     saveSettings(patch) {
         const settings = Object.assign(this.getSettings(), patch);
-        this._set(CONFIG.settingsKey, settings);
+        // Env-seeded keys stay overlay-only (see getSettings): blank them before
+        // persisting, otherwise rotating/removing env.local.js silently has no effect.
+        const env = window.ZENBOT_ENV || {};
+        const persisted = Object.assign({}, settings);
+        if (env.ANTHROPIC_API_KEY && persisted.anthropicKey === env.ANTHROPIC_API_KEY) persisted.anthropicKey = '';
+        if (env.ELEVENLABS_API_KEY && persisted.elevenlabsKey === env.ELEVENLABS_API_KEY) persisted.elevenlabsKey = '';
+        if (env.OPENAI_API_KEY && persisted.openaiKey === env.OPENAI_API_KEY) persisted.openaiKey = '';
+        this._set(CONFIG.settingsKey, persisted);
         return settings;
     },
 
@@ -76,6 +89,10 @@ const Storage = {
         }
         if (typeof journal.path.sitsAtStage !== 'number') journal.path.sitsAtStage = 0;
         if (!Array.isArray(journal.sessions)) journal.sessions = [];
+        // Drop malformed entries (null, numbers, id-less objects): a single bad
+        // session bricks boot (renderHome -> stats() throws), and filtering at
+        // read time also heals already-corrupt persisted journals.
+        journal.sessions = journal.sessions.filter(s => s && typeof s === 'object' && typeof s.id === 'string');
         if (!Array.isArray(journal.shownReadings)) journal.shownReadings = [];
         if (!Array.isArray(journal.shownTalkThemes)) journal.shownTalkThemes = [];
         return journal;

@@ -3,7 +3,7 @@
 const Journal = {
     newSession({ topic, duration, guidance, mode, pathStage }) {
         return {
-            id: 's' + Date.now(),
+            id: 's' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
             date: new Date().toISOString(),
             topic,
             duration,

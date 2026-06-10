@@ -33,11 +33,32 @@ targets:
       path: ZenBot/Info.plist
       properties:
         CFBundleDisplayName: ZenBot
-        CFBundleShortVersionString: "3.0.0"
-        CFBundleVersion: "1"
+        CFBundleShortVersionString: "3.1.0"
+        CFBundleVersion: "2"
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         UIBackgroundModes:
           - audio
         ITSAppUsesNonExemptEncryption: false
+
+  ZenBotTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - ZenBotTests
+    dependencies:
+      - target: ZenBot
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  ZenBot:
+    build:
+      targets:
+        ZenBot: all
+    test:
+      targets:
+        - ZenBotTests

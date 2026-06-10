@@ -19,11 +19,27 @@ struct ZenBotApp: App {
     }
 }
 
-// Activates the audio session when JS reports playback, and re-activates after
-// interruptions (calls, Siri) end. .playback + UIBackgroundModes audio keeps the
-// meditation playing with the screen locked.
+protocol AudioSessionControlling {
+    func activate()
+}
+
+struct SystemAudioSession: AudioSessionControlling {
+    func activate() { try? AVAudioSession.sharedInstance().setActive(true) }
+}
+
+/* Owns audio-session lifecycle around WKWebView media. CRITICAL (real-device bug,
+   2026-06-10): the JS 'play' message must NOT activate the audio session. WebKit's
+   media process activates the app session itself when the <audio> element starts;
+   a second setActive(true) arriving ~0.2s later (the JS->native message latency)
+   interrupts the just-started playback — the sit freezes at 0:00.2 on device. The
+   simulator's audio session is a stub, so it never reproduces there. Category at
+   app init + UIBackgroundModes audio is all lock-screen playback needs; the only
+   legitimate re-activation is after a system interruption ENDS. */
 final class AudioSessionBridge: NSObject, WKScriptMessageHandler {
-    override init() {
+    private let session: AudioSessionControlling
+
+    init(session: AudioSessionControlling = SystemAudioSession()) {
+        self.session = session
         super.init()
         NotificationCenter.default.addObserver(
             self, selector: #selector(handleInterruption),
@@ -32,9 +48,7 @@ final class AudioSessionBridge: NSObject, WKScriptMessageHandler {
 
     func userContentController(_ userContentController: WKUserContentController,
                                didReceive message: WKScriptMessage) {
-        if message.body as? String == "play" {
-            try? AVAudioSession.sharedInstance().setActive(true)
-        }
+        // 'play' intentionally does nothing — see the class comment.
     }
 
     @objc private func handleInterruption(_ notification: Notification) {
@@ -42,7 +56,7 @@ final class AudioSessionBridge: NSObject, WKScriptMessageHandler {
               let typeValue = info[AVAudioSessionInterruptionTypeKey] as? UInt,
               let type = AVAudioSession.InterruptionType(rawValue: typeValue),
               type == .ended else { return }
-        try? AVAudioSession.sharedInstance().setActive(true)
+        session.activate()
     }
 }
 

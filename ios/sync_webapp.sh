@@ -10,7 +10,7 @@ for f in ../kb/principles.json ../kb/techniques.json ../kb/path.json ../kb/readi
   [ -f "$f" ] || { echo "ERROR: $f missing — build the KB first (see kb_build/)"; exit 1; }
 done
 rsync -a --delete \
-  --include='/index.html' --include='/manifest.webmanifest' \
+  --include='/index.html' --include='/manifest.webmanifest' --include='/env.local.js' \
   --include='/css/***' --include='/js/***' --include='/kb/***' \
   --include='/assets/***' --include='/icons/***' \
   --exclude='*' \

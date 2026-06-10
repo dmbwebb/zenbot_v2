@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zenbot-cache-v3';
+const CACHE_NAME = 'zenbot-cache-v4';
 
 const ASSETS_TO_CACHE = [
     './',
@@ -27,7 +27,10 @@ self.addEventListener('install', event => {
         caches.open(CACHE_NAME)
             .then(cache => cache.addAll(ASSETS_TO_CACHE))
             .then(() => self.skipWaiting())
-            .catch(error => console.error('Cache install error:', error))
+            .catch(error => {
+                console.error('Cache install error:', error);
+                throw error; // fail the install so the old SW and its cache stay live
+            })
     );
 });
 

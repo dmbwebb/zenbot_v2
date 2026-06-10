@@ -1,6 +1,6 @@
 /* config.js — constants, defaults, model & voice registries */
 
-const VERSION = '3.0';
+const VERSION = '3.1';
 const DEBUG = false;
 
 const CONFIG = {
@@ -12,7 +12,7 @@ const CONFIG = {
             { id: 'claude-sonnet-4-6', label: 'Sonnet 4.6 (faster)' },
         ],
         openai: [
-            { id: 'gpt-5.1', label: 'GPT-5.1' },
+            { id: 'gpt-5.5', label: 'GPT-5.5' },
         ],
     },
     defaultModel: 'claude-fable-5',

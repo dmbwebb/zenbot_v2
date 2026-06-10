@@ -5,6 +5,7 @@ const UI = {
     activeScript: null,
     chatMessages: [],
     _genToken: 0,
+    _lastBeginAt: 0,
 
     // ---------- utilities ----------
     showScreen(name) {
@@ -102,11 +103,18 @@ const UI = {
         }
         document.getElementById('homeReadingIntro').textContent = passage.intro_line || '';
         document.getElementById('homeReadingText').textContent = passage.text;
-        document.getElementById('homeReadingCard').style.display = 'block';
+        const card = document.getElementById('homeReadingCard');
+        card.style.display = 'block';
+        // The card sits below the fold — without this, clicking the button looks like a no-op.
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     },
 
     // ---------- prepare & generate ----------
     async beginSession({ topic, duration, guidance, mode, pathStage }) {
+        // Debounce accidental double-clicks — each call kicks off paid LLM work
+        // (the _genToken guard discards the first result but not its cost).
+        if (Date.now() - this._lastBeginAt < 1000) return;
+        this._lastBeginAt = Date.now();
         const token = ++this._genToken;
         const isCancelled = () => token !== this._genToken;
         const isBells = guidance === 'bells-only';
@@ -178,7 +186,7 @@ const UI = {
                 await audioManager.createBellsOnlyMeditation(duration, interval, meta, isCancelled);
                 progressFill.style.width = '100%';
             } else {
-                statusText.textContent = 'Composing your meditation…';
+                statusText.textContent = 'Composing your sit…';
                 progressFill.style.width = '8%';
                 const technique = KB.matchTechnique(topic, pathStage ? pathStage.technique_key : null);
                 const promptParts = Prompts.meditationScript({ topic, duration, guidance, technique, pathStage, passage });
@@ -206,7 +214,7 @@ const UI = {
         } catch (error) {
             if (error.cancelled || isCancelled()) return;
             console.error('Generation failed:', error);
-            this.showError(`Could not prepare the meditation: ${error.message}`);
+            this.showError(`Could not prepare the sit: ${error.message}`);
             this.showScreen('home');
         }
     },
@@ -342,14 +350,8 @@ const UI = {
 
         Journal.saveSession(session);
         if (session.mode === 'path') {
-            Journal.recordPathSit();
-            if (Journal.pathReadyToAdvance()) {
-                const next = Journal.pathState().stage + 1;
-                if (KB.path && KB.path.stages.some(s => s.stage === next)) {
-                    Journal.advancePath();
-                    closing += `\n\nYou've completed this stage of the path — next sit begins stage ${next}.`;
-                }
-            }
+            const next = this._recordPathSit();
+            if (next) closing += `\n\nYou've completed this stage of the path — next sit begins stage ${next}.`;
         }
 
         document.getElementById('reflectForm').style.display = 'none';
@@ -363,10 +365,25 @@ const UI = {
         if (this.activeSession) {
             this.activeSession.completed = true;
             Journal.saveSession(this.activeSession);
-            if (this.activeSession.mode === 'path') Journal.recordPathSit();
+            if (this.activeSession.mode === 'path') this._recordPathSit();
             this.activeSession = null;
         }
         this.showScreen('home');
+    },
+
+    // Count a path sit and advance the stage when the suggested sits are done —
+    // skipped reflections must progress the path too. Returns the new stage
+    // number when it advances, else null.
+    _recordPathSit() {
+        Journal.recordPathSit();
+        if (Journal.pathReadyToAdvance()) {
+            const next = Journal.pathState().stage + 1;
+            if (KB.path && KB.path.stages.some(s => s.stage === next)) {
+                Journal.advancePath();
+                return next;
+            }
+        }
+        return null;
     },
 
     // Extract <tag>…</tag> sections from a model response.
@@ -381,6 +398,8 @@ const UI = {
 
     // ---------- evening talk ----------
     async beginTalk() {
+        if (Date.now() - this._lastBeginAt < 1000) return; // same double-tap debounce as beginSession
+        this._lastBeginAt = Date.now();
         if (!this.keysReady()) return;
         if (!TTS.available()) {
             this.showError('Add an ElevenLabs (or OpenAI) key in Settings for the voice.');
@@ -450,9 +469,10 @@ const UI = {
 
         const journal = Storage.getJournal();
         const box = document.getElementById('insightsBox');
-        if (journal.insights) {
-            box.innerHTML = this.mdToHtml(journal.insights);
-        }
+        // Unconditional: an import can clear insights, and the box must reset too.
+        box.innerHTML = journal.insights
+            ? this.mdToHtml(journal.insights)
+            : '<em>No notes yet — your teacher\'s notebook builds as you reflect after each sit.</em>';
 
         const list = document.getElementById('sessionList');
         list.innerHTML = '';
@@ -466,8 +486,15 @@ const UI = {
             item.className = 'session-item';
             const date = new Date(s.date);
             const dateStr = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-            const ratings = s.ratings
-                ? ` · ${s.ratings.concentration}/${s.ratings.mindfulness}/${s.ratings.effort}` : '';
+            // Only the dimensions actually rated (readRatings omits the rest); initials
+            // match the reflect-screen labels Concentration/Mindfulness/Energy.
+            let ratings = '';
+            if (s.ratings) {
+                const parts = ['concentration', 'mindfulness', 'effort']
+                    .filter(k => s.ratings[k] >= 1)
+                    .map(k => k[0].toUpperCase() + s.ratings[k]);
+                if (parts.length) ratings = ' · ' + parts.join(' ');
+            }
             item.innerHTML = `
                 <div class="session-head">
                     <span class="session-date">${dateStr}</span>
@@ -489,10 +516,17 @@ const UI = {
     },
 
     // ---------- teacher chat ----------
+    _chatBusy: false,
     async sendChat() {
+        // One turn in flight at a time — a second send mid-stream would interleave
+        // user/assistant roles in chatMessages and break every later request.
+        if (this._chatBusy) return;
         const input = document.getElementById('chatInput');
         const question = input.value.trim();
         if (!question || !this.keysReady()) return;
+        this._chatBusy = true;
+        const sendBtn = document.getElementById('chatSendBtn');
+        sendBtn.disabled = true;
         input.value = '';
         document.getElementById('chatEmpty')?.remove();
 
@@ -528,6 +562,9 @@ const UI = {
         } catch (error) {
             this.chatMessages.pop(); // don't silently re-ask the failed turn next time
             replyMsg.textContent = 'Could not reach the teacher: ' + error.message;
+        } finally {
+            this._chatBusy = false;
+            sendBtn.disabled = false;
         }
     },
 
