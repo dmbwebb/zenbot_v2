@@ -30,7 +30,7 @@ const Storage = {
             model: CONFIG.defaultModel,
             ttsProvider: 'auto',            // 'auto' | 'elevenlabs' | 'openai'
             elevenVoiceId: CONFIG.elevenlabs.defaultVoiceId,
-            elevenVoiceName: 'Brian (deep, resonant, comforting)',
+            elevenVoiceName: 'George (warm storyteller)',
             elevenSpeed: CONFIG.elevenlabs.voiceSettings.speed,
             openaiVoice: 'onyx',
             userName: 'Duncan',

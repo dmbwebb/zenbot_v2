@@ -29,7 +29,7 @@ const CONFIG = {
     },
     elevenlabs: {
         baseUrl: 'https://api.elevenlabs.io/v1',
-        defaultVoiceId: 'nPczCjzI2devNBz1zQrb', // Brian — deep, resonant, comforting
+        defaultVoiceId: 'JBFqnCBsd6RMkjVDRZzb', // George — warm British storyteller (Brian judged annoying in practice)
         defaultModelId: 'eleven_multilingual_v2',
         outputFormat: 'mp3_44100_128',
         voiceSettings: {
@@ -41,8 +41,8 @@ const CONFIG = {
         },
         // Premade voices that suit meditation (IDs verified against GET /v1/voices, Jun 2026).
         suggestedVoices: [
-            { id: 'nPczCjzI2devNBz1zQrb', name: 'Brian (deep, resonant, comforting)' },
             { id: 'JBFqnCBsd6RMkjVDRZzb', name: 'George (warm storyteller)' },
+            { id: 'nPczCjzI2devNBz1zQrb', name: 'Brian (deep, resonant)' },
             { id: 'onwK4e9ZLuTAKqWW03F9', name: 'Daniel (steady)' },
             { id: 'pqHfZKP75CvOlQylNhV4', name: 'Bill (wise, mature)' },
             { id: 'pFZP5JQG7iQjIQuC4Bku', name: 'Lily (velvety)' },
