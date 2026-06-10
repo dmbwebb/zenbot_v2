@@ -43,6 +43,8 @@ SwiftUI + WKWebView over a custom `zenbot://` scheme; bundles the web app + full
 - Bump `VERSION` in `js/config.js` AND the cache name in `sw.js` (`zenbot-cache-vN`) for any change — the SW serves stale assets otherwise.
 
 ## Testing
+- The simulator's AVAudioSession is a stub — device-only session bugs (e.g. the v3.0 "freezes at 0.2s" play-message `setActive` race) do NOT reproduce there. Unit-test session lifecycle via the injectable `AudioSessionControlling` in ZenBotTests; never add `setActive` calls around playback start.
+- iOS tests: `cd ios && xcodegen generate && xcodebuild test -project ZenBot.xcodeproj -scheme ZenBot -destination 'platform=iOS Simulator,id=<sim>' -derivedDataPath DerivedData` (PlaybackTests loads the real web app over zenbot:// in a real WKWebView).
 - `python3 -m http.server 8777` in the repo, then `~/.venvs/lifecoach/bin/python kb_build/smoke_test.py` (headless Playwright; checks all screens, settings persistence, journal render, prompt builders, PWA assets).
 - Playwright's chromium has no mp3 codec — audio decode paths can't be smoke-tested headlessly; test bells/TTS in real Safari/Chrome.
 - No keys on this machine: LLM/TTS calls can't be integration-tested locally; API shapes are documented in `kb_build/research_anthropic.md` (+ `research_apis_verified.md` when present).
