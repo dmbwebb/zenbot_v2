@@ -30,7 +30,7 @@ const Journal = {
         return journal;
     },
 
-    updateInsights(insights, suggestion) {
+    updateInsights(insights) {
         const journal = Storage.getJournal();
         journal.insights = insights || journal.insights;
         journal.insightsUpdated = new Date().toISOString();

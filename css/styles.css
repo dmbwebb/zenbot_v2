@@ -244,21 +244,6 @@ button[type="submit"] {
   letter-spacing: 0.08em;
 }
 
-/* Secondary button style for API key form */
-#apiKeyForm button[type="submit"] {
-  background: transparent;
-  color: var(--text-secondary);
-  border: 1.5px solid rgba(44, 44, 44, 0.12);
-  box-shadow: none;
-  text-transform: uppercase;
-}
-
-#apiKeyForm button[type="submit"]:hover {
-  background: var(--bg-accent);
-  color: var(--text-primary);
-  border-color: rgba(44, 44, 44, 0.2);
-}
-
 button[type="submit"]:hover:not(:disabled) {
   background: var(--accent-sage-dark);
   transform: translateY(-1px);
@@ -364,24 +349,7 @@ button[type="submit"]:not(:disabled)::after {
   transition: all var(--transition-fast);
 }
 
-/* Field highlight animation */
-@keyframes fieldHighlight {
-  0% { background-color: var(--bg-secondary); }
-  50% { background-color: rgba(107, 143, 113, 0.06); }
-  100% { background-color: var(--bg-secondary); }
-}
-
-.field-highlight {
-  animation: fieldHighlight 0.6s ease;
-}
-
 /* ===== Progress Indicator ===== */
-.progress-container {
-  display: none;
-  margin: var(--space-xl) 0;
-  text-align: center;
-}
-
 .progress-bar {
   width: 100%;
   height: 3px;
@@ -425,16 +393,6 @@ button[type="submit"]:not(:disabled)::after {
 }
 
 /* ===== Audio Player ===== */
-.audio-player {
-  display: none;
-  margin: var(--space-xl) 0;
-  padding: var(--space-xl) var(--space-lg);
-  background: var(--bg-warm);
-  border-radius: var(--radius-md);
-  text-align: center;
-  border: 1px solid rgba(44, 44, 44, 0.04);
-}
-
 .time-display {
   font-family: var(--font-body);
   font-size: 1.35rem; /* the quiet focal anchor of the sit screen */

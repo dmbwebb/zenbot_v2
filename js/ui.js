@@ -331,7 +331,7 @@ const UI = {
             session.suggestion = parsed.suggestion || '';
             // Guard the notebook: never overwrite with something that isn't a notebook.
             if (parsed.insights && parsed.insights.length > 200 && parsed.insights.includes('**Current edge**')) {
-                Journal.updateInsights(parsed.insights, parsed.suggestion);
+                Journal.updateInsights(parsed.insights);
             } else if (parsed.insights) {
                 console.warn('Insights rejected (malformed) — keeping previous notebook');
             }
