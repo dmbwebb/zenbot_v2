@@ -1,116 +1,51 @@
 # ZenBot Project Guide
 
 ## Project Overview
-ZenBot is an AI-powered meditation guide web application that generates personalized guided meditations using OpenAI's GPT-4 and text-to-speech capabilities. It runs entirely in the browser for privacy.
+ZenBot v3 is a personal AI meditation guide grounded in Joseph Goldstein's *The Experience
+of Insight*. Browser-only (no backend): Claude generates vipassana-style guided meditations,
+ElevenLabs voices them, a cumulative practice journal feeds every prompt, and a curated
+knowledge base distilled from the book grounds the teaching voice.
 
-## Project Structure
-```
-zenbot_v2/
-├── index.html          # Main application page
-├── debug.html          # Debug/testing page
-├── sw.js              # Service worker for offline capability
-├── test.sh            # Test script
-├── prompt_template.txt # Template for meditation prompts
-├── assets/
-│   └── meditation-bell.mp3  # Sound effects
-├── css/
-│   └── styles.css     # Application styles
-└── js/
-    ├── api.js         # OpenAI API integration
-    ├── audio.js       # Audio playback and controls
-    └── main.js        # Main application logic
-```
+## Architecture
+Vanilla JS globals, no frameworks, no build step. Load order in `index.html` matters:
+`config → storage → kb → journal → prompts → llm → tts → audio → ui → main`.
 
-## Key Technologies
-- **Frontend**: Vanilla JavaScript, HTML5, CSS3
-- **APIs**: OpenAI GPT-4 (text generation), OpenAI TTS (text-to-speech)
-- **Audio**: Web Audio API for precise playback control
-- **Offline**: Service Workers for offline capability
-- **Deployment**: GitHub Pages static hosting
+| File | Owns |
+|---|---|
+| `js/config.js` | VERSION, model registry, ElevenLabs voice/config defaults |
+| `js/storage.js` | localStorage (settings `zenbot_settings_v1`, journal `zenbot_journal_v1`, imported readings) |
+| `js/kb.js` | loads `kb/*.json`; pickReading / matchTechnique / currentPathStage / pickTalkTheme |
+| `js/journal.js` | session records, stats/streak, Retreat Path progression |
+| `js/prompts.js` | ALL prompt builders — teacher system prompt assembled from KB style guide |
+| `js/llm.js` | Anthropic browser client (always streams; SSE parse) + OpenAI fallback |
+| `js/tts.js` | ElevenLabs per-block TTS with `<break>` tags + previous/next_text; OpenAI per-sentence fallback |
+| `js/audio.js` | builds sits as a mono 22.05kHz Int16 WAV timeline (silence = free zeros), plays via ONE `<audio>` element + Media Session — on iOS only `<audio>` survives screen lock (Web Audio gets "interrupted"); never regress to BufferSourceNode playback |
+| `js/ui.js` | screen router + flows (prepare/sit/reflect/journal/teacher/settings) |
+| `js/main.js` | boot, event wiring, keyboard shortcuts, SW registration |
 
-## Development Guidelines
+## Critical API facts (verified Jun 2026 — don't regress these)
+- Anthropic browser CORS opt-in header: `anthropic-dangerous-direct-browser-access: true`; `anthropic-version: 2023-06-01`.
+- `claude-fable-5` and `claude-opus-4-8` reject `temperature`/`top_p` — never send them. A `thinking` block may precede the text block; thinking tokens count toward `max_tokens`, so keep generous limits.
+- Always stream Anthropic calls (`LLM.complete` streams under the hood) — long non-streamed generations drop.
+- ElevenLabs: `POST /v1/text-to-speech/{voice_id}?output_format=mp3_44100_128`, header `xi-api-key`; `voice_settings.speed` exists (default 1.0); break tags `<break time="1.0s" />` max 3s, sparse use only; `previous_text`/`next_text` for prosody continuity. Default voice: Brian `nPczCjzI2devNBz1zQrb`.
+- No API keys live in this repo or on the Pages site — Duncan pastes them into Settings (localStorage).
 
-### Version Management
-- **IMPORTANT**: Always update the VERSION constant in `js/main.js` when making changes
-- Version format: Major.Minor (e.g., '2.2')
-- Update version for any feature additions, bug fixes, or significant changes
-- Version is displayed in the UI for debugging purposes
+## Knowledge base (kb/)
+- `principles.json` (style guide + principles + talk themes), `techniques.json` (instruction modules), `path.json` (Retreat Path stages): paraphrased, committed.
+- `readings.json` (verbatim passages + pith quotes): **gitignored — never commit or publish** (repo is public, GitHub Pages live). Import into browsers via Settings → Readings.
+- `kb_build/` (gitignored): raw per-chapter extracts from the book, research notes, build scripts. Source book: `~/Downloads/experience_of_insight_goldstein/`.
+- Prompt builders in `prompts.js` must keep working when any KB file is missing (hosted version without readings).
 
-### Testing
-- Run tests using: `./test.sh`
-- No package.json - this is a pure vanilla JS project
-- Test in both desktop and mobile browsers
+## iOS wrapper (ios/)
+SwiftUI + WKWebView over a custom `zenbot://` scheme; bundles the web app + full KB via `sync_webapp.sh` (gitignored copy — always re-run after web edits). `webkit.messageHandlers.zenbotAudio.postMessage('play')` activates AVAudioSession lazily. TestFlight: `./testflight.sh` (needs the one-time ASC app record — see ios/README.md).
 
-### Code Style
-- Vanilla JavaScript (no frameworks)
-- ES6+ features supported
-- Modular structure with separate files for API, audio, and main logic
+## Version Management
+- Bump `VERSION` in `js/config.js` AND the cache name in `sw.js` (`zenbot-cache-vN`) for any change — the SW serves stale assets otherwise.
 
-### Key Features to Maintain
-1. Privacy-first: API keys never stored server-side
-2. Browser-based: All processing happens client-side
-3. Mobile-friendly: Must work on mobile browsers
-4. Offline capability: Service worker implementation
-5. Audio controls: Full playback control (play, pause, resume, stop, skip forward/back)
-6. Progress tracking: Visual progress bar for meditation playback
-7. Enhanced iOS compatibility: Special handling for iOS audio restrictions
-
-## Important Files
-
-### Main Application Logic
-- `js/main.js`: Core application logic and UI interactions
-- `js/api.js`: OpenAI API integration for GPT-4 and TTS
-- `js/audio.js`: Audio playback management and controls
-
-### User Interface
-- `index.html`: Main application interface
-- `css/styles.css`: Application styling
-
-### Configuration
-- `prompt_template.txt`: Template for generating meditation prompts
-
-## API Integration
-- Uses OpenAI's GPT-4 for generating meditation scripts
-- Uses OpenAI's Text-to-Speech API for converting scripts to audio
-- API key is provided by the user and stored only in session storage (optional)
+## Testing
+- `python3 -m http.server 8777` in the repo, then `~/.venvs/lifecoach/bin/python kb_build/smoke_test.py` (headless Playwright; checks all screens, settings persistence, journal render, prompt builders, PWA assets).
+- Playwright's chromium has no mp3 codec — audio decode paths can't be smoke-tested headlessly; test bells/TTS in real Safari/Chrome.
+- No keys on this machine: LLM/TTS calls can't be integration-tested locally; API shapes are documented in `kb_build/research_anthropic.md` (+ `research_apis_verified.md` when present).
 
 ## Deployment
-The application is designed to be deployed as a static site on GitHub Pages at:
-`https://[USERNAME].github.io/zenbot`
-
-## Privacy & Security
-- No server-side storage of API keys
-- All API calls made directly from browser
-- Optional session storage for convenience
-- No user data collection or tracking
-
-## Common Tasks
-
-### Adding New Features
-1. Maintain vanilla JS approach (no frameworks)
-2. Keep privacy-first design
-3. Ensure mobile compatibility
-4. Test offline functionality
-
-### Debugging
-- Use `debug.html` for testing individual components
-- Check browser console for API errors
-- Verify Service Worker registration for offline mode
-
-### Updating Prompts
-- Modify `prompt_template.txt` to change meditation generation patterns
-- Keep prompts focused on meditation and mindfulness
-
-## Recent Updates (v2.2)
-- Added skip forward/backward buttons (30 second intervals)
-- Implemented visual progress bar for meditation playback
-- Enhanced audio controls with better mobile support
-- Improved iOS audio compatibility with special handling
-- Updated to GPT-5 model for meditation generation
-- Refined meditation prompts for clearer guidance and better pacing
-
-## Notes
-- This is a static site with no backend
-- All functionality runs in the browser
-- Designed for simplicity and privacy
-- Currently using GPT-5 model for meditation generation
+GitHub Pages from `main` → http://www.duncan-webb.com/zenbot_v2/. Remember: anything committed is public.

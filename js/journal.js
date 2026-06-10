@@ -1,0 +1,121 @@
+/* journal.js — practice journal domain logic: sessions, stats, streaks, path progress */
+
+const Journal = {
+    newSession({ topic, duration, guidance, mode, pathStage }) {
+        return {
+            id: 's' + Date.now(),
+            date: new Date().toISOString(),
+            topic,
+            duration,
+            guidance,
+            mode: mode || 'guided',     // 'guided' | 'bells' | 'talk' | 'path'
+            pathStage: pathStage || null,
+            ratings: null,              // { concentration, mindfulness, effort } 1-5
+            reflection: '',
+            teacherResponse: '',
+            suggestion: '',
+            completed: false,
+        };
+    },
+
+    saveSession(session) {
+        const journal = Storage.getJournal();
+        const idx = journal.sessions.findIndex(s => s.id === session.id);
+        if (idx >= 0) {
+            journal.sessions[idx] = session;
+        } else {
+            journal.sessions.push(session);
+        }
+        Storage.saveJournal(journal);
+        return journal;
+    },
+
+    updateInsights(insights, suggestion) {
+        const journal = Storage.getJournal();
+        journal.insights = insights || journal.insights;
+        journal.insightsUpdated = new Date().toISOString();
+        Storage.saveJournal(journal);
+        return journal;
+    },
+
+    // Recent context for prompts: last few completed sessions with reflections.
+    recentContext(n = 3) {
+        const journal = Storage.getJournal();
+        const recent = journal.sessions
+            .filter(s => s.completed && (s.reflection || s.ratings))
+            .slice(-n);
+        return {
+            insights: journal.insights,
+            recentSessions: recent.map(s => ({
+                date: s.date.slice(0, 10),
+                topic: s.topic,
+                duration: s.duration,
+                ratings: s.ratings,
+                reflection: s.reflection,
+                suggestion: s.suggestion,
+            })),
+            totalSits: journal.sessions.filter(s => s.completed).length,
+        };
+    },
+
+    _localDay(d) {
+        const x = new Date(d);
+        return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+    },
+
+    stats() {
+        const journal = Storage.getJournal();
+        const done = journal.sessions.filter(s => s.completed);
+        const totalMinutes = done.reduce((a, s) => a + (s.duration || 0), 0);
+
+        // Streak: consecutive local days ending today or yesterday.
+        const days = new Set(done.map(s => this._localDay(s.date)));
+        let streak = 0;
+        const day = new Date();
+        if (!days.has(this._localDay(day))) {
+            day.setDate(day.getDate() - 1); // streak alive if practiced yesterday
+        }
+        while (days.has(this._localDay(day))) {
+            streak++;
+            day.setDate(day.getDate() - 1);
+        }
+        return { sits: done.length, totalMinutes, streak };
+    },
+
+    // ----- Retreat Path -----
+    pathState() {
+        return Storage.getJournal().path;
+    },
+
+    recordPathSit() {
+        const journal = Storage.getJournal();
+        journal.path.sitsAtStage = (journal.path.sitsAtStage || 0) + 1;
+        Storage.saveJournal(journal);
+        return journal.path;
+    },
+
+    pathReadyToAdvance() {
+        const stage = KB.currentPathStage();
+        if (!stage) return false;
+        const state = this.pathState();
+        return state.sitsAtStage >= (stage.suggested_sits || 3);
+    },
+
+    advancePath() {
+        const journal = Storage.getJournal();
+        const maxStage = KB.path && KB.path.stages ? KB.path.stages.length : 1;
+        if (journal.path.stage < maxStage) {
+            journal.path.stage += 1;
+            journal.path.sitsAtStage = 0;
+            Storage.saveJournal(journal);
+        }
+        return journal.path;
+    },
+
+    resetPath() {
+        const journal = Storage.getJournal();
+        journal.path = { stage: 1, sitsAtStage: 0 };
+        Storage.saveJournal(journal);
+        return journal.path;
+    },
+};

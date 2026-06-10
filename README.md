@@ -1,37 +1,68 @@
-# ZenBot - AI-Powered Meditation Guide
+# ZenBot — Insight Meditation Guide
 
-A web application that generates personalized guided meditations using OpenAI's GPT-4 and text-to-speech capabilities.
+A personal meditation guide in the spirit of Joseph Goldstein's *The Experience of Insight*.
+Generates precise, vipassana-style guided meditations with Claude, speaks them with an
+ElevenLabs voice, shows you something worth reading before you sit, and keeps a cumulative
+practice journal that makes every next session smarter.
 
-## Features
+Runs entirely in the browser — no backend, your API keys stay in local storage.
 
-- Generate custom meditation scripts based on your chosen topic
-- Convert meditation scripts to natural-sounding audio
-- Full playback controls (play, pause, resume, stop)
-- Progress tracking
-- Meditation bell sounds for start and end
-- Works on desktop and mobile browsers
+## The flow
 
-## Usage
+1. **Arrive** — choose a topic and duration (or continue the Retreat Path).
+2. **Prepare** — an inspiring passage appears instantly, a short personal word from
+   the teacher streams in (grounded in your practice journal), while your meditation
+   is composed and voiced in the background.
+3. **Sit** — bells, precise guidance, long silences. Wake lock keeps the screen alive.
+4. **Reflect** — write what you noticed, rate the sit. The teacher responds, and your
+   cumulative "teacher's notebook" is rewritten to carry today into tomorrow.
 
-1. Visit [https://YOUR_USERNAME.github.io/zenbot](https://YOUR_USERNAME.github.io/zenbot)
-2. Enter your OpenAI API key
-3. Choose a meditation topic and duration
-4. Generate and listen to your personalized meditation
+Plus: **Ask the Teacher** (practice Q&A chat), **Evening talks** (short generated dharma
+talks), **bells-only sits** with optional interval bells, and a **Retreat Path** that follows
+the book's actual 30-day instruction sequence.
 
-## Technical Details
+## Setup
 
-- Uses OpenAI's GPT-4 for script generation
-- Uses OpenAI's Text-to-Speech API for audio generation
-- Built with vanilla JavaScript, HTML5, and CSS3
-- Implements the Web Audio API for precise audio control
-- Uses Service Workers for offline capability
+1. Open the app (GitHub Pages or `python3 -m http.server` locally).
+2. In **Settings**, paste:
+   - an **Anthropic API key** (script generation, pep talks, reflections, chat) — required
+   - an **ElevenLabs API key** (the voice) — recommended; ~£5/mo Starter tier covers daily sits
+   - an **OpenAI API key** — optional fallback for both
+3. Optionally import `kb/readings.json` (the verbatim readings library — not in this repo,
+   see below) via Settings → Readings.
+4. On iPhone: Share → Add to Home Screen for the full-screen app.
+
+## Architecture
+
+Vanilla JS, no build step. Script load order matters (see `index.html`).
+
+```
+js/config.js    constants, model/voice registries
+js/storage.js   localStorage: settings, journal, imported readings
+js/kb.js        knowledge-base loading + reading/technique/path pickers
+js/journal.js   sessions, stats, streaks, path progress
+js/prompts.js   all prompt builders (grounded in the Goldstein KB)
+js/llm.js       Anthropic browser client (SSE streaming) + OpenAI fallback
+js/tts.js       ElevenLabs TTS (+ OpenAI fallback), voice listing
+js/audio.js     Web Audio engine: merged buffer, bells, pause/seek/skip
+js/ui.js        screens & flows (home/prepare/sit/reflect/journal/teacher/settings)
+js/main.js      boot + event wiring
+kb/             knowledge base distilled from The Experience of Insight
+```
+
+### The knowledge base
+
+`kb/principles.json`, `kb/techniques.json`, `kb/path.json` are paraphrased distillations
+(committed). `kb/readings.json` contains verbatim book passages and is **deliberately not
+committed** (copyright) — it lives only on the local machine and can be imported into any
+browser via Settings. The app degrades gracefully without it.
 
 ## Privacy
 
-- Your OpenAI API key is never stored on any server
-- All processing happens in your browser
-- Optional session storage for API key convenience
+- API keys are stored in `localStorage` and sent only to their own providers.
+- The practice journal never leaves the browser (export/import as JSON in Journal).
 
 ## License
 
-MIT License - Feel free to use and modify as needed.
+MIT for the code. *The Experience of Insight* © Joseph Goldstein — the readings library
+is for personal use and is not distributed with this repository.

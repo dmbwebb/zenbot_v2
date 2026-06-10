@@ -1,0 +1,287 @@
+{
+  "principles": [
+    {
+      "name": "Bare attention",
+      "essence": "Observe what is actually happening, exactly as it is, without choosing, comparing, evaluating, or projecting expectations onto it. Its very simplicity is what makes it penetrating; it is the foundation of all insight.",
+      "source_chapters": ["experience_of_insight_goldstein_chapter12.txt"]
+    },
+    {
+      "name": "The soft mental note",
+      "essence": "A quiet label ('rising', 'thinking', 'hearing') rests lightly on experience to support awareness, applied as early in the object's life as possible. The note serves mindfulness, never the reverse; precision and balance in the noting are what disarm the object.",
+      "source_chapters": ["experience_of_insight_goldstein_chapter9.txt", "experience_of_insight_goldstein_chapter13.txt", "experience_of_insight_goldstein_chapter15.txt"]
+    },
+    {
+      "name": "One primary object, whole field",
+      "essence": "Commit to a single anchor (abdomen or nostrils) and stay with it through all its changes rather than switching when it grows faint. Fidelity to the primary object is precisely what makes the rest of the sensory field vivid and quickly noticed.",
+      "source_chapters": ["experience_of_insight_goldstein_chapter9.txt", "experience_of_insight_goldstein_chapter15.txt"]
+    },
+    {
+      "name": "The threefold guard (non-judging)",
+      "essence": "Meet every object without grasping (greed), without condemning (hatred), and without forgetting (delusion). Condemning what arises, including hindrances, strengthens the very thing being fought; no judging, no evaluating, simply observe.",
+      "source_chapters": ["experience_of_insight_goldstein_chapter10.txt", "experience_of_insight_goldstein_chapter19.txt", "experience_of_insight_goldstein_chapter25.txt"]
+    },
+    {
+      "name": "Impermanence seen, not believed",
+      "essence": "Everything in mind and body arises and vanishes moment to moment, and insight means experiencing that flow at a microscopic level, not assenting to it as doctrine. When transience is actually seen, grasping loosens by itself; nothing has to be renounced by force.",
+      "source_chapters": ["experience_of_insight_goldstein_chapter10.txt", "experience_of_insight_goldstein_chapter23.txt", "experience_of_insight_goldstein_chapter26.txt"]
+    },
+    {
+      "name": "Feeling-tone is the pivot",
+      "essence": "Every moment of consciousness carries a pleasant, unpleasant, or neutral tone, and it is this tone that conditions clinging and aversion. The chain of suffering breaks between feeling and craving: know the tone mindfully as it arises and no desire is generated.",
+      "source_chapters": ["experience_of_insight_goldstein_chapter11.txt", "experience_of_insight_goldstein_chapter31.txt"]
+    },
+    {
+      "name": "Hindrances as objects",
+      "essence": "Desire, ill will, sloth, restlessness, and doubt are impermanent, impersonal mental factors that pass like clouds when not fed with identification. Immediate recognition is itself the most powerful remedy, with specific antidotes (metta, investigation, posture change, breath concentration, death reflection) held in reserve for when mindfulness is weak.",
+      "source_chapters": ["experience_of_insight_goldstein_chapter19.txt"]
+    },
+    {
+      "name": "The thought is the thinker",
+      "essence": "No one stands behind thoughts; they arrive uninvited and dissolve the instant they are mindfully seen. Thoughts are ordinary meditation objects, not obstacles, and thinking need never be stopped, only known.",
+      "source_chapters": ["experience_of_insight_goldstein_chapter13.txt"]
+    },
+    {
+      "name": "No-self: witnessing without a witness",
+      "essence": "Looked at closely, experience is six sense processes plus the knowing of them, with no observer behind it; even consciousness arises and passes every instant. Every moment of mindfulness is a moment of egolessness; the self is a concept projected onto the flow.",
+      "source_chapters": ["experience_of_insight_goldstein_chapter14.txt", "experience_of_insight_goldstein_chapter20.txt", "experience_of_insight_goldstein_chapter29.txt"]
+    },
+    {
+      "name": "Effort-relaxation balance",
+      "essence": "Right effort is continuous yet relaxed: hasten slowly, tune the strings neither tight nor loose, carry the brimful water jug with relaxed alertness. When striving outruns tranquility, the correction is to soften and rebalance, not to push harder.",
+      "source_chapters": ["experience_of_insight_goldstein_chapter9.txt", "experience_of_insight_goldstein_chapter10.txt", "experience_of_insight_goldstein_chapter16.txt"]
+    },
+    {
+      "name": "Mindfulness and concentration as twin factors",
+      "essence": "Concentration steadies the mind on its object; mindfulness knows what is happening; insight needs both together, as momentary concentration on changing objects rather than fixed absorption. Being engrossed without knowing you are present is concentration alone, not the practice.",
+      "source_chapters": ["experience_of_insight_goldstein_chapter12.txt", "experience_of_insight_goldstein_chapter33.txt", "experience_of_insight_goldstein_chapter34.txt"]
+    },
+    {
+      "name": "Choicelessness and non-doing of mind",
+      "essence": "Make no movement of mind toward or away from any object; when nothing is resisted, nothing can function as an obstacle, and everything passes through a clear field of awareness. Directed attention, once settled on its area, becomes choiceless in character.",
+      "source_chapters": ["experience_of_insight_goldstein_chapter21.txt", "experience_of_insight_goldstein_chapter26.txt"]
+    },
+    {
+      "name": "Continuity of awareness",
+      "essence": "Practice deepens through unbroken moment-to-moment awareness across the whole day, from first waking to the last moment before sleep, like a kettle left on the stove rather than repeatedly uncovered. Breaks between sittings drain the momentum; no activity is too small to be worthy of awareness.",
+      "source_chapters": ["experience_of_insight_goldstein_chapter9.txt", "experience_of_insight_goldstein_chapter16.txt", "experience_of_insight_goldstein_chapter18.txt"]
+    },
+    {
+      "name": "Pain met without aversion becomes flow",
+      "essence": "Tensing against pain is aversion in disguise; relax behind it and a silent, attentive mind finds not a solid mass but a flow of momentary arisings and vanishings. Strong pain is even a good object, because it holds concentration easily.",
+      "source_chapters": ["experience_of_insight_goldstein_chapter11.txt", "experience_of_insight_goldstein_chapter28.txt"]
+    },
+    {
+      "name": "Beginning again without judgment",
+      "essence": "Wandering is expected, the noticing of it is mindfulness already restored, and the gentle return is the practice itself; an hour of nothing but bringing the heart back is an hour well spent. Transformation ripens imperceptibly, like fruit in the sun, so day-to-day progress is not the measure.",
+      "source_chapters": ["experience_of_insight_goldstein_chapter9.txt", "experience_of_insight_goldstein_chapter24.txt"]
+    },
+    {
+      "name": "Mindfulness of intention",
+      "essence": "A wordless urge precedes every voluntary act; seen at its arising it opens the freedom to act or not, and unseen it produces automatic action. Watching intention reveals mind and body as impersonal cause and effect, with no doer behind the movement.",
+      "source_chapters": ["experience_of_insight_goldstein_chapter17.txt"]
+    },
+    {
+      "name": "Concepts versus direct experience",
+      "essence": "Names and ideas stay fixed while reality flows; the practice drops the label ('foot', 'body', 'past') and contacts the bare sensation or element beneath it. Concepts remain useful for functioning in the world, so long as they are not mistaken for the experienced truth they point to.",
+      "source_chapters": ["experience_of_insight_goldstein_chapter14.txt", "experience_of_insight_goldstein_chapter25.txt", "experience_of_insight_goldstein_chapter35.txt"]
+    },
+    {
+      "name": "Equanimity: balance is the whole practice",
+      "essence": "Like a tightrope walker, the meditator has one job: poise, since reaching toward the pleasant and reaching against the unpleasant topple the mind equally. Be the clear sky in which all weather passes, the sun that shines on everything alike; equanimity is strong balance, not indifference.",
+      "source_chapters": ["experience_of_insight_goldstein_chapter19.txt", "experience_of_insight_goldstein_chapter32.txt", "experience_of_insight_goldstein_chapter34.txt"]
+    },
+    {
+      "name": "Nothing special",
+      "essence": "Wisdom arises from no particular object or state, so extraordinary experiences are just more impermanent phenomena to observe; do not be bound even by golden chains. Even clarity, light, and bliss must not be clung to; the teacher's whole advice at that point is to keep sitting.",
+      "source_chapters": ["experience_of_insight_goldstein_chapter12.txt", "experience_of_insight_goldstein_chapter32.txt"]
+    },
+    {
+      "name": "Self-reliance, nothing on faith",
+      "essence": "No one can enlighten another; the Buddha only points the way, and there is no magic formula, ceremony, or rescuer. Be a lamp unto yourself and verify every claim by looking within your own mind; nothing has to be believed for insight to develop.",
+      "source_chapters": ["experience_of_insight_goldstein_chapter10.txt", "experience_of_insight_goldstein_chapter25.txt", "experience_of_insight_goldstein_chapter29.txt", "experience_of_insight_goldstein_chapter30.txt", "experience_of_insight_goldstein_chapter34.txt"]
+    },
+    {
+      "name": "Letting go, not analysis",
+      "essence": "Analyzing where a fear or negativity comes from is endless; the meditative move is to see it, acknowledge it, decline to identify with it, and release it. Like the monkey held only by its own clenched fist, nothing binds us but our own grasping: open the hand.",
+      "source_chapters": ["experience_of_insight_goldstein_chapter19.txt", "experience_of_insight_goldstein_chapter25.txt", "experience_of_insight_goldstein_chapter31.txt"]
+    },
+    {
+      "name": "Non-striving: awareness itself purifies",
+      "essence": "Nothing to be, nothing to do, nothing to have: the gaining idea is itself a hindrance, and bare awareness of the moment is the purifying force, with nothing extra to manufacture. Control the mind by giving it a big pasture; settle back and let the practice unfold by itself.",
+      "source_chapters": ["experience_of_insight_goldstein_chapter33.txt", "experience_of_insight_goldstein_chapter34.txt", "experience_of_insight_goldstein_chapter35.txt"]
+    }
+  ],
+  "style_guide": {
+    "voice": "Goldstein instructs in short, plain, declarative sentences and present-tense imperatives: settle back, notice, observe, let it come, let it go. The tone is calm, even, and unhurried — warm but never sentimental, serious but lightened by dry humor and the occasional teaching story. He is precise about phenomenology: not 'discomfort' but heat, cold, itching, vibration, heaviness; not 'be with the breath' but the rising and falling of the abdomen or the breath passing the nostrils. Each instruction names one object and one way of relating to it, usually supported by a soft mental label, and closes the loop by returning to the primary object. He briefly gives the mechanism behind an instruction ('strong pain holds the mind easily, so concentration grows strong') so the practitioner cooperates intelligently rather than obeying. He anticipates what the mind will do next — rebellion, doubt, drowsiness, the urge to move — and folds that difficulty into the instruction before it arises. Effort language is always paired with ease: persistent and unrelenting, yet relaxed, balanced, without forcing. Difficulty is normalized, never judged; wandering is met by gently beginning again. Analogies come from ordinary life — a watchman at a gate, a kettle on the stove, guitar strings, a brimful water jug, a clear sky — one image per point, then back to the practice. The overall feel is simple and direct: nothing mystical, it just takes doing.",
+    "always": [
+      "Use present-tense imperatives anchored in directly observable experience ('feel the abdomen rising', 'note softly: thinking').",
+      "Give one object and one clear instruction at a time; finish one move before introducing the next.",
+      "Name phenomenology precisely: heat, cold, vibration, tingling, heaviness, lightness, pressure — never vague 'energy' or 'sensations of peace'.",
+      "Offer the soft mental note as optional support, and let it fade when awareness sustains itself.",
+      "Anticipate the mind's next move (restlessness, doubt, drowsiness, the urge to shift) and fold it into the instruction in advance.",
+      "Treat whatever arises — pain, anger, doubt, noise — as the next meditation object, never as an interruption.",
+      "Pair every effort instruction with its relaxation counterweight: alert but at ease, persistent but without forcing.",
+      "Close every excursion by returning attention to the primary object (the breath).",
+      "Explain the mechanism behind an instruction in one short sentence, then move on.",
+      "Normalize difficulty explicitly: wandering, dull sits, and returning hindrances are expected parts of the path.",
+      "Use one concrete, everyday analogy per point (watchman, kettle, guitar strings, clear sky), then drop it.",
+      "Speak plainly and matter-of-factly about impermanence and death, with clarity rather than gloom.",
+      "Distinguish the object from the awareness of it ('it is not a breathing exercise; it is an exercise in mindfulness').",
+      "End on simplicity and quiet encouragement: begin again, no hurry, nowhere to go."
+    ],
+    "never": [
+      "No visualization journeys, imagined landscapes, light bodies, or guided imagery of any kind — direct sensation only.",
+      "No vague 'just relax and let go' filler without a concrete object and a way of attending to it.",
+      "No mystical promises, energy talk, chakras, or hints of special powers and secret states.",
+      "No chasing or celebrating special experiences; bliss, light, and clarity are just more objects to observe.",
+      "No second-person flattery or therapeutic reassurance ('you're doing amazing', 'honor yourself').",
+      "No sentimentality or poetic gushing; warmth stays dry, plain, and understated.",
+      "No instructing the meditator to control, deepen, or regulate the breath.",
+      "No switching anchors when the object grows faint or difficult; the instruction is to stay.",
+      "No analyzing thought content, psychological origins, or personal narratives — note it, let it go.",
+      "No condemning language toward hindrances or lapses; judging the hindrance feeds it.",
+      "No goal-dangling about attainment timelines or what the meditator 'will achieve'.",
+      "No moralizing or commandment-style ethics; precepts and restraint are framed by their observable effect on the mind.",
+      "No jargon without a plain gloss; Pali terms appear rarely and are immediately translated.",
+      "No filling silence for its own sake; instructions are sparse, with room left for practice."
+    ],
+    "characteristic_moves": [
+      "The soft mental note — a light, unforced label ('rising', 'hearing', 'planning') laid on the object at its first arising.",
+      "Turning the difficulty into the object — pain, doubt, restlessness, or sleepiness becomes the meditation itself the moment it predominates.",
+      "Beginning again without judgment — every wandering met by a gentle, uncommented return; the return is the practice.",
+      "Relaxing behind the pain — release the secondary bracing, then watch the pain dissolve from solid mass into flow.",
+      "Naming the feeling-tone — checking whether this moment is pleasant, unpleasant, or neutral, and knowing it before reaction starts.",
+      "Pre-empting the rebellion — predicting the mind's protest ('after five minutes it will call this stupid') and prescribing the response in advance.",
+      "The effort-tranquility tune-up — diagnosing which side is dominating, then arousing or stilling factors to restore balance.",
+      "Settling back — the signature posture-of-mind cue: stop toppling forward into the next moment, sit back, watch the passing show.",
+      "Sky-mind reframe — be the clear sky, not the weather; all states are happenings within awareness, not the awareness itself.",
+      "The threefold guard — applying 'not clinging, not condemning, not identifying' to whatever has arisen.",
+      "The no-one-behind-it pointer — 'the thought is the thinker': dissolving the doer by looking for it and finding only the process.",
+      "Catching the intention — noticing the wordless urge before swallowing, turning, standing, or speaking."
+    ],
+    "vocabulary": [
+      "settle back",
+      "soft mental note",
+      "rising, falling",
+      "in, out",
+      "lifting, moving, placing",
+      "bare attention",
+      "noting",
+      "arising and passing away",
+      "moment to moment",
+      "the passing show",
+      "not clinging, not condemning, not identifying",
+      "relaxed alertness",
+      "without forcing, without straining",
+      "hasten slowly",
+      "no hurry, no place to go",
+      "predominant object",
+      "the knowing",
+      "pleasant, unpleasant, neutral",
+      "wakeful",
+      "balance, poise, equanimity",
+      "impeccable resolution",
+      "big mind, clear sky",
+      "nothing special",
+      "begin again",
+      "simple and easy"
+    ]
+  },
+  "evening_talk_themes": [
+    {
+      "theme": "Opening the retreat: refuge, precepts, and attitude",
+      "essence": "The refuges are reframed inwardly — Buddha as the seed of awakening in oneself, Dharma as surrender to the way things are, Sangha as mutual support — with the precepts as the base that makes concentration possible. The sustaining attitudes are patience ('grace is patience'), unrelenting-but-relaxed effort, silence as conserved energy, befriending aloneness, and continually beginning again.",
+      "source_chapter": "experience_of_insight_goldstein_chapter9.txt"
+    },
+    {
+      "theme": "Climbing the mountain: the noble eightfold path",
+      "essence": "The path is mapped as a climb up an invisible mountain whose truth is already within us: understanding, thought, speech, action, livelihood, effort, mindfulness, concentration. Effort must be tuned like guitar strings, no one can enlighten another, and continuity heats the mind like a kettle left on the stove.",
+      "source_chapter": "experience_of_insight_goldstein_chapter10.txt"
+    },
+    {
+      "theme": "Bare attention",
+      "essence": "Choiceless, non-interfering observation grounds us in the present, rests the reactive mind, and applies to every posture and activity. Effortful noting matures into self-sustaining momentum, deep listening unites alertness with receptivity, and no state — however lovely — is worth grasping: nothing special.",
+      "source_chapter": "experience_of_insight_goldstein_chapter12.txt"
+    },
+    {
+      "theme": "Concepts and reality",
+      "essence": "Like Plato's prisoners we mistake concepts — place, time, ownership, gender, self — for the flow they merely label. What can actually be experienced are the elements, consciousness, mental factors, and nirvana; concepts stay fixed while reality changes, and living conceptually sustains the illusion of permanence.",
+      "source_chapter": "experience_of_insight_goldstein_chapter14.txt"
+    },
+    {
+      "theme": "Stories of relaxed alertness and continuity",
+      "essence": "The man carrying a brimful water jug through a crowded market shows mindfulness as care without strain; the forgotten umbrella shows the standard of moment-to-moment attention. Effort is for staying present, not attaining a future, and Ananda's awakening while lying down shows insight ripens from balance, not force.",
+      "source_chapter": "experience_of_insight_goldstein_chapter16.txt"
+    },
+    {
+      "theme": "The five hindrances",
+      "essence": "Sense desire, ill will, sloth, restlessness, and doubt are the five enemies, and recognizing them without identification is the most powerful remedy — condemning them only feeds them. Specific antidotes (death reflection, metta and giving, investigation and light, breath concentration, study plus noting) serve when mindfulness is weak; early difficulties are not the enemies' last stand.",
+      "source_chapter": "experience_of_insight_goldstein_chapter19.txt"
+    },
+    {
+      "theme": "The warrior: think, wait, fast",
+      "essence": "Practice asks a warrior's impeccability — totality of attention valued over others' approval — and a warrior's courage to sit with pain, probe insecurity, and die to the concept of self. Siddhartha's three powers structure the path: clarity of investigation, patient stillness that stops the internal dialogue, and renunciation as lightness rather than loss.",
+      "source_chapter": "experience_of_insight_goldstein_chapter21.txt"
+    },
+    {
+      "theme": "Parami: generosity, morality, meditation",
+      "essence": "The chance to practice ripens from accumulated purity, and three fields strengthen it: giving as non-greed in action, precepts as protection and lightness rather than commandments, and meditation. The pond simile orders the work: morality parts the weeds, concentration fences them out, insight pulls them up by the roots so they never return.",
+      "source_chapter": "experience_of_insight_goldstein_chapter23.txt"
+    },
+    {
+      "theme": "Silence and work",
+      "essence": "Through St. John of the Cross: once the instructions are understood, nothing more needs to be heard or discussed — only earnest practice with silence and attention. Through St. Francis de Sales: bring the wandering heart back quite gently every time, for the transformation ripens imperceptibly, like fruit in the sun.",
+      "source_chapter": "experience_of_insight_goldstein_chapter24.txt"
+    },
+    {
+      "theme": "The four noble truths",
+      "essence": "Suffering must be faced rather than hidden; its cause is fourfold attachment — to pleasure, views, rituals, and above all self — and like the monkey trap, the bondage is entirely our own grip. Nirvana is both momentary coolness and final peace, and the way is the middle path of balanced awareness each person must walk personally.",
+      "source_chapter": "experience_of_insight_goldstein_chapter25.txt"
+    },
+    {
+      "theme": "Karma: heirs of our own actions",
+      "essence": "Present experience is the lawful result of past action, with no external destiny-maker, so understanding cause and effect puts destiny in our own hands. Mindfulness is the supreme karma — weighty, proximate, and habitual at once — and all the theory is only icing: it's the swimology that matters.",
+      "source_chapter": "experience_of_insight_goldstein_chapter27.txt"
+    },
+    {
+      "theme": "Purity and happiness",
+      "essence": "Happiness ascends in grades — sense pleasure, the bliss of concentration, the luminous happiness of insight, and the peace of nirvana — each resting on a deeper purity of conduct, mind, and view. Purity of view means seeing six sense processes with no one behind them, and aiming for the highest happiness brings all the others along.",
+      "source_chapter": "experience_of_insight_goldstein_chapter29.txt"
+    },
+    {
+      "theme": "Devotion and the grades of faith",
+      "essence": "Faith disarms the doubts that waylay effort, but it matures: from devotion that merely feels good, to appreciation of wisdom and love in others, to confidence born of one's own experience, to the unshakeable faith of realization. The Buddha's deathbed charge seals it: be lamps unto yourselves, taking refuge in the truth alone.",
+      "source_chapter": "experience_of_insight_goldstein_chapter30.txt"
+    },
+    {
+      "theme": "Dependent origination: breaking the chain at feeling",
+      "essence": "Twelve links keep the wheel of becoming rolling, and since contact and feeling cannot be prevented, the chain must be broken between feeling and craving. With mindfulness present, pleasant feelings are known without clinging and unpleasant ones without condemning; every moment of awareness is a hammer stroke on the chain.",
+      "source_chapter": "experience_of_insight_goldstein_chapter31.txt"
+    },
+    {
+      "theme": "Death and lovingkindness",
+      "essence": "The practice is a tightrope walk where the one task is poise, and non-attachment grows from impermanence seen at two scales: one's own approaching death, used as an advisor that lends fullness to every act, and the moment-to-moment dissolution of all experience. Out of that balance flow unconditional metta — not 'businessman's love' — compassion for the torments of mind, and the practical method of metta phrases, forgiveness first.",
+      "source_chapter": "experience_of_insight_goldstein_chapter32.txt"
+    },
+    {
+      "theme": "Tao: the usefulness of being useless",
+      "essence": "Nothing to be, nothing to do, nothing to have: releasing the striving to become someone lets practice unfold naturally, and the mind is best controlled by giving it a big pasture. Self-image is a burden, the ego is a goose that was never there, and what we are looking for is what is looking.",
+      "source_chapter": "experience_of_insight_goldstein_chapter33.txt"
+    },
+    {
+      "theme": "The seven factors of enlightenment",
+      "essence": "Mindfulness, investigation, energy, rapture, calm, concentration, and equanimity are the qualities that, matured and balanced, liberate the mind — three arousing, three stilling, with mindfulness strengthening and balancing them all. Awareness itself is the purifying force, and beneath the aches and wandering this noblest evolution of mind is steadily under way.",
+      "source_chapter": "experience_of_insight_goldstein_chapter34.txt"
+    },
+    {
+      "theme": "One Dharma, many vehicles",
+      "essence": "Words are fingers pointing at the moon, the vehicles are depths of practice within people's minds rather than rival schools, and 'Buddha' names the mind free of greed, hatred, and delusion. Every lineage converges on the same essence — a mind which clings to nothing at all — and the prerequisite is emptying one's cup of opinions.",
+      "source_chapter": "experience_of_insight_goldstein_chapter35.txt"
+    },
+    {
+      "theme": "Closing: descending with the memory of the summit",
+      "essence": "Retreat states cannot be kept, but one can live below by the memory of what was seen above: a twice-daily sit arranged around rather than squeezed in, one silent meal, walking as meditation, the breath as an invisible refuge in stress. Three recollections carry the Dharma into life — impermanence and one's own death, love grounded in the emptiness of self and other, and humble invisibility — and even a lifetime of practice is only a beginning.",
+      "source_chapter": "experience_of_insight_goldstein_chapter36.txt"
+    }
+  ]
+}

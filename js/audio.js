@@ -1,392 +1,65 @@
-/* audio.js */
+/* audio.js — audio engine. The meditation is BUILT with Web Audio (TTS chunks decoded,
+   resampled, written onto a mono 22.05kHz Int16 timeline where silence is free zeros)
+   and PLAYED through a single <audio> element with a WAV blob: on iOS only <audio>-element
+   playback survives screen lock (Web Audio contexts get "interrupted"), and it gives
+   lock-screen controls via the Media Session API. TTS provider logic lives in tts.js. */
+
+const TARGET_RATE = 22050; // mono voice+bells; keeps a 30-min sit under ~80MB
+
 class AudioManager {
     constructor() {
         this.audioContext = null;
-        this.meditationBuffer = null;
-        this.bellBuffer = null;
-        this.audioSource = null;
-        this.isPlaying = false;
-        this.startTime = 0;
-        this.pauseTime = 0;
-        this.totalDuration = 0;
-        this.progressInterval = null;
+        this.bellBuffer = null;        // at target rate, mono
         this.isInitialized = false;
+        this.totalDuration = 0;
+        this.isPlaying = false;
+        this.onProgress = null;   // (percentage, message) during build
+        this.onComplete = null;   // fired when playback reaches the end
+        this.onPlayState = null;  // (isPlaying) for UI sync
+        this._blobUrl = null;
 
-        this.audioPlayer = document.getElementById('audioPlayer');
-        this.playPauseBtn = document.getElementById('playPauseBtn');
-        this.playIcon = this.playPauseBtn.querySelector('.play-icon');
-        this.pauseIcon = this.playPauseBtn.querySelector('.pause-icon');
-        
-        // New elements for enhanced controls
-        this.skipBackBtn = document.getElementById('skipBackBtn');
-        this.skipForwardBtn = document.getElementById('skipForwardBtn');
         this.timeDisplay = document.getElementById('timeDisplay');
-        this.progressBar = document.getElementById('audioProgressBar');
         this.progressFill = document.getElementById('audioProgressFill');
+        this.progressBar = document.getElementById('audioProgressBar');
 
-        this.setupEventListeners();
-    }
+        // The single playback element.
+        this.player = new Audio();
+        this.player.preload = 'auto';
+        this.player.addEventListener('timeupdate', () => this._syncUI());
+        this.player.addEventListener('ended', () => {
+            this.isPlaying = false;
+            if (this.onPlayState) this.onPlayState(false);
+            this._syncUI();
+            if (this.onComplete) this.onComplete();
+        });
+        this.player.addEventListener('play', () => {
+            this.isPlaying = true;
+            if (this.onPlayState) this.onPlayState(true);
+            // Tell the iOS wrapper to activate its audio session.
+            try { window.webkit?.messageHandlers?.zenbotAudio?.postMessage('play'); } catch (e) {}
+        });
+        this.player.addEventListener('pause', () => {
+            this.isPlaying = false;
+            if (this.onPlayState) this.onPlayState(false);
+        });
 
-    setupEventListeners() {
-        this.playPauseBtn.addEventListener('click', () => this.togglePlayPause());
-        
-        // Add skip button listeners if elements exist
-        if (this.skipBackBtn) {
-            this.skipBackBtn.addEventListener('click', () => this.skip(-15));
+        if (this.progressBar) {
+            this.progressBar.addEventListener('click', (e) => {
+                const rect = this.progressBar.getBoundingClientRect();
+                const frac = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+                this.seekTo(frac * this.totalDuration);
+            });
         }
-        if (this.skipForwardBtn) {
-            this.skipForwardBtn.addEventListener('click', () => this.skip(15));
-        }
-    }
-
-    updatePlayPauseButton(isPlaying) {
-        this.playIcon.style.display = isPlaying ? 'none' : 'block';
-        this.pauseIcon.style.display = isPlaying ? 'block' : 'none';
     }
 
     async initialize() {
         if (this.isInitialized) return;
-
-        try {
-            this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
-            if (this.audioContext.state === 'suspended') {
-                await this.audioContext.resume();
-            }
-            this.isInitialized = true;
-            console.log('AudioContext initialized successfully');
-            await this.loadBellSound();
-        } catch (error) {
-            console.error('Web Audio API is not supported in this browser:', error);
-            throw new Error('Your browser does not support the required audio features.');
-        }
-    }
-
-    async loadBellSound() {
-        try {
-            const response = await fetch(BELL_SOUND_PATH);
-            const arrayBuffer = await response.arrayBuffer();
-            this.bellBuffer = await this.audioContext.decodeAudioData(arrayBuffer);
-            console.log('Bell sound loaded successfully');
-        } catch (error) {
-            console.error('Error loading meditation bell:', error);
-            throw new Error('Failed to load meditation bell sound.');
-        }
-    }
-
-    async createSilence(duration) {
-        const sampleRate = this.audioContext.sampleRate;
-        const samples = duration * sampleRate;
-        const silenceBuffer = this.audioContext.createBuffer(1, samples, sampleRate);
-        return silenceBuffer;
-    }
-
-    async processScript(script) {
-        console.log('Starting script processing...');
-        const parts = script.split(/\[PAUSE (\d{2}:\d{2})\]/);
-
-        // Calculate total number of text sub-segments for progress
-        let totalTextSegments = 0;
-        for (let k = 0; k < parts.length; k += 2) {
-            if (parts[k].trim()) {
-                const subSegs = parts[k].split(/(?<=[.!?])\s+/).filter(s => s.trim());
-                totalTextSegments += subSegs.length;
-            }
-        }
-        let completedTextSegments = 0;
-
-        const audioBuffers = [];
-        let currentTime = 0;
-        const timingMarks = [];
-
-        // Add initial bell
-        if (!this.bellBuffer) {
-            await this.loadBellSound();
-        }
-        audioBuffers.push(this.bellBuffer);
-        timingMarks.push({ time: currentTime, type: 'bell' });
-        currentTime += this.bellBuffer.duration;
-
-        // Process each part
-        for (let i = 0; i < parts.length; i++) {
-            if (i % 2 === 0) {
-                // Text part: split into sentences using punctuation (. ! ?)
-                if (parts[i].trim()) {
-                    const subSegments = parts[i].split(/(?<=[.!?])\s+/);
-                    for (let j = 0; j < subSegments.length; j++) {
-                        const sentence = subSegments[j].trim();
-                        if (!sentence) continue;
-                        completedTextSegments++;
-                        const progressPercentage = (completedTextSegments / totalTextSegments) * 80 + 20;
-                        this.updateProgress(progressPercentage, `Generating audio for sentence ${completedTextSegments} of ${totalTextSegments}`);
-
-                        console.log(`Processing sentence ${completedTextSegments} of ${totalTextSegments}: ${sentence}`);
-                        const blob = await apiManager.generateSpeech(sentence);
-                        const arrayBuffer = await blob.arrayBuffer();
-                        const audioBuffer = await this.audioContext.decodeAudioData(arrayBuffer);
-                        audioBuffers.push(audioBuffer);
-                        timingMarks.push({ time: currentTime, type: 'speech', text: sentence });
-                        currentTime += audioBuffer.duration;
-
-                        // Add 1-second pause after each sentence except the last in this text segment
-                        if (j < subSegments.length - 1) {
-                            const silenceBuffer = await this.createSilence(1);
-                            audioBuffers.push(silenceBuffer);
-                            timingMarks.push({ time: currentTime, type: 'pause', duration: 1 });
-                            currentTime += 1;
-                        }
-                    }
-                }
-            } else {
-                // Convert MM:SS format to seconds
-                const [minutes, seconds] = parts[i].split(':').map(Number);
-                const pauseDuration = (minutes * 60) + seconds;
-                const silenceBuffer = await this.createSilence(pauseDuration);
-                audioBuffers.push(silenceBuffer);
-                timingMarks.push({ time: currentTime, type: 'pause', duration: pauseDuration });
-                currentTime += pauseDuration;
-            }
-        }
-
-        // Add final bell
-        audioBuffers.push(this.bellBuffer);
-        timingMarks.push({ time: currentTime, type: 'bell' });
-        currentTime += this.bellBuffer.duration;
-
-        this.totalDuration = currentTime;
-        const finalBuffer = this.mergeAudioBuffers(audioBuffers, currentTime);
-        this.meditationBuffer = finalBuffer;
-        this.timingMarks = timingMarks;
-
-        this.audioPlayer.style.display = 'block';
-        this.updatePlayPauseButton(true);
-
-        // Initialize time display
-        this.updateTimeDisplay(0);
-        this.updateAudioProgressBar(0);
-
-        // Start playback automatically
-        setTimeout(() => {
-            this.startPlayback();
-        }, 500);
-    }
-
-    async createBellsOnlyMeditation(durationMinutes) {
-        console.log('Creating bells-only meditation for', durationMinutes, 'minutes');
-
-        // Ensure bell sound is loaded
-        if (!this.bellBuffer) {
-            await this.loadBellSound();
-        }
-
-        const audioBuffers = [];
-        let currentTime = 0;
-        const timingMarks = [];
-
-        // Add initial bell
-        audioBuffers.push(this.bellBuffer);
-        timingMarks.push({ time: currentTime, type: 'bell' });
-        currentTime += this.bellBuffer.duration;
-
-        // Calculate silence duration to ensure second bell starts exactly at requested time
-        // The second bell should start X minutes after the first bell starts
-        const totalRequestedDuration = durationMinutes * 60; // Convert minutes to seconds
-        const silenceDuration = totalRequestedDuration - this.bellBuffer.duration;
-
-        // Ensure we have at least some silence (in case bell is longer than requested duration)
-        if (silenceDuration > 0) {
-            const silenceBuffer = await this.createSilence(silenceDuration);
-            audioBuffers.push(silenceBuffer);
-            timingMarks.push({ time: currentTime, type: 'silence', duration: silenceDuration });
-            currentTime += silenceDuration;
-        }
-
-        // Add final bell
-        audioBuffers.push(this.bellBuffer);
-        timingMarks.push({ time: currentTime, type: 'bell' });
-        currentTime += this.bellBuffer.duration;
-
-        // Create the final meditation buffer
-        this.totalDuration = currentTime;
-        const finalBuffer = this.mergeAudioBuffers(audioBuffers, currentTime);
-        this.meditationBuffer = finalBuffer;
-        this.timingMarks = timingMarks;
-
-        // Setup UI for playback
-        this.audioPlayer.style.display = 'block';
-        this.updatePlayPauseButton(true);
-
-        // Initialize time display
-        this.updateTimeDisplay(0);
-        this.updateAudioProgressBar(0);
-
-        // Start playback automatically
-        setTimeout(() => {
-            this.startPlayback();
-        }, 500);
-    }
-
-    async checkApiResponse(response, context) {
-        if (!response.ok) {
-            const errorText = await response.text();
-            console.error(`API Error (${context}):`, {
-                status: response.status,
-                statusText: response.statusText,
-                error: errorText
-            });
-            throw new Error(`${context} failed: ${response.status} ${response.statusText}`);
-        }
-        return response;
-    }
-
-    mergeAudioBuffers(buffers, totalDuration) {
-        console.log('Starting buffer merge with:', {
-            numberOfBuffers: buffers.length,
-            totalDuration: totalDuration,
-            sampleRate: this.audioContext.sampleRate
-        });
-
-        const sampleRate = this.audioContext.sampleRate;
-        const numberOfChannels = Math.max(...buffers.map(buffer => buffer.numberOfChannels));
-        const finalBuffer = this.audioContext.createBuffer(
-            numberOfChannels,
-            Math.ceil(totalDuration * sampleRate),
-            sampleRate
-        );
-
-        buffers.forEach((buffer, index) => {
-            for (let channel = 0; channel < numberOfChannels; channel++) {
-                const finalChannelData = finalBuffer.getChannelData(channel);
-                const sourceChannelData = buffer.getChannelData(Math.min(channel, buffer.numberOfChannels - 1));
-                const offsetSamples = Math.floor(
-                    buffers.slice(0, index).reduce((acc, buf) => acc + buf.duration, 0) * sampleRate
-                );
-                for (let i = 0; i < sourceChannelData.length; i++) {
-                    if (offsetSamples + i < finalChannelData.length) {
-                        finalChannelData[offsetSamples + i] = sourceChannelData[i];
-                    }
-                }
-            }
-        });
-
-        console.log('Buffer merge completed:', {
-            finalDuration: finalBuffer.duration,
-            finalChannels: finalBuffer.numberOfChannels,
-            finalLength: finalBuffer.length
-        });
-
-        return finalBuffer;
-    }
-
-    startPlayback() {
-        if (!this.audioContext) {
-            this.initialize();
-        }
+        this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
         if (this.audioContext.state === 'suspended') {
-            this.audioContext.resume();
+            await this.audioContext.resume();
         }
-        if (this.audioSource) {
-            try {
-                this.audioSource.stop();
-            } catch (e) {}
-        }
-        this.audioSource = this.audioContext.createBufferSource();
-        this.audioSource.buffer = this.meditationBuffer;
-        this.audioSource.connect(this.audioContext.destination);
-        this.audioSource.onended = () => {
-            if (this.audioContext.currentTime - this.startTime >= this.totalDuration) {
-                this.isPlaying = false;
-                this.pauseTime = 0;
-                this.updatePlayPauseButton(false);
-                if (window.noSleep) {
-                    noSleep.disable();
-                }
-            }
-        };
-        const offset = this.pauseTime;
-        this.audioSource.start(0, offset);
-        this.startTime = this.audioContext.currentTime - offset;
-        this.isPlaying = true;
-        this.updatePlayPauseButton(true);
-
-        // Enable NoSleep wake lock when playback starts
-        if (window.noSleep) {
-            noSleep.enable();
-        }
-
-        this.startProgressUpdate();
-    }
-
-    togglePlayPause() {
-        if (!this.isPlaying) {
-            if (this.pauseTime >= this.totalDuration) {
-                this.pauseTime = 0;
-            }
-            this.startPlayback();
-        } else {
-            this.pausePlayback();
-        }
-    }
-
-    pausePlayback() {
-        if (this.audioSource) {
-            this.audioSource.stop();
-            this.pauseTime = this.audioContext.currentTime - this.startTime;
-            this.isPlaying = false;
-            this.updatePlayPauseButton(false);
-            this.stopProgressUpdate();
-            if (window.noSleep) {
-                noSleep.disable();
-            }
-        }
-    }
-
-    stopPlayback() {
-        if (this.audioSource) {
-            this.audioSource.stop();
-        }
-        this.pauseTime = 0;
-        this.isPlaying = false;
-        this.stopProgressUpdate();
-        this.updateProgress(0);
-        if (window.noSleep) {
-            noSleep.disable();
-        }
-    }
-
-    startProgressUpdate() {
-        this.stopProgressUpdate();
-        this.progressInterval = setInterval(() => {
-            if (this.isPlaying) {
-                const currentTime = this.audioContext.currentTime - this.startTime;
-                const progress = (currentTime / this.totalDuration) * 100;
-                this.updateProgress(Math.min(progress, 100));
-                this.updateTimeDisplay(currentTime);
-                this.updateAudioProgressBar(progress);
-                if (currentTime >= this.totalDuration) {
-                    this.stopPlayback();
-                }
-            }
-        }, 100);
-    }
-
-    stopProgressUpdate() {
-        if (this.progressInterval) {
-            clearInterval(this.progressInterval);
-            this.progressInterval = null;
-        }
-    }
-
-    updateProgress(percentage, message) {
-        if (this.onProgress) {
-            this.onProgress(percentage, message);
-        }
-    }
-
-    dispose() {
-        this.stopPlayback();
-        if (this.audioContext) {
-            this.audioContext.close();
-        }
+        this.isInitialized = true;
+        await this.loadBellSound();
     }
 
     async ensureAudioContext() {
@@ -397,54 +70,255 @@ class AudioManager {
             await this.audioContext.resume();
         }
     }
-    
-    skip(seconds) {
-        if (!this.meditationBuffer) return;
-        
-        const currentTime = this.isPlaying ? 
-            (this.audioContext.currentTime - this.startTime) : 
-            this.pauseTime;
-        
-        let newTime = currentTime + seconds;
-        newTime = Math.max(0, Math.min(newTime, this.totalDuration));
-        
-        if (this.isPlaying) {
-            // Stop current playback
-            if (this.audioSource) {
-                this.audioSource.stop();
+
+    async loadBellSound() {
+        if (this.bellBuffer) return;
+        const response = await fetch(CONFIG.bellPath);
+        const arrayBuffer = await response.arrayBuffer();
+        const decoded = await this.audioContext.decodeAudioData(arrayBuffer);
+        this.bellBuffer = await this._toTargetRate(decoded);
+    }
+
+    // Resample any decoded buffer to mono TARGET_RATE.
+    async _toTargetRate(buffer) {
+        if (buffer.sampleRate === TARGET_RATE && buffer.numberOfChannels === 1) return buffer;
+        const length = Math.ceil(buffer.duration * TARGET_RATE);
+        const offline = new OfflineAudioContext(1, length, TARGET_RATE);
+        const source = offline.createBufferSource();
+        source.buffer = buffer;
+        source.connect(offline.destination);
+        source.start(0);
+        return offline.startRendering();
+    }
+
+    updateProgress(percentage, message) {
+        if (this.onProgress) this.onProgress(percentage, message);
+    }
+
+    // Parse a script with [PAUSE MM:SS] markers into segments.
+    parseScript(script) {
+        const parts = script.split(/\[PAUSE (\d{2}:\d{2})\]/);
+        const segments = [];
+        for (let i = 0; i < parts.length; i++) {
+            if (i % 2 === 0) {
+                const text = parts[i].trim();
+                if (text) segments.push({ type: 'speech', text });
+            } else {
+                const [m, s] = parts[i].split(':').map(Number);
+                segments.push({ type: 'pause', seconds: m * 60 + s });
             }
-            // Start from new position
-            this.pauseTime = newTime;
-            this.startPlayback();
+        }
+        return segments;
+    }
+
+    /* Build the full meditation from a script. isCancelled() is polled before every
+       paid TTS call and before committing — a cancelled build throws {cancelled: true}
+       and never touches player state. */
+    async processScript(script, meta, isCancelled = () => false) {
+        await this.ensureAudioContext();
+        await this.loadBellSound();
+
+        const segments = this.parseScript(script);
+        const speechSegments = segments.filter(s => s.type === 'speech');
+
+        // Timeline: [{buffer, offsetSamples}] writes; silence just advances the cursor.
+        const writes = [];
+        let cursor = 0;
+        const place = (buffer) => {
+            writes.push({ buffer, offset: cursor });
+            cursor += buffer.length;
+        };
+        const silence = (seconds) => { cursor += Math.round(seconds * TARGET_RATE); };
+
+        place(this.bellBuffer);
+        silence(3); // breathing room after the opening bell
+
+        let done = 0;
+        for (const seg of segments) {
+            if (isCancelled()) throw this._cancelled();
+            if (seg.type === 'speech') {
+                done++;
+                this.updateProgress((done / speechSegments.length) * 75 + 20,
+                    `Rendering voice ${done} of ${speechSegments.length}…`);
+                const i = speechSegments.indexOf(seg);
+                const blockBuffers = await TTS.synthesizeBlock(seg.text, {
+                    previousText: speechSegments[i - 1]?.text || '',
+                    nextText: speechSegments[i + 1]?.text || '',
+                    audioContext: this.audioContext,
+                });
+                for (let j = 0; j < blockBuffers.length; j++) {
+                    place(await this._toTargetRate(blockBuffers[j]));
+                    if (j < blockBuffers.length - 1) silence(1);
+                }
+            } else {
+                silence(seg.seconds);
+            }
+        }
+
+        silence(2);
+        place(this.bellBuffer);
+
+        if (isCancelled()) throw this._cancelled();
+        this.updateProgress(96, 'Finalizing audio…');
+        this._commit(writes, cursor, meta);
+        this.updateProgress(100, 'Ready');
+    }
+
+    // Bells-only sit, with optional interval bells every N minutes.
+    async createBellsOnlyMeditation(durationMinutes, intervalMinutes = 0, meta, isCancelled = () => false) {
+        await this.ensureAudioContext();
+        await this.loadBellSound();
+
+        const totalSamples = Math.round(durationMinutes * 60 * TARGET_RATE);
+        const writes = [{ buffer: this.bellBuffer, offset: 0 }];
+
+        if (intervalMinutes > 0) {
+            for (let t = intervalMinutes * 60; t < durationMinutes * 60 - 30; t += intervalMinutes * 60) {
+                writes.push({ buffer: this.bellBuffer, offset: Math.round(t * TARGET_RATE) });
+            }
+        }
+        writes.push({ buffer: this.bellBuffer, offset: totalSamples });
+
+        if (isCancelled()) throw this._cancelled();
+        this._commit(writes, totalSamples + this.bellBuffer.length, meta || { title: 'Bells' });
+    }
+
+    // A spoken talk: paragraphs become blocks with short gaps.
+    async processTalk(text, meta, isCancelled = () => false) {
+        const paragraphs = text.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+        const script = paragraphs.join('\n[PAUSE 00:03]\n');
+        await this.processScript(script, meta, isCancelled);
+    }
+
+    _cancelled() {
+        return Object.assign(new Error('Build cancelled'), { cancelled: true });
+    }
+
+    // Write the timeline into a WAV blob and hand it to the player.
+    _commit(writes, totalSamples, meta) {
+        const dataSize = totalSamples * 2;
+        const wav = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(wav);
+        const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + dataSize, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);                  // PCM
+        view.setUint16(22, 1, true);                  // mono
+        view.setUint32(24, TARGET_RATE, true);
+        view.setUint32(28, TARGET_RATE * 2, true);    // byte rate
+        view.setUint16(32, 2, true);                  // block align
+        view.setUint16(34, 16, true);                 // bits per sample
+        writeStr(36, 'data');
+        view.setUint32(40, dataSize, true);
+
+        // Int16 timeline view over the data section (zeros = silence). Little-endian
+        // platform assumption holds on all ARM/x86 targets.
+        const pcm = new Int16Array(wav, 44, totalSamples);
+        for (const w of writes) {
+            const src = w.buffer.getChannelData(0);
+            const n = Math.min(src.length, totalSamples - w.offset);
+            for (let i = 0; i < n; i++) {
+                const s = Math.max(-1, Math.min(1, src[i]));
+                pcm[w.offset + i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+            }
+        }
+
+        if (this._blobUrl) URL.revokeObjectURL(this._blobUrl);
+        this._blobUrl = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
+        this.player.src = this._blobUrl;
+        this.totalDuration = totalSamples / TARGET_RATE;
+        this._setMediaSession(meta);
+        this.updateTimeDisplay(0);
+        this.updateAudioProgressBar(0);
+    }
+
+    _setMediaSession(meta) {
+        if (!('mediaSession' in navigator)) return;
+        try {
+            navigator.mediaSession.metadata = new MediaMetadata({
+                title: (meta && meta.title) || 'Meditation',
+                artist: 'ZenBot',
+                artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }],
+            });
+            navigator.mediaSession.setActionHandler('play', () => this.player.play());
+            navigator.mediaSession.setActionHandler('pause', () => this.player.pause());
+            navigator.mediaSession.setActionHandler('seekbackward', () => this.skip(-15));
+            navigator.mediaSession.setActionHandler('seekforward', () => this.skip(15));
+        } catch (e) { /* metadata is a nicety */ }
+    }
+
+    // ----- playback controls (all delegate to the <audio> element) -----
+    startPlayback() {
+        if (!this.player.src) return;
+        this.player.play().catch(err => console.error('Playback failed:', err));
+    }
+
+    togglePlayPause() {
+        if (this.player.paused) {
+            if (this.player.ended || this.player.currentTime >= this.totalDuration) {
+                this.player.currentTime = 0;
+            }
+            this.player.play().catch(() => {});
         } else {
-            // Just update pause position
-            this.pauseTime = newTime;
-            this.updateTimeDisplay(newTime);
-            const progress = (newTime / this.totalDuration) * 100;
-            this.updateAudioProgressBar(progress);
+            this.player.pause();
         }
     }
-    
+
+    pausePlayback() {
+        this.player.pause();
+    }
+
+    stopPlayback() {
+        this.player.pause();
+        try { this.player.currentTime = 0; } catch (e) {}
+        this._syncUI();
+    }
+
+    seekTo(seconds) {
+        if (!this.player.src || !this.totalDuration) return;
+        this.player.currentTime = Math.max(0, Math.min(seconds, this.totalDuration));
+        this._syncUI();
+    }
+
+    skip(seconds) {
+        this.seekTo(this.player.currentTime + seconds);
+    }
+
+    _syncUI() {
+        const t = this.player.currentTime || 0;
+        this.updateTimeDisplay(t);
+        this.updateAudioProgressBar(this.totalDuration ? Math.min((t / this.totalDuration) * 100, 100) : 0);
+    }
+
     formatTime(seconds) {
         const minutes = Math.floor(seconds / 60);
         const secs = Math.floor(seconds % 60);
         return `${minutes}:${secs.toString().padStart(2, '0')}`;
     }
-    
+
     updateTimeDisplay(currentSeconds) {
         if (this.timeDisplay) {
-            const current = this.formatTime(currentSeconds);
-            const total = this.formatTime(this.totalDuration);
-            this.timeDisplay.textContent = `${current} / ${total}`;
+            this.timeDisplay.textContent =
+                `${this.formatTime(currentSeconds)} / ${this.formatTime(this.totalDuration)}`;
         }
     }
-    
+
     updateAudioProgressBar(percentage) {
         if (this.progressFill) {
             this.progressFill.style.width = `${percentage}%`;
         }
     }
+
+    dispose() {
+        this.player.pause();
+        if (this._blobUrl) URL.revokeObjectURL(this._blobUrl);
+        if (this.audioContext) {
+            this.audioContext.close();
+        }
+    }
 }
 
-// Create a global instance of the audio manager
 const audioManager = new AudioManager();

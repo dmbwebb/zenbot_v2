@@ -1,97 +1,92 @@
-const CACHE_NAME = 'zenbot-cache-v1';
+const CACHE_NAME = 'zenbot-cache-v3';
 
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
+    './manifest.webmanifest',
     './css/styles.css',
-    './js/api.js',
+    './js/config.js',
+    './js/storage.js',
+    './js/kb.js',
+    './js/journal.js',
+    './js/prompts.js',
+    './js/llm.js',
+    './js/tts.js',
     './js/audio.js',
+    './js/ui.js',
     './js/main.js',
     './assets/meditation-bell.mp3',
-    'https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap'
+    './icons/icon-192.png',
+    './icons/icon-512.png',
 ];
 
-// Install event - caches static assets
+// Install — cache the app shell (KB files are cached at fetch time; readings.json
+// may legitimately 404 on the hosted version, so it must not fail the install).
 self.addEventListener('install', event => {
     event.waitUntil(
         caches.open(CACHE_NAME)
-            .then(cache => {
-                console.log('Opened cache');
-                return cache.addAll(ASSETS_TO_CACHE);
-            })
-            .catch(error => {
-                console.error('Error in cache installation:', error);
-            })
+            .then(cache => cache.addAll(ASSETS_TO_CACHE))
+            .then(() => self.skipWaiting())
+            .catch(error => console.error('Cache install error:', error))
     );
 });
 
-// Activate event - cleanup old caches
+// Activate — clean up old caches.
 self.addEventListener('activate', event => {
     event.waitUntil(
-        caches.keys().then(cacheNames => {
-            return Promise.all(
-                cacheNames.map(cacheName => {
-                    if (cacheName !== CACHE_NAME) {
-                        return caches.delete(cacheName);
-                    }
-                })
-            );
-        })
+        caches.keys().then(cacheNames =>
+            Promise.all(
+                cacheNames.map(name => name !== CACHE_NAME ? caches.delete(name) : null)
+            )
+        ).then(() => self.clients.claim())
     );
 });
 
-// Fetch event - serve from cache, fallback to network
+// Fetch — never touch API calls. Static shell: cache-first with background revalidate
+// (fast open on flaky networks). Navigations + kb json: network-first with a short
+// timeout so fresh content lands when online but offline open stays instant.
+const SHELL_RE = /\.(js|css|mp3|png|webmanifest)$/;
+
+function networkWithTimeout(request, ms) {
+    return Promise.race([
+        fetch(request),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms)),
+    ]);
+}
+
 self.addEventListener('fetch', event => {
-    // Skip caching for OpenAI API calls
-    if (event.request.url.includes('api.openai.com')) {
+    const url = event.request.url;
+    if (url.includes('api.openai.com') || url.includes('api.anthropic.com') ||
+        url.includes('api.elevenlabs.io')) {
+        return;
+    }
+    if (event.request.method !== 'GET') return;
+    const sameOrigin = new URL(url).origin === self.location.origin;
+
+    const putInCache = (response) => {
+        if (response && response.ok && sameOrigin) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+        }
+        return response;
+    };
+
+    if (sameOrigin && SHELL_RE.test(new URL(url).pathname) && !url.includes('/kb/')) {
+        // Cache-first + background revalidate.
+        event.respondWith(
+            caches.match(event.request).then(cached => {
+                const fresh = fetch(event.request).then(putInCache).catch(() => null);
+                return cached || fresh.then(r => r || new Response('', { status: 504 }));
+            })
+        );
         return;
     }
 
+    // Navigations, kb json, fonts: network (3s) first, cache fallback.
     event.respondWith(
-        caches.match(event.request)
-            .then(response => {
-                // Return cached version if found
-                if (response) {
-                    return response;
-                }
-
-                // Otherwise, fetch from network
-                return fetch(event.request)
-                    .then(response => {
-                        // Don't cache if not a valid response
-                        if (!response || response.status !== 200 || response.type !== 'basic') {
-                            return response;
-                        }
-
-                        // Clone the response as it can only be consumed once
-                        const responseToCache = response.clone();
-
-                        caches.open(CACHE_NAME)
-                            .then(cache => {
-                                cache.put(event.request, responseToCache);
-                            });
-
-                        return response;
-                    });
-            })
-            .catch(error => {
-                console.error('Fetch error:', error);
-                // You could return a custom offline page here
-            })
+        networkWithTimeout(event.request, 3000)
+            .then(putInCache)
+            .catch(() => caches.match(event.request)
+                .then(cached => cached || new Response('', { status: 504 })))
     );
-});
-
-// Handle errors
-self.addEventListener('error', event => {
-    console.error('Service Worker error:', event.error);
-});
-
-// Optional: Add background sync for offline meditation generation requests
-self.addEventListener('sync', event => {
-    if (event.tag === 'meditation-sync') {
-        event.waitUntil(
-            // Handle syncing meditation requests when back online
-            console.log('Background sync triggered')
-        );
-    }
 });

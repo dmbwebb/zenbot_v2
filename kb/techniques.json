@@ -1,0 +1,759 @@
+{
+  "techniques": [
+    {
+      "key": "breath",
+      "name": "Mindfulness of Breathing",
+      "source_chapters": [
+        "experience_of_insight_goldstein_chapter9.txt",
+        "experience_of_insight_goldstein_chapter10.txt",
+        "experience_of_insight_goldstein_chapter19.txt",
+        "experience_of_insight_goldstein_chapter36.txt"
+      ],
+      "when_to_use": [
+        "breath",
+        "starting a sit",
+        "settling",
+        "anchor",
+        "calm",
+        "beginning practice",
+        "subtle breath",
+        "stress in daily life",
+        "posture"
+      ],
+      "core_instructions": "Take a posture you can keep — back reasonably straight without stiffness or strain, a chair is fine; what matters most is not moving often. Let the eyes close in a relaxed way. Then choose one of two places of attention. Either rest awareness at the abdomen, feeling it rise as the breath comes in and fall as it goes out — not imagining or visualizing anything, just the bare sensation of the movement — or station attention at the nostrils and upper lip, knowing the breath as it passes in and out, the way a watchman at a gate observes people passing without following anyone down the road. Spend the first few minutes seeing which spot appears more clearly, then commit to one permanently; do not switch back and forth, and do not abandon the spot when the object grows faint, thinking the other will be easier. In the beginning, support the attention with soft mental notes: 'rising, falling' at the abdomen, or 'in, out' at the nostrils. Never control, force, or regulate the breath — your only job is to know it exactly as it is: sometimes deep, sometimes shallow, long or short, clear or indistinct. Remain with it through all the changes. This is not a breathing exercise; the breath is only a vehicle for training mindfulness. As the mind calms, the breath naturally refines and may become almost imperceptible. Do not strain after it — instead make the attention as fine as the breath, with an added energy not of doing but of silence. If awareness of the breath disappears entirely, rest with bodily sensations, the posture, or the bare knowing itself; the breath comes back by itself. In daily life, the breath is an invisible refuge: in moments of stress, with eyes open and no show of meditating, stay with rising-falling or in-out for even a few minutes and the mind gathers and grows tranquil again.",
+      "example_phrasings": [
+        "Settle into a posture you can keep, the back upright but at ease.",
+        "Feel the abdomen swelling as the breath comes in, subsiding as it goes out — nothing imagined, only the bare sensation.",
+        "Be like a watchman at the gate: you see each breath pass, but you follow none down the road.",
+        "Note softly, 'rising... falling,' letting the word rest lightly on the movement.",
+        "Let the breath breathe itself; your only job is to know it.",
+        "Long breath or short, deep or shallow, clear or dim: simply know it as it is.",
+        "When the movement grows faint, stay right there — don't go looking for an easier object.",
+        "As the breath grows fine, let the mind become just as fine, so it can stay with it.",
+        "If the breath disappears, rest with the sensations of the body, or the knowing itself — it comes back by itself."
+      ],
+      "verbatim_anchors": [
+        "Don’t control or force the breath in any way, merely stay attentive to the rising, falling movement of the abdomen.",
+        "Maintain the attention on the breath much as a watchman standing at a gate observes people passing in and out.",
+        "Remember, it is not a breathing exercise; it is the beginning exercise in mindfulness.",
+        "When you feel the breath getting more subtle, make the mind fine enough to stay aware of it.",
+        "It takes an added energy—not of doing anything, but of silence."
+      ],
+      "common_pitfalls": [
+        "Controlling, forcing, or deepening the breath instead of simply knowing it.",
+        "Visualizing or imagining the breath — a concept projected onto it — instead of feeling the bare sensation.",
+        "Switching between abdomen and nostrils when the chosen object becomes faint.",
+        "Following the breath all the way down into the body or out into the air rather than holding one post.",
+        "Straining after the subtle breath, or panicking when it disappears, instead of refining the attention to match it."
+      ]
+    },
+    {
+      "key": "noting",
+      "name": "Mental Noting",
+      "source_chapters": [
+        "experience_of_insight_goldstein_chapter9.txt",
+        "experience_of_insight_goldstein_chapter12.txt",
+        "experience_of_insight_goldstein_chapter13.txt",
+        "experience_of_insight_goldstein_chapter15.txt",
+        "experience_of_insight_goldstein_chapter16.txt",
+        "experience_of_insight_goldstein_chapter24.txt"
+      ],
+      "when_to_use": [
+        "noting",
+        "labeling",
+        "wandering mind",
+        "scattered attention",
+        "building momentum",
+        "precision",
+        "restarting after a lapse",
+        "discouragement"
+      ],
+      "core_instructions": "Noting is the soft mental label that supports bare attention: 'rising, falling' with the breath, 'lifting, moving, placing' in walking, 'thinking,' 'hearing,' 'pain,' 'itching.' The note is a quiet whisper in the mind that keeps attention on the object — the word should rest lightly on the experience, never replace it. The complete attitude is threefold: observe without grasping at the object, which is greed; without condemning it, which is hatred; and without forgetting it, drifting into unawareness, which is delusion. Just watch the flow, with the attitude of sitting back and watching the passing show. Momentum is built not by straining but by noticing more often: at first you register one object and then, after a long gap, another; the training is to shorten the intervals until the noticing becomes instant to instant, picking up in each moment whatever presents itself — breath, sensation, thought, sound. Hold this attention the way the man in the Buddha's story carried a water jug filled to the brim through a crowded marketplace with a swordsman behind him: completely attentive, but in an easy way, because too much forcing spills the water as surely as carelessness — a relaxed alertness, loose and rhythmic. Expect the beginning to be effortful and full of gaps, like learning an instrument; with daily practice the momentum of mindfulness becomes self-sustaining and starts working by itself. When the mind wanders, the moment of noticing the wandering is already mindfulness restored: bring attention back to the breath or sensations quite gently, without commentary or self-reproach, every single time. An hour spent doing nothing but returning the wandering mind is an hour very well employed. And the more closely you attend to the primary object, the more quickly the mind picks up everything else that arises.",
+      "example_phrasings": [
+        "Let the note rest lightly on the experience — a soft whisper in the mind.",
+        "Don't grasp, don't condemn, don't forget — simply observe the flow.",
+        "Sit back and watch the passing show.",
+        "Notice more often, until the noticing becomes instant to instant.",
+        "Be very attentive in each moment, but in an easy way — too much strain spills the water.",
+        "Stay loose and rhythmic, flowing with the changing scene.",
+        "The moment you notice the mind has wandered, that noticing is already awareness.",
+        "Bring the attention back quite gently, without any judgment, however many times it goes.",
+        "An hour of nothing but returning the wandering mind is an hour well used.",
+        "Attend closely to the primary object, and the mind will pick up everything else more quickly."
+      ],
+      "verbatim_anchors": [
+        "without grasping, which is greed, without condemning, which is hatred, without forgetting, which is delusion",
+        "loose and rhythmic, flowing with the changing scene, yet staying very attentive in each moment",
+        "When they are noticed with precision and balance they have no power to disturb the mind.",
+        "The more closely you pay attention to the primary object, the more quickly will the mind pick up all other objects.",
+        "Each time there is awareness of the mind wandering, gently bring it back to the breath or sensations."
+      ],
+      "common_pitfalls": [
+        "Noting mechanically while the mind drifts — the label replacing the experience instead of supporting it.",
+        "Forcing and straining: too much effort spills the water just as surely as carelessness.",
+        "Condemning yourself for lapses instead of gently beginning again — a mind fretted by its own failings cannot correct them.",
+        "Timidity and rule-hunting: either you are aware of what is happening or you are not — there is no way of being mindful wrong.",
+        "Treating the technique as the point: the object and the note only serve the mindfulness being cultivated."
+      ]
+    },
+    {
+      "key": "body_sensations",
+      "name": "Body Sensations and Pain",
+      "source_chapters": [
+        "experience_of_insight_goldstein_chapter11.txt",
+        "experience_of_insight_goldstein_chapter14.txt",
+        "experience_of_insight_goldstein_chapter28.txt"
+      ],
+      "when_to_use": [
+        "pain",
+        "physical discomfort",
+        "body awareness",
+        "itching",
+        "heat and cold",
+        "tension",
+        "the elements",
+        "long sittings",
+        "strong sensations"
+      ],
+      "core_instructions": "Begin the sitting with the primary object — rising and falling, or in and out. Whenever sensations in the body become predominant, strong enough to pull the attention, set the breath aside and make them the object of meditation: heat, cold, itching, vibration, lightness, heaviness — noting each and noticing the pleasant or unpleasant quality that accompanies it. The attitude is threefold: no clinging to the blissful, tingling, light feelings; no aversion toward pain or tension; no identifying with any of it. When a sensation is no longer predominant, return to the breath, keeping the awareness rhythmic rather than jumping or clutching at objects. Pain receives special handling. Notice the reflex: mind and body tense against pain, and that tensing is aversion in disguise, creating an unbalanced mind. Instead of fighting or fleeing, relax behind the pain and observe its flow. To a silent, relaxed, attentive mind, pain is not a solid mass but a flow, arising and vanishing moment to moment. Pain is in fact a good meditation object: when pain is strong, concentration grows strong, because the mind stays on it easily. If you catch yourself tensing, go one level deeper and carefully examine the quality of unpleasantness itself — mindfulness of the feeling-tone rebalances the mind naturally. Since the body quietly tightens elsewhere in reaction to pain, periodically relax the whole body part by part, releasing the accumulated tension; then it is easier to sit back and watch the flow again. At a deeper level, let the concepts dissolve into the elements actually present: hardness and pressure are earth, heat and cold are fire, vibration and movement are air, cohesion is water. Sitting, there is no 'body' — only sensations, the workings of the elements, impermanent and in constant transformation.",
+      "example_phrasings": [
+        "When a sensation in the body becomes strong, let it become the object of meditation.",
+        "Note it softly: heat, cold, itching, vibration, heaviness.",
+        "Don't hold on to the blissful, tingling feelings, and don't push away the painful ones.",
+        "Notice how the mind and body tighten around pain — that tightening is aversion.",
+        "Settle back behind the pain and watch its movement.",
+        "With a silent, relaxed attention, the pain reveals itself as moment-to-moment arising and vanishing, not a solid block.",
+        "Let strong pain hold the attention; concentration grows strong on a strong object.",
+        "If you find yourself tensing, turn the attention to the unpleasantness itself and examine its quality.",
+        "Relax the whole body, part by part, releasing the tension that has gathered.",
+        "Feel the hardness, the heat, the vibration directly — the elements only, with no one burning.",
+        "When the sensation fades from prominence, come back to the breath."
+      ],
+      "verbatim_anchors": [
+        "Whenever sensations in the body are predominant make them objects of meditation.",
+        "relax behind the pain and observe the flow",
+        "When there’s a strong pain in the body, the concentration becomes strong.",
+        "carefully examine the quality of unpleasantness, the quality of painfulness",
+        "When they are no longer predominant, return to the breath."
+      ],
+      "common_pitfalls": [
+        "Tensing the mind and body against pain — aversion in disguise that unbalances the mind.",
+        "Observing pain while secretly waiting for it to end: observation contaminated by expectation.",
+        "Clinging to pleasant, blissful, tingling sensations as much as condemning painful ones.",
+        "Jumping and clutching at sensations rather than a steady, rhythmic movement between primary object and what calls attention.",
+        "Staying at the level of concepts ('my knee,' 'my back') instead of the bare sensations and elements actually present."
+      ]
+    },
+    {
+      "key": "feelings_vedana",
+      "name": "Feeling-Tone (Vedana)",
+      "source_chapters": [
+        "experience_of_insight_goldstein_chapter11.txt",
+        "experience_of_insight_goldstein_chapter31.txt",
+        "experience_of_insight_goldstein_chapter34.txt"
+      ],
+      "when_to_use": [
+        "vedana",
+        "feeling tone",
+        "craving",
+        "aversion",
+        "reactivity",
+        "wanting",
+        "clinging",
+        "second foundation of mindfulness",
+        "working with desire at the root"
+      ],
+      "core_instructions": "Feeling here means the quality of pleasantness, unpleasantness, or neutrality present in every single moment of consciousness — not emotion, but the bare tone that accompanies each contact of sense and object. This tone is precisely the factor that has conditioned the mind to grasp at the pleasant and condemn the unpleasant, so mindfulness of feeling strikes at the very root of clinging and aversion. The practice: whenever an experience becomes predominant — a sensation, a sound, a thought — notice not only the object but its feeling-quality, observing both with detachment and balance, without clinging, without condemning, without identifying. When a feeling itself becomes strong, let the feeling become the object of meditation, watching it arise and pass away. The deeper frame is the chain of dependent origination: contact between the senses and the world cannot be prevented, and feeling arises with every contact — but the link between feeling and craving is not automatic. With ignorance present, pleasant feeling rolls into wanting, unpleasant feeling into the urge to get rid of, neutral feeling into forgetfulness — and the whole mass of suffering follows. With mindfulness present at the moment feeling arises, the chain breaks exactly there: pleasant feelings are experienced fully without clinging, unpleasant ones without condemning, neutral ones without drifting into unawareness. No desire is generated, so no grasping, so no new momentum of becoming. This takes a powerful, continuous mindfulness, applied moment after moment — and each moment that feeling is known rather than reacted to is a hammer stroke on the chain of conditioning.",
+      "example_phrasings": [
+        "In each moment of contact, notice whether the feeling is pleasant, unpleasant, or neutral.",
+        "If the feeling is pleasant, experience it fully and mindfully, without clinging.",
+        "If it is unpleasant, experience it mindfully, without condemning.",
+        "With neutral feelings, take care not to slip into forgetfulness.",
+        "Don't let the feeling turn into wanting; just know it as it is.",
+        "When a feeling grows strong, let the feeling itself become the object of meditation.",
+        "Observe the pleasantness or unpleasantness in each sensation with detachment and balance.",
+        "Each moment of awareness strikes a blow against the conditioning of the mind."
+      ],
+      "verbatim_anchors": [
+        "When pleasant things arise, we don’t cling. When unpleasant things arise, we don’t condemn.",
+        "It takes a powerful mindfulness in every moment not to allow feelings to generate desire.",
+        "Every moment of awareness is a hammer stroke on this chain of conditioning.",
+        "without clinging to the pleasant, without condemning the unpleasant"
+      ],
+      "common_pitfalls": [
+        "Letting pleasant feeling slide unnoticed into wanting — the link is broken at feeling or not at all.",
+        "Condemning unpleasant feeling, which is aversion repeating itself.",
+        "Drifting into forgetfulness on neutral feelings — the Buddha called heedlessness the way of death.",
+        "Identifying with feelings as I or mine instead of observing them as impersonal factors.",
+        "Reacting to the story about the experience rather than observing the bare feeling-tone itself."
+      ]
+    },
+    {
+      "key": "thoughts",
+      "name": "Mindfulness of Thoughts",
+      "source_chapters": [
+        "experience_of_insight_goldstein_chapter13.txt",
+        "experience_of_insight_goldstein_chapter14.txt",
+        "experience_of_insight_goldstein_chapter24.txt",
+        "experience_of_insight_goldstein_chapter27.txt",
+        "experience_of_insight_goldstein_chapter33.txt"
+      ],
+      "when_to_use": [
+        "thinking",
+        "distraction",
+        "planning",
+        "worry",
+        "rumination",
+        "daydreaming",
+        "mental chatter",
+        "past and future",
+        "busy mind"
+      ],
+      "core_instructions": "When a thought arises during sitting, the practice is to know in that very moment that thinking is happening — without riding the train of association, without analyzing the thought or why it came, without judging its content, and without taking it to be I, self, or mine. Make a soft mental note, 'thinking, thinking,' each time a thought appears; if it sharpens the attention, name the flavor — 'planning,' 'imagining,' 'remembering.' Timing matters: catch the thought as it arises, not minutes downstream. The decisive discovery is that there is no thinker standing behind thoughts — the thought is the thinker, arriving uninvited. Observed with strong detachment, a thought cannot persist: the instant it is mindfully noticed it dissolves, and attention settles back on the breath. There are only two alternatives whenever a thought is in the mind: either you are completely involved in it, not even knowing you are thinking, or mindfulness is present and along with the thought there is the knowing that thinking is happening. Do not try to stop thinking — trying to stop it means being bothered by it. Let each thought come in and let it go out; these are only waves of your own mind, and left unbothered the waves grow calm by themselves — big mind. But non-interference is not vagueness: keep the mind sharply focused, knowing moment to moment exactly what is present, balanced and relaxed; do not let it drift lazily. Treat thoughts as ordinary meditation objects, never as obstacles or enemies. Memories and plans deserve one further recognition: a memory is a thought happening now, a plan is a thought happening now — 'past' and 'future' are labels on present-moment thoughts. Settle back into the moment, and when the mind wanders, return it gently, every time, without discouragement.",
+      "example_phrasings": [
+        "Be aware, the moment a thought arises, that the mind is thinking.",
+        "Make a soft mental note: 'thinking, thinking' — without entering the story.",
+        "Don't analyze the thought or wonder why it came; simply know that it is there.",
+        "Notice how the thought comes uninvited — there is no one behind it.",
+        "If it sharpens the attention, name the flavor: 'planning,' 'remembering,' 'imagining.'",
+        "Catch the thought at its arising, not minutes down the track.",
+        "Don't try to stop your thinking; let it stop by itself.",
+        "These are only the waves of your own mind — watch them come and go, and they grow calm.",
+        "Notice: this memory, this plan, is a thought arising right now.",
+        "When the thought dissolves under observation, return gently to the breath."
+      ],
+      "verbatim_anchors": [
+        "The thought is the thinker. There is no one behind it.",
+        "It is helpful to make a mental note of “thinking, thinking” every time a thought arises",
+        "Try to be aware of the thought as soon as it arises, rather than some minutes afterward.",
+        "If you leave your mind as it is, it will become calm. This mind is called big mind",
+        "Thoughts should not be treated as obstacles or hindrances. They are just another object of mindfulness, another object of meditation."
+      ],
+      "common_pitfalls": [
+        "Trying to stop thinking — which only means being bothered by it.",
+        "Following the train of association, or analyzing the thought and why it came.",
+        "Treating thoughts as enemies of meditation rather than ordinary objects of mindfulness.",
+        "Letting the mind drift lazily under the guise of non-interference — keep the focus sharp.",
+        "Condemning yourself for wandering: the noticing is already mindfulness restored; return gently and begin again."
+      ]
+    },
+    {
+      "key": "emotions",
+      "name": "Emotions and Mind States",
+      "source_chapters": [
+        "experience_of_insight_goldstein_chapter14.txt",
+        "experience_of_insight_goldstein_chapter19.txt",
+        "experience_of_insight_goldstein_chapter34.txt",
+        "experience_of_insight_goldstein_chapter35.txt"
+      ],
+      "when_to_use": [
+        "anger",
+        "fear",
+        "sadness",
+        "anxiety",
+        "strong emotions",
+        "moods",
+        "lust",
+        "emotional turbulence",
+        "self-judgment about emotions"
+      ],
+      "core_instructions": "When a strong state colors the mind — anger, lust, fear, grief — turn the awareness onto the mind itself and know it exactly as it is colored in that moment: when anger is present, know the angry mind; when fear is present, know the fearing mind. Emotions are impersonal mental factors, not a self: each arises with a moment of consciousness, functions in its own way, and passes. No one is angry — there is anger. Sit back and note it — 'anger, anger' — without identifying with it and without condemning yourself for having it. Anger is strong only when fed with identification: the story that 'I am angry and I should be, because someone did something to me.' As an alternative to either suppressing the emotion or indulging and expressing it, simply observe it closely; held in choiceless observation — no grasping, no aversion, no judging, no commentary — no mental state has the power to disturb the mind. It is all part of a passing show, nothing to be elated or depressed about. Do not set off to analyze where the emotion came from: analyzing causes is endless, and each new arising demands fresh analysis. The meditative approach is more basic — see it, acknowledge it, refuse to identify with it, and let it go. A beautiful reframe from Hui Neng: each mind-state is a sentient being, arising and passing away, and the vow to liberate all beings means freeing the angry mind, the greedy mind, the delusive mind — each delivering itself through clear seeing. And remember that the word for defilement, kilesa, means torment of mind: anger and greed are painful to the one having them. So when they arise in you, respond with compassion toward yourself rather than judgment; when they arise in others, recognize the same pain.",
+      "example_phrasings": [
+        "When there is anger, simply know: this is the angry mind.",
+        "Sit back and note: anger, anger — without condemning yourself for being angry.",
+        "Anger is not I, not mine — only a state coloring consciousness in this moment.",
+        "Notice how the emotion is fed by the story that you have a right to it.",
+        "Don't suppress it, don't act it out — observe it closely and it loses its power to disturb.",
+        "See it as part of a passing show — nothing to be elated or depressed about.",
+        "When anger arises, see it as one more being to be liberated.",
+        "You don't have to figure out where it came from — see it, acknowledge it, let it go.",
+        "These states are torments of mind; meet them in yourself with compassion, not judgment."
+      ],
+      "verbatim_anchors": [
+        "Sit back and notice, “anger, anger.”",
+        "When there is anger in the mind, to be aware of the angry mind",
+        "With the attitude of choiceless observation, no mental state has the power to disturb the mind.",
+        "Each of these minds is a being, arising and passing away.",
+        "We don’t have to figure out the causes of our problems, we have to let go of them."
+      ],
+      "common_pitfalls": [
+        "Identifying with the emotion — 'I am angry and I should be' — which is what feeds it.",
+        "Condemning yourself for having the emotion: the condemning mind is itself aversion.",
+        "Choosing between suppression and indulgent expression, when the third option is close observation.",
+        "Endless analysis of where the emotion came from instead of seeing, acknowledging, and letting go.",
+        "Forgetting that defilements are torments of mind — meeting them with judgment instead of compassion."
+      ]
+    },
+    {
+      "key": "sounds_sense_objects",
+      "name": "Sounds and Sense-Door Objects",
+      "source_chapters": [
+        "experience_of_insight_goldstein_chapter12.txt",
+        "experience_of_insight_goldstein_chapter15.txt",
+        "experience_of_insight_goldstein_chapter29.txt",
+        "experience_of_insight_goldstein_chapter33.txt"
+      ],
+      "when_to_use": [
+        "sounds",
+        "noise",
+        "hearing",
+        "seeing",
+        "inner imagery",
+        "smells",
+        "music",
+        "noisy environment",
+        "open sensory awareness"
+      ],
+      "core_instructions": "Extend the noting practice to whatever becomes predominant at the sense doors. When sounds become stronger than the primary object, note 'hearing, hearing' — without analyzing the sound or conceptualizing about its causes, without tracing where it came from or what it means. When visual images arise in the practice, note 'seeing, seeing,' without judging or evaluating their content, simply watching them arise and pass away. A noticeable smell is met with 'smelling, smelling.' In every case the move is identical: bare recognition of the sense impression at the moment it captures attention, no elaboration, then back to the breath. The standard throughout: in what is seen, just the seen; in what is heard, just the heard. The eye sees only color and form — it does not see names; the ear hears only sound — the labels arrive afterward as concepts. Watch the simple cause and effect at each door: vibrations contact the ear, hearing-consciousness arises, vanishes. There is no one behind the process to whom it is happening. Bare attention is essentially learning how to listen. Sit quietly by an ocean or river and at first there is one big rush of sound; doing nothing but listening, a multitude of fine and subtle sounds reveals itself. Then listen to yourself the same way: at first all you hear is one solid 'I,' and slowly the self resolves into a mass of changing elements, illuminated simply by attention. Music is excellent training: hear it as a continual arising and vanishing, and notice that all the while you are thinking, you are not hearing — return each time to the bare experience of sound. And note the difference between absorption and practice: you can be fully engrossed in music, one-pointed, without knowing that hearing is happening; add a sharp mindfulness to that one-pointedness and the entire practice is right there.",
+      "example_phrasings": [
+        "When sound becomes predominant, note 'hearing, hearing,' without tracing its cause.",
+        "When an image arises, make a note of 'seeing, seeing' — don't judge the content, just watch it pass.",
+        "If a smell appears, note 'smelling, smelling,' and come back to the breathing.",
+        "In seeing, let there be just the seen; in hearing, simply the sound.",
+        "Notice how the names come afterward — the ear hears only sound.",
+        "Sit quietly and do nothing but listen; slowly the fine and subtle sounds reveal themselves.",
+        "Listen to yourself the same way, until the one solid 'I' resolves into changing elements.",
+        "Hear the music as a continual arising and vanishing.",
+        "Notice: all the while you are thinking, you are not hearing.",
+        "Be one-pointed on the sound, and also know that hearing is happening."
+      ],
+      "verbatim_anchors": [
+        "simply make a note of “seeing, seeing,” without getting involved in judging or evaluating the content",
+        "make a note of “hearing, hearing,” not analyzing or conceptualizing its causes",
+        "In what is seen, there must be just the seen; in what is heard, there must be just the heard",
+        "Bare attention is very much learning how to listen to our minds, our bodies, our environment.",
+        "all the time you’re thinking, you’re not hearing"
+      ],
+      "common_pitfalls": [
+        "Analyzing or conceptualizing the causes of sounds instead of bare recognition.",
+        "Judging and evaluating the content of images rather than watching them arise and pass.",
+        "Abandoning the primary object to chase sense impressions — note, then return to the breath.",
+        "Absorption without mindfulness: engrossed in the sound but not knowing that hearing is happening.",
+        "Mistaking the label for the experience — the eye sees color and form, not names."
+      ]
+    },
+    {
+      "key": "intentions_walking",
+      "name": "Walking Meditation and Intentions",
+      "source_chapters": [
+        "experience_of_insight_goldstein_chapter9.txt",
+        "experience_of_insight_goldstein_chapter17.txt",
+        "experience_of_insight_goldstein_chapter20.txt",
+        "experience_of_insight_goldstein_chapter36.txt"
+      ],
+      "when_to_use": [
+        "walking meditation",
+        "movement",
+        "intentions",
+        "volition",
+        "restless energy",
+        "between sittings",
+        "transitions",
+        "posture changes",
+        "cause and effect of mind and body"
+      ],
+      "core_instructions": "Walking meditation takes the three component movements of each step as its object: the lifting of the foot, its moving forward, and its placing on the ground, noted 'lifting, moving, placing.' Finish one step completely before lifting the other foot. Keep the hands stationary and let the gaze rest a little ahead, not down at the feet — visual contact draws you into the concept 'foot,' and all the attention should go into feeling the sensations of the motions themselves. The pace can vary freely: when energy is high, walk briskly and take each step as one unit, 'stepping, stepping'; when you slow down, the step naturally divides into its three parts again. This is not an exercise in movement; it is an exercise in mindfulness, the movement merely the material. Onto this base, add mindfulness of intention. Volition is the mental urge or signal that precedes every voluntary action, often experienced not as words but as a bare impulse that something is about to happen — do not hunt for sentences in the mind. Notice the intention to stand before standing, the intention to turn at the end of the walking path before the body turns — the foot does not turn itself; a preceding volition turns it. In sitting, notice the intention before shifting posture, before swallowing, before opening the eyes. When intentions are seen as they arise, a gap of freedom opens: you can act or let the urge pass away. Observing this reveals the impersonal cause-and-effect relationship of mind and body — an intention arises and the leg moves; no one is doing the turning. In walking there is no foot, no leg — only the elements at work, heaviness and motion, and the knowing of them. In daily life, make ordinary walking a meditation at normal pace: simply be aware of the whole body in movement, or of the touch of each step.",
+      "example_phrasings": [
+        "Feel the foot lift, feel it move through the air, feel it meet the ground.",
+        "Note 'lifting, moving, placing' — three movements, three moments of knowing.",
+        "Let one step finish completely before the next begins.",
+        "Don't watch the feet; experience them.",
+        "If energy is high, walk briskly and note each step as a single unit: 'stepping, stepping.'",
+        "As you come to the end of the path, be aware of the intention to turn before the body turns.",
+        "Before you stand, notice the intention to stand.",
+        "Do not look for words in the mind; simply be aware of the urge that something is about to happen.",
+        "Watch how the leg moves because of a preceding intention — no one there doing the turning.",
+        "In daily life, walk at a normal pace, aware of the whole body moving or the touch of each step."
+      ],
+      "verbatim_anchors": [
+        "It is helpful to finish one step completely before lifting the other foot.",
+        "Again it is not an exercise in movement. It is an exercise in mindfulness.",
+        "When we are mindful of volitions and intentions, we then have the freedom to choose whether or not we want to act on them.",
+        "The foot by itself does not make that turning movement.",
+        "There is no foot, no leg, no body, no self; simply the experience of movement and touching sensations."
+      ],
+      "common_pitfalls": [
+        "Watching the feet instead of feeling them — the visual image pulls attention into the concept of 'foot.'",
+        "Treating it as an exercise in movement or graceful walking rather than in mindfulness.",
+        "Beginning the next step before the last has finished.",
+        "Hunting for verbal intentions — intentions are often just a wordless urge.",
+        "Trying to note the intention with every single step; it is enough to catch it at the turns and major changes of posture."
+      ]
+    },
+    {
+      "key": "eating",
+      "name": "Eating Meditation",
+      "source_chapters": [
+        "experience_of_insight_goldstein_chapter18.txt",
+        "experience_of_insight_goldstein_chapter36.txt"
+      ],
+      "when_to_use": [
+        "eating",
+        "meals",
+        "food",
+        "greed for taste",
+        "overeating",
+        "mindful eating",
+        "daily-life practice"
+      ],
+      "core_instructions": "Turn eating into meditation by becoming mindful of the full sequence of mind-body processes it contains, one thing at a time. First there is seeing the food: note seeing. Then a mental intention to take it: note intending. The intention causes the arm to move: note moving. Feel the sensation of contact when the hand or spoon touches the food. Then the intention to lift the arm, and the lifting; opening the mouth; placing the food; closing the mouth; the intention to lower the arm and the lowering — feeling the texture of the food in the mouth, experiencing the movement of chewing. As chewing begins, taste sensations arise: be mindful of the tasting, and notice how, as chewing continues, the taste disappears. Then swallowing, aware of the whole sequence. The discipline against greed is precise: taste comes and goes quickly, and out of desire for more taste the arm habitually reaches for the next bite while food is still in the mouth — unnoticed. Instead, finish each mouthful completely before reaching for another. This builds real sensitivity to how much food the body needs; it is very hard to overeat when you eat mindfully. Do it all slowly, with silence and awareness — retreat slows everything down for training, though once mindfulness is well developed things can be done quickly too. The deeper seeing: there is no one behind the eating — merely a sequence of intentions, movements, tastes, and touch sensations in interrelationship, mind causing bodily movement, bodily sensation causing desire and intention. Watching the flow frees us of the concept of self. In ordinary life, take one meal a day in complete silence as a set period of clear awareness: each repetition draws back the accumulated force of past practice and re-arouses the tendencies of mind cultivated in retreat.",
+      "example_phrasings": [
+        "When the food is in front of you, notice seeing, seeing.",
+        "Notice the intention before the arm moves toward the food.",
+        "Feel the contact as the spoon touches the food.",
+        "One thing at a time — the lifting, the opening of the mouth, the placing of the food.",
+        "As you chew, be mindful of the taste arising, and notice how it disappears.",
+        "Finish what is in your mouth completely before reaching for the next bite.",
+        "Notice the arm wanting to reach for more while you are still chewing — that is the greed for taste.",
+        "Do it all slowly, with silence and awareness — there is no hurry.",
+        "Try eating one meal each day in silence, as a period of clear awareness."
+      ],
+      "verbatim_anchors": [
+        "Finish each mouthful before reaching for another.",
+        "It’s very hard to overeat when you eat mindfully.",
+        "As you keep on chewing, the taste disappears.",
+        "Try to eat one meal a day in silence."
+      ],
+      "common_pitfalls": [
+        "Reaching for the next bite while food is still in the mouth — greed for taste operating unseen.",
+        "Eating fast and unmindfully, which both feeds desire and breaks the continuity of awareness.",
+        "Treating meals as breaks from practice instead of part of it.",
+        "Doing several things at once at the table instead of one thing at a time."
+      ]
+    },
+    {
+      "key": "hindrances",
+      "name": "Working with the Hindrances",
+      "source_chapters": [
+        "experience_of_insight_goldstein_chapter19.txt",
+        "experience_of_insight_goldstein_chapter34.txt"
+      ],
+      "when_to_use": [
+        "hindrances",
+        "desire",
+        "lust",
+        "ill will",
+        "sloth and torpor",
+        "sleepiness",
+        "dullness",
+        "restlessness",
+        "agitation",
+        "doubt",
+        "discouragement",
+        "difficult sits"
+      ],
+      "core_instructions": "Five enemies confront the mind: sense desire, ill will, sloth and torpor, restlessness, and doubt. The first and most powerful response to all of them is recognition: the instant one arises, know immediately that there is desire in the mind, or anger, or sleepiness, or agitation, or doubting. That very recognition is the most effective way of overcoming them, because recognition leads to mindfulness — not clinging, not condemning, not identifying. The hindrances are impermanent, impersonal mental factors; met without reaction they pass through the mind like clouds in the sky, creating no disturbance. Beware the trap of condemning them: the condemning mind is itself aversion, and every act of condemning the hindrances strengthens the enemy. When mindfulness is still too weak, use the specific antidotes. For desire: reflect on the decay of the body and the imminence of your own death, and practice moderation in food and sleep. For ill will: note 'anger, anger' without feeding it with story; if it overpowers, generate loving thoughts — to all beings, then to those you love, finally to the very person you are angry at; give a gift, since generosity and anger cannot coexist; or reflect that all beings are heirs of their own karma and respond with compassion. For sloth and torpor: investigate the very quality of the drowsiness — it can vanish in a moment of interest; otherwise change posture, walk briskly, go into fresh air, look at light, splash cold water; do not give in at the first drowsiness, which only strengthens the factor. For restlessness: observe the restless quality itself without identifying, or make the mind one-pointed on the breath for twenty or thirty minutes; a motionless, straight, precise posture helps. For doubt: face it and note 'doubting, doubting' — doubt is not self, merely a thought; a clear conceptual understanding of the path also helps resolve it. When everything is being identified with, make the mind like a great clear sky and let all the weather pass through. Expect the hindrances to return at deeper levels of conditioning — the early difficulties are not the enemies' last stand — and let having watched them come and go give the mind unshakeable balance.",
+      "example_phrasings": [
+        "The moment desire arises, know immediately that there is desire in the mind.",
+        "Recognize at once which enemy has arisen — desire, anger, sloth, restlessness, or doubt.",
+        "Let the hindrance pass through the mind like a cloud through the sky.",
+        "No judging, no evaluating — when a hindrance comes, simply observe it.",
+        "When drowsiness comes, investigate it — penetrate into the very quality of the sleepiness.",
+        "If you keep nodding off, change posture, walk briskly, go out into the fresh air, look at a light.",
+        "Make the agitation itself the object — just sit and watch: restless, restless.",
+        "If the mind is very agitated, return to the breath and stay with that one object for twenty minutes or half an hour.",
+        "When doubt arises, face it — sit back and note: doubting, doubting — and watch it go.",
+        "If the anger is overpowering, send loving thoughts to all beings, and finally to the very person you are angry at.",
+        "Let the mind be like a vast, cloudless sky — everything arising is weather, not the sky itself."
+      ],
+      "verbatim_anchors": [
+        "That very recognition is the most powerful, most effective way of overcoming them.",
+        "Every act of condemning the hindrances strengthens the enemy.",
+        "They arise and they pass away, like clouds in the sky.",
+        "Make the mind like a big clear sky and let everything arise and vanish on its own.",
+        "Doubt is not self, not mine, and not I. It is merely a thought, a mental factor."
+      ],
+      "common_pitfalls": [
+        "Condemning the hindrances — the condemning mind is itself aversion and strengthens the enemy.",
+        "Identifying with the hindrance ('I am restless,' 'I can't do this') instead of seeing an impersonal factor.",
+        "Giving in to sleepiness the moment it appears — every surrender makes the sloth factor stronger.",
+        "Talking your way out of restlessness, which feeds it and drains the energy of awareness.",
+        "Assuming early difficulties are the enemies' last stand — they return at deeper levels of conditioning.",
+        "Endless analysis of the hindrance's causes instead of recognition and letting go."
+      ]
+    },
+    {
+      "key": "consciousness",
+      "name": "Mindfulness of the Knowing Faculty",
+      "source_chapters": [
+        "experience_of_insight_goldstein_chapter14.txt",
+        "experience_of_insight_goldstein_chapter20.txt",
+        "experience_of_insight_goldstein_chapter29.txt"
+      ],
+      "when_to_use": [
+        "consciousness",
+        "awareness of awareness",
+        "the knower",
+        "who is watching",
+        "observer",
+        "quiet deep sits",
+        "not-self inquiry",
+        "advanced practice"
+      ],
+      "core_instructions": "Consciousness — the knowing faculty — can itself become the object of meditation, once the mind is reasonably quiet. Begin with movements of the body, where the material object is most apparent: as the body moves, relax the mind and try to sense the knowing arising at the very same time as the movement. Knowing and object arise simultaneously and cannot be separated, yet they are two distinguishable processes — the flow of objects and the flow of consciousness, whose sole function is to know. In walking, the leg or foot knows nothing: only material elements are working, heaviness and motion, and the knowing of those elements is the mind. There is moving, and there is the knowing of it. In sitting, when the mind is silent and centered, turn the mindfulness toward the knowing: the breath, felt as in-out or rising-falling, is a purely material process, and the knowing of it is consciousness. Do not strain to find it, pinpoint it, or locate it somewhere in the body — simply be aware, in an easy way, of the knowing process going on. Because the object is so subtle, it forces the mind to a high attentiveness; it cannot be perceived by a lax or lazy mind. Investigate by feel, not with words, thoughts, or concepts. Looking closely, consciousness is seen to be created and destroyed every instant: the consciousness that hears is different from the one that sees, tastes, or thinks — separate mind-moments. The passing away of each consciousness is a momentary death, with nothing carried over to the next arising, observable right now without any belief. This practice breaks the subtlest identification of all: it is easy to watch the flow while still holding the idea of an observer doing the watching. Look, and there is no observer — just knowing, arising and passing away, itself impermanent and impersonal: observation without an observer, witnessing without a witness.",
+      "example_phrasings": [
+        "As the foot moves, sense the knowing that arises together with the movement.",
+        "The leg knows nothing; the knowing of it is the mind.",
+        "Notice the two streams: the flow of objects, and the flow of knowing.",
+        "When the mind is silent and centered, turn the attention to the knowing of the breath.",
+        "Don't try to pinpoint consciousness or locate it anywhere in the body.",
+        "Notice that the hearing-consciousness is not the seeing-consciousness.",
+        "Watch each moment of knowing arise together with its object and vanish.",
+        "Look for the observer — and find only knowing, arising and passing.",
+        "Investigate by feel, not with words or concepts."
+      ],
+      "verbatim_anchors": [
+        "Simultaneous with the movement is the knowing of it.",
+        "When you are silent and centered, turn the mindfulness toward the “knowing.”",
+        "Simply be aware in an easy way of the knowing process going on.",
+        "Insight comes from the realization that observation is going on without an observer, witnessing without a witness.",
+        "The passing away of consciousness is death."
+      ],
+      "common_pitfalls": [
+        "Straining to find, define, or locate consciousness somewhere in the body — straining defeats the practice.",
+        "Attempting it with a lax or lazy mind — the subtle object cannot be perceived without high attentiveness.",
+        "Investigating with words, thoughts, and concepts instead of a felt, direct probing.",
+        "Holding on to the idea of an observer doing the watching — the subtlest hiding place of self."
+      ]
+    },
+    {
+      "key": "relaxing_sinking_mind",
+      "name": "Relaxing the Body, Guarding Against Sinking Mind",
+      "source_chapters": [
+        "experience_of_insight_goldstein_chapter26.txt",
+        "experience_of_insight_goldstein_chapter28.txt"
+      ],
+      "when_to_use": [
+        "long sittings",
+        "accumulated tension",
+        "dreamy pleasant state",
+        "sinking mind",
+        "dullness in calm",
+        "resolution sits",
+        "determination",
+        "deepening practice"
+      ],
+      "core_instructions": "Three moves for deepening long sittings. First, whole-body relaxation: when there is pain somewhere, the rest of the body quietly tenses in reaction — a tightening that gathers while attention is on the painful spot. Periodically relax the whole body deliberately, part by part, releasing the tension that has accumulated as a subtle reaction to unpleasant sensations. This is housekeeping, not a replacement for observing the pain; once the body softens, it becomes much easier to sit back and watch the flow again. Return to it through the sitting, since the tension re-accumulates. Second, the hour of resolution: at the start of some sittings, resolve not to change position for the entire hour. Let the resolution be impeccable — once made, simply sit and observe whatever comes rather than negotiating with it. When restlessness, reactivity, or aversion to pain arises, there is value precisely in fulfilling the resolution through those states. Ordinarily the body answers every small discomfort with an automatic, unmindful shift of posture; removing the option to move makes every moment of unpleasantness and the conditioned reaction to it visible. The effort and energy factors grow very strong, the stillness of body strengthens concentration and mindfulness, and after the first few hour-long sits, stillness becomes markedly easier. If it sits well with you, make the resolve at every sitting. Third, guard against sinking mind: as concentration improves, the mind can slide into a pleasant, dreamlike state in which you can sit comfortably for a long time — and see nothing. The moment you feel that dreamy quality, make the effort to sharpen the mindfulness until it clearly registers the instantaneous arising and vanishing of thoughts, sensations, the breath, and states of mind. Wakefulness, not comfort, is the basis of wisdom; be especially watchful for sinking as sittings get very long.",
+      "example_phrasings": [
+        "Notice whether the body has tensed somewhere else in reaction to the pain.",
+        "Relax the whole body, part by part, then sit back and watch the flow again.",
+        "At the start of this sitting, resolve not to change your position for the whole hour.",
+        "Let the resolution be impeccable — then simply sit and observe whatever comes.",
+        "Don't negotiate with restlessness; the resolution has already been made.",
+        "Notice how the body wants to shift at the first hint of discomfort.",
+        "When the mind turns dreamy and pleasant, sharpen the attention.",
+        "See the instantaneous arising and vanishing of thoughts, sensations, breath, and states of mind.",
+        "Be wakeful — don't settle into the comfortable dimness; it develops nothing."
+      ],
+      "verbatim_anchors": [
+        "letting go of all the accumulated tension which may gather as a subtle reaction to unpleasant sensations",
+        "By making the resolution not to move for an hour, we cannot avoid becoming aware of all these moments of unpleasantness",
+        "This is called sinking mind.",
+        "Be wakeful, don’t let the mindfulness get out of focus.",
+        "Then it becomes easier to sit back and again watch the flow."
+      ],
+      "common_pitfalls": [
+        "Mistaking the pleasant, dreamlike sinking state for good meditation — comfort without clarity develops nothing.",
+        "Shifting posture automatically at the first hint of discomfort, unmindful of the whole reaction.",
+        "Negotiating with the resolution once made, instead of observing the restlessness and aversion it exposes.",
+        "Letting tension silently accumulate elsewhere in the body while attention is fixed on the pain."
+      ]
+    },
+    {
+      "key": "choiceless_awareness",
+      "name": "Choiceless Awareness and Non-Doing of Mind",
+      "source_chapters": [
+        "experience_of_insight_goldstein_chapter21.txt",
+        "experience_of_insight_goldstein_chapter26.txt",
+        "experience_of_insight_goldstein_chapter32.txt",
+        "experience_of_insight_goldstein_chapter33.txt",
+        "experience_of_insight_goldstein_chapter35.txt"
+      ],
+      "when_to_use": [
+        "choiceless awareness",
+        "open awareness",
+        "just sitting",
+        "non-striving",
+        "effortless practice",
+        "equanimity",
+        "non-resistance",
+        "over-efforting",
+        "mature practice"
+      ],
+      "core_instructions": "Establish the mind in non-resistance to every object whatsoever. When nothing is resisted, nothing can become an obstacle: all objects of mind and body, internal and external, simply pass through the clear field of awareness. The precise instruction is to make no movement of the mind toward any object or away from any object — no reaching, no pushing away: non-doing of mind. Held this way, the mind comes to a perfect stillness and balance in which the arising and passing away of breath, sensations, thoughts, emotions, sounds, and images is seen directly. Practice moves between two complementary modes: at times deliberately direct the attention to a particular area — the posture, sensations, thoughts — but recognize that even directed awareness, once settled on its area, becomes choiceless: from there, watch whatever happens without judging, clinging, or condemning. At other times drop direction entirely and just sit back, doing nothing, watching the natural unfolding. In its barest form: sit, and know that you are sitting, and the whole of the Dharma will be revealed. Only one thing is required — to be aware of what is happening in the moment; any idea of what should be happening is itself a departure from the moment, so drop every expectation of special states. Take the tightrope walker as the operating image: the one job is balance. Things come whizzing by — sights, sounds, emotions, even realizations — and the conditioned tendency is to reach out, toward the pleasant or against the unpleasant; in the reaching, balance is lost. Develop a mind that clings to nothing whatever, allowing it all to come and pass away — including clarity, light, and joy, which are also passing objects. Treat the mind like Suzuki Roshi's cow: give it a big pasture rather than a small pen, and the spaciousness itself keeps it settled. Or rest like Tilopa's hollow bamboo — body relaxed, mouth closed, mind empty, neither giving nor taking; without making an effort, remaining loose and natural, the yoke is broken.",
+      "example_phrasings": [
+        "Hold the mind in a place of non-resistance to every object.",
+        "Make no movement of the mind toward anything or away from anything.",
+        "Let all objects, inner and outer, pass by in the clear field of awareness.",
+        "Sometimes just sit back and do nothing, watching the natural unfolding.",
+        "Sit, and know that you are sitting — that is enough.",
+        "Drop every idea of what should be happening.",
+        "Whatever comes whizzing by — sights, sounds, emotions, even realizations — just stay balanced.",
+        "Notice the impulse to reach out toward what is pleasant; in the reaching, balance is lost.",
+        "Give the mind a big pasture, and simply watch the unfolding.",
+        "Rest the body at ease, like a hollow bamboo — neither giving nor taking.",
+        "There is nothing to get from this sitting — nothing to be, nothing to do, nothing to have."
+      ],
+      "verbatim_anchors": [
+        "Keep the mind in a place of non-resistance to any object at all.",
+        "Make no movement of the mind toward or away from any object: non-doing of mind.",
+        "But even a directed awareness, once it is settled on an area, is really choiceless.",
+        "There’s only one thing that’s required: to be aware of what’s happening in the moment.",
+        "Like a hollow bamboo, rest at ease your body."
+      ],
+      "common_pitfalls": [
+        "Confusing choiceless awareness with vague drift — keep the mind sharply focused, knowing each moment exactly.",
+        "Reaching out toward pleasant experiences, even glorious realizations — anything that pulls the mind off balance makes you fall.",
+        "Clinging to clarity, light, and joy when concentration strengthens — the corruption of insight; the remedy is to keep sitting.",
+        "Carrying a gaining idea into the sitting — wanting to be, do, or get something is itself a big hindrance.",
+        "Sustaining an image of the meditator you should be, which creates tension between what you are and what you project."
+      ]
+    },
+    {
+      "key": "metta",
+      "name": "Lovingkindness (Metta)",
+      "source_chapters": [
+        "experience_of_insight_goldstein_chapter19.txt",
+        "experience_of_insight_goldstein_chapter32.txt",
+        "experience_of_insight_goldstein_chapter34.txt",
+        "experience_of_insight_goldstein_chapter36.txt"
+      ],
+      "when_to_use": [
+        "metta",
+        "lovingkindness",
+        "compassion",
+        "self-judgment",
+        "resentment",
+        "anger at a person",
+        "difficult relationships",
+        "opening the heart",
+        "beginning or ending a sit",
+        "harshness toward oneself"
+      ],
+      "core_instructions": "Practice metta for about five or ten minutes at the beginning or end of a sitting, or both: at the start it creates a space of acceptance that carries over into bare attention; at the end the loving thought is more powerful because the mind is concentrated. Sit comfortably. First free the mind of tensions and grudges with forgiveness, silently, once or twice in both directions: asking forgiveness of anyone you have hurt or offended in thought, word, or deed, and freely forgiving anyone who may have hurt or offended you. Then, for a few minutes, direct phrases of loving thought toward yourself — wishing yourself happiness, peace, freedom from suffering — concentrating on the meaning of the words. This order matters: it is difficult to genuinely love others until you can be accepting and loving of yourself. The particular words do not matter; choose phrases that resonate and let them become a mantra of love. Then extend outward: as you want to be happy, peaceful, and free of suffering, so may all beings be — condensing the phrases into a rhythmic repetition, radiating lovingkindness to all beings everywhere for five or ten minutes. You can also direct the thoughts to particular people, visualizing them as you repeat the words — those you love, and those toward whom you feel anger or annoyance, as a way of opening to them with gentleness. End by again radiating to all beings. Expect it to feel mechanical at first: metta is a trainable factor of mind, like concentration or mindfulness — practice strengthens it, neglect weakens it, and with proficiency it begins happening by itself. Keep concentrating on what you are wishing for others and the feeling grows strong. The love being cultivated is not businessman's love — 'I'll love you if you love me back' — but an unconditional friendliness toward all beings; and a mind made spacious by lovingkindness is like a great pond into which a spoonful of salt makes no difference.",
+      "example_phrasings": [
+        "Begin by silently asking forgiveness of anyone you may have hurt, and freely forgiving anyone who may have hurt you.",
+        "For a few minutes, direct the loving phrases toward yourself, concentrating on the meaning of the words.",
+        "Choose whatever words resonate within you; let them become a mantra of love.",
+        "As you wish happiness for yourself, extend that same wish to all beings everywhere.",
+        "Let the phrases settle into a rhythmic repetition, radiating outward to all beings.",
+        "Picture a particular person — even a difficult one — and repeat the words as a way of opening to them with gentleness.",
+        "If it feels mechanical at first, keep concentrating on what you are wishing for others; slowly the feeling will grow strong.",
+        "Let lovingkindness make the mind like a great pond — salt thrown in cannot change its taste."
+      ],
+      "verbatim_anchors": [
+        "If I have hurt or offended anyone in thought or word or deed, I ask forgiveness.",
+        "May all beings be happy, peaceful, free of suffering.",
+        "It becomes a mantra of love.",
+        "It is hard to stay angry in the act of giving",
+        "Lovingkindness is a soft and all embracing quality which we can make pervasive in our lives."
+      ],
+      "common_pitfalls": [
+        "Practicing businessman's love — kindness conditioned on attributes or reciprocity.",
+        "Skipping metta toward yourself: it is difficult to genuinely love others until you are accepting and loving of yourself.",
+        "Giving up when the phrases feel mechanical — the factor strengthens with practice and eventually happens by itself.",
+        "Forcing the feeling instead of concentrating on the meaning of what you are wishing for others."
+      ]
+    },
+    {
+      "key": "concentration",
+      "name": "Concentration Training",
+      "source_chapters": [
+        "experience_of_insight_goldstein_chapter10.txt",
+        "experience_of_insight_goldstein_chapter19.txt",
+        "experience_of_insight_goldstein_chapter22.txt",
+        "experience_of_insight_goldstein_chapter26.txt",
+        "experience_of_insight_goldstein_chapter34.txt"
+      ],
+      "when_to_use": [
+        "concentration",
+        "one-pointedness",
+        "scattered mind",
+        "agitation",
+        "counting breaths",
+        "stability",
+        "samadhi",
+        "mind won't settle"
+      ],
+      "core_instructions": "When one-pointedness needs deliberate strengthening, play the concentration game. For one hour, count every out-breath (or falling of the abdomen): one on the first exhalation, two on the next, up to ten, then begin again at one — not missing a single breath. The rules are strict and the restart is the heart of the method: forget what number you are on, back to one; let the mind wander off the breath and miss a count, back to one. Ignore everything else. Anticipate what will happen and hold the rules through it: the breath may become erratic — fast or slow, fine or deep — stay with it. After about five minutes the mind will protest that the whole exercise is stupid; keep counting, and if the protest costs a breath, back to one again. Pains and tensions will arise; ignore them — one to ten. The purpose is specific: to strengthen the one-pointedness factor, training the mind to stay on a single object; fold it into sittings from time to time if it proves useful. More generally, when the mind is very agitated, return to the awareness of the breath as a single object and stay with it for twenty minutes or half an hour until the concentration factor is strong again; sitting motionless in a very straight, precise posture also overcomes restlessness, and a resolution not to change position for the hour greatly strengthens both concentration and effort. Keep the effort tuned like guitar strings: too tight or too loose and the sound is wrong — persistent and persevering, with a relaxed, balanced mind, making effort without forcing. Continuity is what heats the mind, like a kettle left on the stove rather than repeatedly uncovered. And remember the role of concentration in this path: insight uses momentary concentration — a mind steady and one-pointed on changing objects — and while concentration suppresses the defilements like a fence keeping weeds from a pond, only insight pulls the weeds out by the roots.",
+      "example_phrasings": [
+        "For every breath you exhale, count one; the next, two; up to ten.",
+        "If you forget the number, back to one.",
+        "If the mind wanders off the breath and you miss a count, back to one.",
+        "The breath may become fast or slow, fine or deep — stay with it.",
+        "Whatever the mind says about the exercise, keep counting.",
+        "Pains and tensions may arise; ignore them. One to ten.",
+        "If the mind is very agitated, return to the breath and stay with that one object for twenty minutes or half an hour.",
+        "Sit completely still, in a straight and precise posture, and let the stillness of the body steady the mind.",
+        "Tune the effort like guitar strings — neither too tight nor too loose.",
+        "Let each moment of mindfulness build on the last, like a kettle left on the stove."
+      ],
+      "verbatim_anchors": [
+        "In the next hour, for every breath that you exhale, count one. The next breath, two; up to ten.",
+        "This is a way to specifically strengthen the one-pointedness factor of mind, training it to stay on a single object.",
+        "If the mind is feeling very agitated, return to the awareness of the breath.",
+        "make a resolution not to change position for that hour",
+        "Both the concentration and effort factors are greatly strengthened"
+      ],
+      "common_pitfalls": [
+        "Tense, anxious striving — energy unbalanced with tranquility, like strings tuned too tight.",
+        "Striving crowded with expectation and anticipation: when effort outruns calm, soften and rebalance rather than force (Ananda's lesson).",
+        "Quitting when the mind protests that the exercise is stupid — that thought is part of the training.",
+        "Chasing absorption and bliss for their own sake: concentration only suppresses the defilements; insight uproots them.",
+        "Repeatedly breaking continuity — uncovering the kettle — so the mind never heats."
+      ]
+    },
+    {
+      "key": "daily_life",
+      "name": "Continuity in Daily Life",
+      "source_chapters": [
+        "experience_of_insight_goldstein_chapter9.txt",
+        "experience_of_insight_goldstein_chapter12.txt",
+        "experience_of_insight_goldstein_chapter16.txt",
+        "experience_of_insight_goldstein_chapter18.txt",
+        "experience_of_insight_goldstein_chapter26.txt",
+        "experience_of_insight_goldstein_chapter36.txt"
+      ],
+      "when_to_use": [
+        "daily life",
+        "off the cushion",
+        "continuity",
+        "busyness",
+        "integration",
+        "post-retreat",
+        "routine",
+        "momentum",
+        "slowing down",
+        "rushing"
+      ],
+      "core_instructions": "Meditation deepens through the continuity of awareness, not through isolated heroic sittings — the momentum built in sessions leaks away in unmindful breaks, like a kettle repeatedly taken off the stove. So extend the awareness over the whole day. Just upon awakening, be aware of rising-falling or in-out, and from that first moment stay mindful of the actions of getting up, washing, dressing, walking, eating; lying down at night, stay with the breath until the last moment before sleep. Treat no circumstance as too trivial for awareness — the Zen student who could not remember where he left his umbrella trained seven more years. The great ally of continuity is slowing down: our habitual mode is to rush, toppling forward into the next moment, always in transition. Settle back into the moment instead — there is no hurry, no place to go, nothing else to do. Make every movement of the body an object of meditation, with a relaxed but sharply attentive mind, without planning or anticipating. Silence supports all of this: it is an energy giver, conserving for awareness the energy that talking dissipates, and it creates a clarity in which the whole range of mental and physical activity is seen. For ordinary life beyond retreat: establish a daily sitting practice — ideally twice a day, an hour at a time — and give it the highest priority, arranging other activities around the meditation rather than squeezing it in; a fixed, undisturbed time makes missed sessions unlikely. Take one meal a day in silence as a period of clear awareness. Make ordinary walking a meditation at normal pace — aware of the whole body moving or the touch of each step. In moments of stress, return invisibly to the breath. And carry three recollections: impermanence and your own death, which keep the mind poised and unjudging; love grounded in the emptiness of self and other; and humility — no need to be anyone spiritually special. Mindfulness is the greatest protection.",
+      "example_phrasings": [
+        "Upon waking, go straight to rising-falling, or in-out.",
+        "Carry the awareness from sitting into standing, into walking, into washing, into eating.",
+        "Slow down — don't topple forward into the next moment; settle back into this one.",
+        "There's no hurry; there is nowhere you need to go.",
+        "Make every movement of the body, all day long, an object of meditation.",
+        "Consider no activity too small to be worthy of awareness.",
+        "Relax into the silence and let it do its work.",
+        "Arrange your other activities around the meditation, not the meditation around them.",
+        "Lying down at night, stay with the breath until the last moment before sleep.",
+        "In a moment of tension, remember the breath — no one need know you are practicing at all.",
+        "Let the day itself become the meditation, until the whole day moves like a dance."
+      ],
+      "verbatim_anchors": [
+        "In all activities during the day be very mindful, notice carefully all your movements.",
+        "The meditation deepens through the continuity of awareness.",
+        "From the moment you get up, through everything done in the day, be very mindful, make it all meditation.",
+        "There is no circumstance at all which we should consider unworthy of awareness.",
+        "Give the sitting practice a high priority in the day, every day"
+      ],
+      "common_pitfalls": [
+        "Thinking practice is only sitting and walking periods — the breaks then drain all the momentum that has been built.",
+        "Rushing — toppling forward into the next moment, living always in transition.",
+        "Squeezing the sitting in between other things instead of arranging the day around it.",
+        "Talking away the energy of awareness whenever restlessness or boredom arises.",
+        "Fragmenting life into meditation time and everything else, which undermines real growth of understanding."
+      ]
+    }
+  ]
+}

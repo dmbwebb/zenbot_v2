@@ -1,0 +1,632 @@
+/* ui.js — screens, flows, and rendering. One UI object orchestrates everything. */
+
+const UI = {
+    activeSession: null,
+    activeScript: null,
+    chatMessages: [],
+    _genToken: 0,
+
+    // ---------- utilities ----------
+    showScreen(name) {
+        document.querySelectorAll('.screen').forEach(s => {
+            s.style.display = s.dataset.screen === name ? 'block' : 'none';
+        });
+        document.querySelectorAll('.nav-link').forEach(b => {
+            b.classList.toggle('active', b.dataset.nav === name);
+        });
+        if (name === 'home') this.renderHome();
+        if (name === 'journal') this.renderJournal();
+        if (name === 'settings') this.renderSettings();
+        window.scrollTo(0, 0);
+    },
+
+    _errorTimer: null,
+    showError(message) {
+        const el = document.getElementById('errorMessage');
+        if (this._errorTimer) clearTimeout(this._errorTimer);
+        if (!message) { el.style.display = 'none'; return; }
+        el.textContent = message;
+        el.style.display = 'block';
+        this._errorTimer = setTimeout(() => { el.style.display = 'none'; }, 8000);
+    },
+
+    escapeHtml(s) {
+        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    },
+
+    // Minimal markdown: headings, bold, italics, lists, paragraphs.
+    mdToHtml(md) {
+        const lines = this.escapeHtml(md).split('\n');
+        let html = '';
+        let inList = false;
+        for (const line of lines) {
+            const t = line.trim();
+            if (/^#{1,4}\s/.test(t)) {
+                if (inList) { html += '</ul>'; inList = false; }
+                html += `<h4>${t.replace(/^#{1,4}\s*/, '')}</h4>`;
+            } else if (/^[-*]\s/.test(t)) {
+                if (!inList) { html += '<ul>'; inList = true; }
+                html += `<li>${t.replace(/^[-*]\s*/, '')}</li>`;
+            } else if (t === '') {
+                if (inList) { html += '</ul>'; inList = false; }
+            } else {
+                if (inList) { html += '</ul>'; inList = false; }
+                html += `<p>${t}</p>`;
+            }
+        }
+        if (inList) html += '</ul>';
+        return html
+            .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.+?)\*/g, '<em>$1</em>');
+    },
+
+    keysReady() {
+        const s = Storage.getSettings();
+        if (!s.anthropicKey && !s.openaiKey) {
+            this.showError('Add an Anthropic (or OpenAI) API key in Settings first.');
+            this.showScreen('settings');
+            return false;
+        }
+        return true;
+    },
+
+    // ---------- home ----------
+    renderHome() {
+        const stats = Journal.stats();
+        const line = stats.sits === 0
+            ? 'Your practice begins here.'
+            : `${stats.sits} sits · ${Math.floor(stats.totalMinutes / 60)}h ${stats.totalMinutes % 60}m` +
+              (stats.streak > 1 ? ` · ${stats.streak}-day streak` : '');
+        document.getElementById('statsLine').textContent = line;
+
+        const settings = Storage.getSettings();
+        const card = document.getElementById('pathCard');
+        const stage = KB.currentPathStage();
+        if (settings.pathEnabled && stage) {
+            card.style.display = 'flex';
+            document.getElementById('pathStageTitle').textContent = `Stage ${stage.stage}: ${stage.title}`;
+            const state = Journal.pathState();
+            document.getElementById('pathProgress').textContent =
+                `sit ${Math.min(state.sitsAtStage + 1, stage.suggested_sits)} of ${stage.suggested_sits}`;
+        } else {
+            card.style.display = 'none';
+        }
+        document.getElementById('homeReadingCard').style.display = 'none';
+    },
+
+    showHomeReading() {
+        const passage = KB.pickReading(null);
+        if (!passage) {
+            this.showError('No readings available — import kb/readings.json in Settings.');
+            return;
+        }
+        document.getElementById('homeReadingIntro').textContent = passage.intro_line || '';
+        document.getElementById('homeReadingText').textContent = passage.text;
+        document.getElementById('homeReadingCard').style.display = 'block';
+    },
+
+    // ---------- prepare & generate ----------
+    async beginSession({ topic, duration, guidance, mode, pathStage }) {
+        const token = ++this._genToken;
+        const isCancelled = () => token !== this._genToken;
+        const isBells = guidance === 'bells-only';
+        if (!isBells && !this.keysReady()) return;
+        if (!isBells && !TTS.available()) {
+            this.showError('Add an ElevenLabs (or OpenAI) key in Settings for the voice.');
+            this.showScreen('settings');
+            return;
+        }
+
+        // A previous sit may still be playing or mid-build.
+        audioManager.stopPlayback();
+
+        this.activeSession = Journal.newSession({
+            topic, duration, guidance,
+            mode: isBells ? 'bells' : (pathStage ? 'path' : 'guided'),
+            pathStage: pathStage ? pathStage.stage : null,
+        });
+
+        // Prepare screen
+        this.showScreen('prepare');
+        document.getElementById('prepareHeading').textContent = 'Before you sit';
+        const readingCard = document.getElementById('prepareReadingCard');
+        const pepEl = document.getElementById('pepTalk');
+        const startBtn = document.getElementById('startSitBtn');
+        const statusText = document.getElementById('buildStatusText');
+        const progressFill = document.getElementById('buildProgressFill');
+        pepEl.style.display = 'none';
+        pepEl.textContent = '';
+        startBtn.disabled = true;
+        startBtn.textContent = 'Preparing…';
+        progressFill.style.width = '0%';
+        this.resetScriptPanel();
+
+        try {
+            // 1. Reading — instant, local.
+            const passage = KB.pickReading(topic);
+            if (passage) {
+                document.getElementById('readingIntro').textContent = passage.intro_line || '';
+                document.getElementById('readingText').textContent = passage.text;
+                readingCard.style.display = 'block';
+            } else {
+                readingCard.style.display = 'none';
+            }
+
+            // 2. Pep talk — streams in (best effort; failures are non-fatal).
+            const settings = Storage.getSettings();
+            if (settings.anthropicKey || settings.openaiKey) {
+                const pep = Prompts.pepTalk({ topic, duration, passage, pathStage });
+                LLM.stream({
+                    system: pep.system,
+                    user: pep.user,
+                    model: LLM.quickModel(),
+                    maxTokens: 600,
+                    onDelta: (text) => {
+                        if (isCancelled()) return;
+                        pepEl.style.display = 'block';
+                        pepEl.textContent += text;
+                    },
+                }).catch(err => console.warn('Pep talk failed:', err));
+            }
+
+            // 3. Build the audio.
+            await audioManager.ensureAudioContext();
+            const meta = { title: topic || 'Meditation' };
+            if (isBells) {
+                const interval = parseInt(document.getElementById('intervalBell').value || '0', 10);
+                statusText.textContent = 'Preparing bells…';
+                await audioManager.createBellsOnlyMeditation(duration, interval, meta, isCancelled);
+                progressFill.style.width = '100%';
+            } else {
+                statusText.textContent = 'Composing your meditation…';
+                progressFill.style.width = '8%';
+                const technique = KB.matchTechnique(topic, pathStage ? pathStage.technique_key : null);
+                const promptParts = Prompts.meditationScript({ topic, duration, guidance, technique, pathStage, passage });
+                const raw = await LLM.complete({
+                    system: promptParts.system,
+                    user: promptParts.user,
+                    model: settings.model,
+                    maxTokens: 8000,
+                });
+                if (isCancelled()) return;
+                this.activeScript = this.extractScript(raw);
+                document.getElementById('meditationScript').textContent = this.activeScript;
+
+                audioManager.onProgress = (pct, msg) => {
+                    if (isCancelled()) return;
+                    progressFill.style.width = `${pct}%`;
+                    if (msg) statusText.textContent = msg;
+                };
+                await audioManager.processScript(this.activeScript, meta, isCancelled);
+            }
+            if (isCancelled()) return;
+            statusText.textContent = 'Ready when you are.';
+            startBtn.disabled = false;
+            startBtn.textContent = 'Begin sitting';
+        } catch (error) {
+            if (error.cancelled || isCancelled()) return;
+            console.error('Generation failed:', error);
+            this.showError(`Could not prepare the meditation: ${error.message}`);
+            this.showScreen('home');
+        }
+    },
+
+    resetScriptPanel() {
+        const display = document.getElementById('scriptDisplay');
+        display.style.display = 'none';
+        document.getElementById('toggleScriptBtn').textContent = 'Show script';
+        document.getElementById('meditationScript').textContent = '';
+    },
+
+    extractScript(raw) {
+        let script = raw;
+        const outlineMatch = script.match(/<meditation_outline>([\s\S]*?)<\/meditation_outline>/);
+        if (outlineMatch) console.log('Outline:', outlineMatch[1].trim());
+        const scriptMatch = script.match(/<meditation_script>([\s\S]*?)<\/meditation_script>/);
+        if (scriptMatch) script = scriptMatch[1].trim();
+        // Normalize pause variants the model might emit — anything that escapes the strict
+        // [PAUSE MM:SS] format would be read aloud by the TTS voice.
+        script = script.replace(/\[PAUSE\s*(\d+(?:\.\d+)?)\s*\]/gi, (match, time) => {
+            const minutes = Math.floor(parseFloat(time));
+            const seconds = Math.round((parseFloat(time) - minutes) * 60);
+            return `[PAUSE ${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}]`;
+        });
+        script = script.replace(/\[PAUSE\s+(\d{1,2}):(\d{1,2})\s*\]/gi, (match, mm, ss) =>
+            `[PAUSE ${mm.padStart(2, '0')}:${ss.padStart(2, '0')}]`);
+        return script.replace(/\[PAUSE [0-9:]+\]\s*$/i, '').trim();
+    },
+
+    startSit() {
+        this.showScreen('sit');
+        document.getElementById('toggleScriptBtn').style.display =
+            this.activeSession && this.activeSession.mode !== 'bells' ? 'block' : 'none';
+        audioManager.startPlayback();
+    },
+
+    finishSit() {
+        audioManager.stopPlayback();
+        if (!this.activeSession) { this.showScreen('home'); return; }
+        if (this.activeSession.mode === 'talk') {
+            this.activeSession.completed = true;
+            Journal.saveSession(this.activeSession);
+            this.activeSession = null;
+            this.showScreen('home');
+            return;
+        }
+        this.openReflect();
+    },
+
+    // ---------- reflect ----------
+    openReflect() {
+        this.showScreen('reflect');
+        document.getElementById('reflectForm').style.display = 'block';
+        document.getElementById('teacherClosing').style.display = 'none';
+        document.getElementById('reflectionText').value = '';
+        document.querySelectorAll('.rating-row').forEach(row => {
+            row.dataset.value = '';
+            this.buildRatingDots(row);
+        });
+    },
+
+    buildRatingDots(row) {
+        const dots = row.querySelector('.rating-dots');
+        dots.innerHTML = '';
+        for (let i = 1; i <= 5; i++) {
+            const dot = document.createElement('button');
+            dot.type = 'button';
+            dot.className = 'rating-dot';
+            dot.dataset.v = i;
+            dot.addEventListener('click', () => {
+                row.dataset.value = i;
+                dots.querySelectorAll('.rating-dot').forEach(d => {
+                    d.classList.toggle('filled', Number(d.dataset.v) <= i);
+                });
+            });
+            dots.appendChild(dot);
+        }
+    },
+
+    readRatings() {
+        const vals = {};
+        let any = false;
+        document.querySelectorAll('.rating-row').forEach(row => {
+            const v = parseInt(row.dataset.value, 10);
+            if (!isNaN(v)) { vals[row.dataset.rating] = v; any = true; }
+        });
+        return any ? vals : null; // only the dimensions actually rated
+    },
+
+    async saveReflection() {
+        if (!this.activeSession) { this.showScreen('home'); return; }
+        const session = this.activeSession;
+        session.reflection = document.getElementById('reflectionText').value.trim();
+        session.ratings = this.readRatings();
+        session.completed = true;
+
+        const btn = document.getElementById('saveReflectionBtn');
+        const skipBtn = document.getElementById('skipReflectionBtn');
+        btn.disabled = true;
+        skipBtn.disabled = true;
+        btn.textContent = 'Listening…';
+
+        let closing = 'Reflection saved.';
+        try {
+            const p = Prompts.reflection({ session });
+            const raw = await LLM.complete({
+                system: p.system,
+                user: p.user,
+                model: Storage.getSettings().model,
+                maxTokens: 4000,
+            });
+            const parsed = this.parseTagged(raw, ['response', 'insights', 'suggestion']);
+            session.teacherResponse = parsed.response || '';
+            session.suggestion = parsed.suggestion || '';
+            // Guard the notebook: never overwrite with something that isn't a notebook.
+            if (parsed.insights && parsed.insights.length > 200 && parsed.insights.includes('**Current edge**')) {
+                Journal.updateInsights(parsed.insights, parsed.suggestion);
+            } else if (parsed.insights) {
+                console.warn('Insights rejected (malformed) — keeping previous notebook');
+            }
+            closing = parsed.response || closing;
+        } catch (error) {
+            console.error('Reflection processing failed:', error);
+            closing = 'Reflection saved. (The teacher could not respond: ' + error.message + ')';
+        }
+
+        btn.disabled = false;
+        skipBtn.disabled = false;
+        btn.textContent = 'Save reflection';
+
+        // Skip may have consumed the session while we were waiting on the LLM.
+        if (this.activeSession !== session) return;
+
+        Journal.saveSession(session);
+        if (session.mode === 'path') {
+            Journal.recordPathSit();
+            if (Journal.pathReadyToAdvance()) {
+                const next = Journal.pathState().stage + 1;
+                if (KB.path && KB.path.stages.some(s => s.stage === next)) {
+                    Journal.advancePath();
+                    closing += `\n\nYou've completed this stage of the path — next sit begins stage ${next}.`;
+                }
+            }
+        }
+
+        document.getElementById('reflectForm').style.display = 'none';
+        const closingEl = document.getElementById('teacherClosing');
+        document.getElementById('teacherClosingText').textContent = closing;
+        closingEl.style.display = 'block';
+        this.activeSession = null;
+    },
+
+    skipReflection() {
+        if (this.activeSession) {
+            this.activeSession.completed = true;
+            Journal.saveSession(this.activeSession);
+            if (this.activeSession.mode === 'path') Journal.recordPathSit();
+            this.activeSession = null;
+        }
+        this.showScreen('home');
+    },
+
+    // Extract <tag>…</tag> sections from a model response.
+    parseTagged(raw, tags) {
+        const out = {};
+        for (const tag of tags) {
+            const m = raw.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`));
+            out[tag] = m ? m[1].trim() : '';
+        }
+        return out;
+    },
+
+    // ---------- evening talk ----------
+    async beginTalk() {
+        if (!this.keysReady()) return;
+        if (!TTS.available()) {
+            this.showError('Add an ElevenLabs (or OpenAI) key in Settings for the voice.');
+            this.showScreen('settings');
+            return;
+        }
+        const theme = KB.pickTalkTheme();
+        if (!theme) {
+            this.showError('Talk themes not loaded yet.');
+            return;
+        }
+        const token = ++this._genToken;
+        const isCancelled = () => token !== this._genToken;
+        audioManager.stopPlayback();
+        this.activeSession = Journal.newSession({
+            topic: `Evening talk: ${theme.theme}`, duration: 3, guidance: 'talk', mode: 'talk',
+        });
+
+        this.showScreen('prepare');
+        document.getElementById('prepareHeading').textContent = theme.theme;
+        document.getElementById('prepareReadingCard').style.display = 'none';
+        const pepEl = document.getElementById('pepTalk');
+        pepEl.style.display = 'none';
+        pepEl.textContent = '';
+        const startBtn = document.getElementById('startSitBtn');
+        startBtn.disabled = true;
+        startBtn.textContent = 'Preparing…';
+        const statusText = document.getElementById('buildStatusText');
+        statusText.textContent = 'Preparing a short talk…';
+        document.getElementById('buildProgressFill').style.width = '10%';
+        this.resetScriptPanel();
+
+        try {
+            await audioManager.ensureAudioContext();
+            const p = Prompts.dharmaTalk({ theme, minutes: 3 });
+            const talk = await LLM.complete({
+                system: p.system, user: p.user,
+                model: Storage.getSettings().model, maxTokens: 3000,
+            });
+            if (isCancelled()) return;
+            this.activeScript = talk;
+            document.getElementById('meditationScript').textContent = talk;
+            audioManager.onProgress = (pct, msg) => {
+                if (isCancelled()) return;
+                document.getElementById('buildProgressFill').style.width = `${pct}%`;
+                if (msg) statusText.textContent = msg;
+            };
+            await audioManager.processTalk(talk, { title: theme.theme }, isCancelled);
+            if (isCancelled()) return;
+            statusText.textContent = 'Ready.';
+            startBtn.disabled = false;
+            startBtn.textContent = 'Listen';
+        } catch (error) {
+            if (error.cancelled || isCancelled()) return;
+            this.showError(`Could not prepare the talk: ${error.message}`);
+            this.showScreen('home');
+        }
+    },
+
+    // ---------- journal ----------
+    renderJournal() {
+        const stats = Journal.stats();
+        document.getElementById('journalStatsLine').textContent =
+            stats.sits === 0 ? 'No sits recorded yet.' :
+            `${stats.sits} sits · ${Math.floor(stats.totalMinutes / 60)}h ${stats.totalMinutes % 60}m total` +
+            (stats.streak > 1 ? ` · ${stats.streak}-day streak` : '');
+
+        const journal = Storage.getJournal();
+        const box = document.getElementById('insightsBox');
+        if (journal.insights) {
+            box.innerHTML = this.mdToHtml(journal.insights);
+        }
+
+        const list = document.getElementById('sessionList');
+        list.innerHTML = '';
+        const sessions = journal.sessions.filter(s => s.completed).slice().reverse();
+        if (!sessions.length) {
+            list.innerHTML = '<p class="settings-note">Completed sits will appear here.</p>';
+            return;
+        }
+        for (const s of sessions.slice(0, 60)) {
+            const item = document.createElement('div');
+            item.className = 'session-item';
+            const date = new Date(s.date);
+            const dateStr = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+            const ratings = s.ratings
+                ? ` · ${s.ratings.concentration}/${s.ratings.mindfulness}/${s.ratings.effort}` : '';
+            item.innerHTML = `
+                <div class="session-head">
+                    <span class="session-date">${dateStr}</span>
+                    <span class="session-topic">${this.escapeHtml(s.topic || '')}</span>
+                    <span class="session-meta">${s.duration} min${ratings}</span>
+                </div>
+                <div class="session-body" style="display:none;"></div>`;
+            const body = item.querySelector('.session-body');
+            let detail = '';
+            if (s.reflection) detail += `<p class="session-reflection">${this.escapeHtml(s.reflection)}</p>`;
+            if (s.teacherResponse) detail += `<p class="session-response">${this.escapeHtml(s.teacherResponse)}</p>`;
+            if (s.suggestion) detail += `<p class="session-suggestion">Next: ${this.escapeHtml(s.suggestion)}</p>`;
+            body.innerHTML = detail || '<p class="settings-note">No reflection recorded.</p>';
+            item.querySelector('.session-head').addEventListener('click', () => {
+                body.style.display = body.style.display === 'none' ? 'block' : 'none';
+            });
+            list.appendChild(item);
+        }
+    },
+
+    // ---------- teacher chat ----------
+    async sendChat() {
+        const input = document.getElementById('chatInput');
+        const question = input.value.trim();
+        if (!question || !this.keysReady()) return;
+        input.value = '';
+        document.getElementById('chatEmpty')?.remove();
+
+        const logEl = document.getElementById('chatLog');
+        const userMsg = document.createElement('div');
+        userMsg.className = 'chat-msg chat-user';
+        userMsg.textContent = question;
+        logEl.appendChild(userMsg);
+
+        const replyMsg = document.createElement('div');
+        replyMsg.className = 'chat-msg chat-teacher';
+        logEl.appendChild(replyMsg);
+        logEl.scrollTop = logEl.scrollHeight;
+
+        this.chatMessages.push({ role: 'user', content: question });
+        try {
+            const reply = await LLM.stream({
+                system: Prompts.teacherChat(),
+                messages: this.chatMessages,
+                model: Storage.getSettings().model,
+                maxTokens: 2000,
+                onDelta: (text) => {
+                    replyMsg.textContent += text;
+                    logEl.scrollTop = logEl.scrollHeight;
+                },
+            });
+            this.chatMessages.push({ role: 'assistant', content: reply });
+            // Trim history pairwise so it always starts with a user turn.
+            if (this.chatMessages.length > 20) this.chatMessages = this.chatMessages.slice(-12);
+            while (this.chatMessages.length && this.chatMessages[0].role !== 'user') {
+                this.chatMessages.shift();
+            }
+        } catch (error) {
+            this.chatMessages.pop(); // don't silently re-ask the failed turn next time
+            replyMsg.textContent = 'Could not reach the teacher: ' + error.message;
+        }
+    },
+
+    // ---------- settings ----------
+    renderSettings() {
+        const s = Storage.getSettings();
+        document.getElementById('anthropicKey').value = s.anthropicKey;
+        document.getElementById('elevenlabsKey').value = s.elevenlabsKey;
+        document.getElementById('openaiKey').value = s.openaiKey;
+        document.getElementById('ttsProviderSelect').value = s.ttsProvider;
+        document.getElementById('userName').value = s.userName;
+        document.getElementById('pathEnabled').checked = s.pathEnabled;
+        document.getElementById('speedRange').value = s.elevenSpeed;
+        document.getElementById('speedValue').textContent = `${s.elevenSpeed}×`;
+
+        const modelSelect = document.getElementById('modelSelect');
+        modelSelect.innerHTML = '';
+        for (const provider of ['anthropic', 'openai']) {
+            for (const m of CONFIG.models[provider]) {
+                const opt = document.createElement('option');
+                opt.value = m.id;
+                opt.textContent = m.label;
+                modelSelect.appendChild(opt);
+            }
+        }
+        modelSelect.value = s.model;
+
+        this.populateVoiceSelect();
+
+        document.getElementById('readingsStatus').textContent = KB.hasReadings()
+            ? `${KB.readings.passages.length} readings loaded.`
+            : 'No readings loaded. On the hosted version, import the local kb/readings.json file here.';
+    },
+
+    populateVoiceSelect() {
+        const s = Storage.getSettings();
+        const select = document.getElementById('voiceSelect');
+        select.innerHTML = '';
+        const provider = TTS.effectiveProvider();
+        if (provider === 'elevenlabs') {
+            const seen = new Set();
+            const voices = [...CONFIG.elevenlabs.suggestedVoices, ...(s.cachedVoices || [])];
+            for (const v of voices) {
+                if (seen.has(v.id)) continue;
+                seen.add(v.id);
+                const opt = document.createElement('option');
+                opt.value = v.id;
+                opt.textContent = v.name;
+                select.appendChild(opt);
+            }
+            select.value = s.elevenVoiceId;
+            if (!select.value && voices.length) select.value = voices[0].id;
+        } else {
+            for (const v of CONFIG.openaiVoices) {
+                const opt = document.createElement('option');
+                opt.value = v;
+                opt.textContent = v.charAt(0).toUpperCase() + v.slice(1);
+                select.appendChild(opt);
+            }
+            select.value = s.openaiVoice;
+        }
+    },
+
+    saveSettingsFromForm() {
+        const select = document.getElementById('voiceSelect');
+        const provider = TTS.effectiveProvider();
+        const patch = {
+            anthropicKey: document.getElementById('anthropicKey').value.trim(),
+            elevenlabsKey: document.getElementById('elevenlabsKey').value.trim(),
+            openaiKey: document.getElementById('openaiKey').value.trim(),
+            model: document.getElementById('modelSelect').value,
+            ttsProvider: document.getElementById('ttsProviderSelect').value,
+            userName: document.getElementById('userName').value.trim() || 'friend',
+            pathEnabled: document.getElementById('pathEnabled').checked,
+            elevenSpeed: parseFloat(document.getElementById('speedRange').value),
+        };
+        if (provider === 'elevenlabs') {
+            patch.elevenVoiceId = select.value;
+            patch.elevenVoiceName = select.options[select.selectedIndex]?.textContent || '';
+        } else {
+            patch.openaiVoice = select.value;
+        }
+        Storage.saveSettings(patch);
+        this.showError('');
+        const btn = document.getElementById('saveSettingsBtn');
+        btn.textContent = 'Saved ✓';
+        setTimeout(() => { btn.textContent = 'Save settings'; }, 1500);
+    },
+
+    async refreshVoices() {
+        // Save the key field first so the fetch can use it.
+        Storage.saveSettings({ elevenlabsKey: document.getElementById('elevenlabsKey').value.trim() });
+        try {
+            const voices = await TTS.listVoices();
+            Storage.saveSettings({ cachedVoices: voices });
+            this.populateVoiceSelect();
+            this.showError('');
+        } catch (error) {
+            this.showError('Could not fetch voices: ' + error.message);
+        }
+    },
+};

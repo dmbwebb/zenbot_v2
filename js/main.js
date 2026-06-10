@@ -1,379 +1,173 @@
-/* main.js */
-
-// Create a global NoSleep instance
-window.noSleep = new NoSleep();
-
-const DEBUG = false;
-const VERSION = '2.6';
-
-function setupDebugPanel() {
-    const debugPanel = document.getElementById('debugPanel');
-    if (debugPanel) {
-        debugPanel.style.display = DEBUG ? 'block' : 'none';
-    }
-}
-
-function debugLog(...args) {
-    if (DEBUG) {
-        console.log('[ZenBot Debug]:', ...args);
-        const debugLog = document.getElementById('debugLog');
-        if (debugLog && debugLog.parentElement.style.display !== 'none') {
-            const logEntry = document.createElement('div');
-            logEntry.textContent = `[${new Date().toISOString()}] ${args.join(' ')}`;
-            debugLog.appendChild(logEntry);
-            debugLog.scrollTop = debugLog.scrollHeight;
-        }
-    }
-}
-
-// Add this near the top of your JS code (executed on page load)
-document.addEventListener('touchstart', function unlockAudio() {
-  // If the AudioContext exists and is suspended, resume it.
-  if (audioManager && audioManager.audioContext && audioManager.audioContext.state === 'suspended') {
-    audioManager.audioContext.resume().then(() => {
-      console.log('AudioContext unlocked via touchstart');
-    });
-  }
-  // Remove this event listener after unlocking
-  document.removeEventListener('touchstart', unlockAudio);
-});
-
-
-window.addEventListener('error', (event) => {
-    if (DEBUG) {
-        console.error('[ZenBot Error]:', event.error);
-        const errorMessage = document.getElementById('errorMessage');
-        if (errorMessage) {
-            errorMessage.textContent = `Error: ${event.error.message}`;
-            errorMessage.style.display = 'block';
-        }
-    }
-});
-
-async function testAudioContext() {
-    try {
-        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-        debugLog('AudioContext initialized successfully');
-        return true;
-    } catch (error) {
-        debugLog('AudioContext initialization failed:', error);
-        return false;
-    }
-}
-
-
-
-async function testAssetLoading() {
-    try {
-        const response = await fetch(BELL_SOUND_PATH);
-        if (!response.ok) throw new Error('Meditation bell not found');
-        debugLog('Meditation bell accessible');
-        
-        // Test pause format parsing
-        const testPause = "[PAUSE 02:30]";
-        const match = testPause.match(/\[PAUSE (\d{2}):(\d{2})\]/);
-        if (!match) throw new Error('Pause format parsing failed');
-        
-        return true;
-    } catch (error) {
-        debugLog('Asset loading failed:', error);
-        return false;
-    }
-}
+/* main.js — boot and event wiring */
 
 window.addEventListener('DOMContentLoaded', async () => {
-    setupDebugPanel();
-    debugLog(`ZenBot Version: ${VERSION}`);
+    document.getElementById('versionDisplay').textContent = `v${VERSION}`;
 
-    // Add version number display
-    const versionDisplay = document.getElementById('versionDisplay');
-    if (versionDisplay) {
-        versionDisplay.textContent = `v${VERSION}`;
-    }
+    await KB.load();
+    UI.showScreen('home');
 
-    if (DEBUG) {
-        debugLog('Running diagnostic tests...');
+    // ----- navigation -----
+    document.querySelectorAll('.nav-link').forEach(btn => {
+        btn.addEventListener('click', () => UI.showScreen(btn.dataset.nav));
+    });
 
-        const tests = [
-            { name: 'Audio Context', fn: testAudioContext },
-            { name: 'Asset Loading', fn: testAssetLoading }
-        ];
+    // ----- home -----
+    const promptInput = document.getElementById('prompt');
+    const durationInput = document.getElementById('duration');
+    const guidanceSelect = document.getElementById('guidance');
 
-        for (const test of tests) {
-            const result = await test.fn();
-            debugLog(`${test.name} test:`, result ? 'PASSED' : 'FAILED');
-        }
-    }
-});
-
-class MeditationApp {
-    constructor() {
-        this.meditationForm = document.getElementById('meditationForm');
-        this.progressContainer = document.getElementById('progressContainer');
-        this.progressText = document.getElementById('progressText');
-        this.progressFill = document.getElementById('progressFill');
-
-        this.currentScript = null;
-        this.setupEventListeners();
-
-        audioManager.onProgress = (percentage, message) => {
-            this.updateProgress(percentage);
-            if (message) {
-                this.progressText.textContent = message;
-            }
-        };
-
-        // Add new properties
-        this.scriptDisplay = document.getElementById('scriptDisplay');
-        this.meditationScript = document.getElementById('meditationScript');
-        this.toggleScriptBtn = document.getElementById('toggleScriptBtn');
-        
-        // Add script toggle to event listeners
-        this.setupScriptDebugger();
-
-        // Setup preset buttons
-        this.setupPresetButtons();
-    }
-
-    setupPresetButtons() {
-        const presetButtons = document.querySelectorAll('.preset-btn');
-        const promptInput = document.getElementById('prompt');
-        const durationInput = document.getElementById('duration');
-        const guidanceSelect = document.getElementById('guidance');
-
-        presetButtons.forEach(btn => {
-            btn.addEventListener('click', () => {
-                const topic = btn.dataset.topic;
-                const duration = btn.dataset.duration;
-
-                // Update form fields
-                promptInput.value = topic;
-                durationInput.value = duration;
-                guidanceSelect.value = 'medium';
-
-                // Add highlight animation to fields
-                promptInput.classList.remove('field-highlight');
-                durationInput.classList.remove('field-highlight');
-                guidanceSelect.classList.remove('field-highlight');
-                // Trigger reflow to restart animation
-                void promptInput.offsetWidth;
-                void durationInput.offsetWidth;
-                void guidanceSelect.offsetWidth;
-                promptInput.classList.add('field-highlight');
-                durationInput.classList.add('field-highlight');
-                guidanceSelect.classList.add('field-highlight');
-
-                // Update active state on buttons
-                presetButtons.forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-            });
-        });
-
-        // Clear active state when user manually edits fields
-        [promptInput, durationInput].forEach(input => {
-            input.addEventListener('input', () => {
-                presetButtons.forEach(btn => btn.classList.remove('active'));
-            });
-        });
-    }
-
-    setupEventListeners() {
-        this.meditationForm.addEventListener('submit', (e) => this.handleMeditationSubmit(e));
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden && audioManager.isPlaying) {
-                audioManager.pausePlayback();
-            }
-        });
-    }
-
-    setupScriptDebugger() {
-        this.toggleScriptBtn.addEventListener('click', () => {
-            const isHidden = this.scriptDisplay.style.display === 'none';
-            this.scriptDisplay.style.display = isHidden ? 'block' : 'none';
-            this.toggleScriptBtn.textContent = isHidden ? 'Hide Script' : 'Show Script';
-        });
-    }
-
-    async handleMeditationSubmit(event) {
-        event.preventDefault();
-
-        const prompt = document.getElementById('prompt').value;
-        const duration = parseInt(document.getElementById('duration').value);
-        const guidance = document.getElementById('guidance').value;
-        const voiceSelection = document.getElementById('voiceSelect').value;
-
-        if (!prompt || !duration) {
-            apiManager.showError('Please fill in all fields');
-            return;
-        }
-
-        // Check if bells-only mode
-        if (guidance === 'bells-only') {
-            try {
-                await audioManager.ensureAudioContext();
-                await this.startBellsOnlyMeditation(duration);
-            } catch (error) {
-                apiManager.showError(`Failed to start meditation: ${error.message}`);
-                this.hideProgress();
-            }
-            return;
-        }
-
-        // Set selected voice in APIManager, handling random selection
-        if (voiceSelection === 'random') {
-            const voices = ["alloy", "ash", "coral", "echo", "onyx", "nova", "sage", "shimmer"];
-            apiManager.selectedVoice = voices[Math.floor(Math.random() * voices.length)];
-        } else {
-            apiManager.selectedVoice = voiceSelection;
-        }
-
-        try {
-            await audioManager.ensureAudioContext();
-            await this.generateMeditation(prompt, duration, guidance);
-        } catch (error) {
-            apiManager.showError(`Failed to generate meditation: ${error.message}`);
-            this.hideProgress();
-        }
-    }
-
-    async generateMeditation(prompt, duration, guidance) {
-        // Enable wake lock immediately when starting meditation generation
-        if (window.noSleep) {
-            noSleep.enable();
-        }
-
-        this.showProgress('Generating meditation script...');
-        this.updateProgress(0);
-
-        try {
-            // Generate the meditation script
-            this.currentScript = await apiManager.generateMeditationScript(prompt, duration, guidance);
-            console.log('Generated meditation script:', this.currentScript);
-
-            // Display the script
-            this.meditationScript.textContent = this.currentScript;
-            this.toggleScriptBtn.style.display = 'block';
-
-            this.updateProgress(20);
-
-            this.showProgress('Converting speech to audio...');
-            await audioManager.initialize();
-            await audioManager.processScript(this.currentScript);
-
-            this.hideProgress();
-            this.enablePlayback();
-        } catch (error) {
-            console.error('Error in meditation generation:', error);
-            apiManager.showError(error.message);
-            this.hideProgress();
-            throw error;
-        }
-    }
-
-    async startBellsOnlyMeditation(duration) {
-        // Enable wake lock immediately
-        if (window.noSleep) {
-            noSleep.enable();
-        }
-
-        this.showProgress('Preparing bells-only meditation...');
-        this.updateProgress(50);
-
-        try {
-            // Hide the script display since there's no script
-            this.toggleScriptBtn.style.display = 'none';
-
-            // Initialize audio and create bells-only meditation
-            await audioManager.initialize();
-            await audioManager.createBellsOnlyMeditation(duration);
-
-            this.hideProgress();
-            this.enablePlayback();
-        } catch (error) {
-            console.error('Error in bells-only meditation:', error);
-            apiManager.showError(error.message);
-            this.hideProgress();
-            throw error;
-        }
-    }
-
-    showProgress(message) {
-        this.progressContainer.style.display = 'block';
-        this.progressText.textContent = message;
-        this.meditationForm.querySelector('button[type="submit"]').disabled = true;
-    }
-
-    hideProgress() {
-        this.progressContainer.style.display = 'none';
-        this.meditationForm.querySelector('button[type="submit"]').disabled = false;
-    }
-
-    updateProgress(percentage) {
-        this.progressFill.style.width = `${percentage}%`;
-    }
-
-    enablePlayback() {
-        const audioPlayer = document.getElementById('audioPlayer');
-        audioPlayer.style.display = 'block';
-    }
-
-    dispose() {
-        audioManager.dispose();
-    }
-}
-
-const meditationApp = new MeditationApp();
-
-window.addEventListener('beforeunload', () => {
-    meditationApp.dispose();
-});
-
-window.addEventListener('DOMContentLoaded', () => {
-    const requiredFeatures = [
-        { feature: window.AudioContext || window.webkitAudioContext, name: 'Web Audio API' },
-        { feature: window.fetch, name: 'Fetch API' },
-        { feature: window.Blob, name: 'Blob API' }
-    ];
-
-    const missingFeatures = requiredFeatures
-        .filter(({ feature }) => !feature)
-        .map(({ name }) => name);
-
-    if (missingFeatures.length > 0) {
-        apiManager.showError(
-            `Your browser doesn't support the following required features: ${missingFeatures.join(', ')}. 
-            Please use a modern browser like Chrome, Firefox, or Safari.`
-        );
-        document.querySelectorAll('form button[type="submit"]').forEach(button => button.disabled = true);
-    }
-});
-
-if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-        // Get the full URL path
-        const fullPath = window.location.href;
-        // Extract the base directory path
-        const basePath = new URL('.', fullPath).pathname;
-        
-        navigator.serviceWorker.register('./sw.js', {
-            scope: basePath
-        }).then(registration => {
-            console.log('ServiceWorker registration successful with scope:', registration.scope);
-        }).catch(err => {
-            console.log('ServiceWorker registration failed:', err);
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            promptInput.value = btn.dataset.topic;
+            durationInput.value = btn.dataset.duration;
+            if (guidanceSelect.value === 'bells-only') guidanceSelect.value = 'medium';
+            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
         });
     });
-}
+    [promptInput, durationInput].forEach(input => {
+        input.addEventListener('input', () => {
+            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+        });
+    });
 
-document.addEventListener('keydown', (e) => {
-    if (audioManager.isPlaying || audioManager.pauseTime > 0) {
+    guidanceSelect.addEventListener('change', () => {
+        document.getElementById('intervalBellGroup').style.display =
+            guidanceSelect.value === 'bells-only' ? 'block' : 'none';
+    });
+
+    document.getElementById('meditationForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const topic = promptInput.value.trim();
+        const duration = parseInt(durationInput.value, 10);
+        const guidance = guidanceSelect.value;
+        if (guidance !== 'bells-only' && !topic) {
+            UI.showError('Choose a topic for the sit.');
+            return;
+        }
+        if (!duration || duration < 1) {
+            UI.showError('Choose a duration.');
+            return;
+        }
+        UI.beginSession({ topic: topic || 'Silent sitting', duration, guidance });
+    });
+
+    document.getElementById('continuePathBtn').addEventListener('click', () => {
+        const stage = KB.currentPathStage();
+        if (!stage) return;
+        UI.beginSession({
+            topic: stage.instruction_focus,
+            duration: parseInt(durationInput.value, 10) || 10,
+            guidance: 'medium',
+            pathStage: stage,
+        });
+    });
+
+    document.getElementById('talkBtn').addEventListener('click', () => UI.beginTalk());
+    document.getElementById('readBtn').addEventListener('click', () => UI.showHomeReading());
+
+    // ----- prepare -----
+    document.getElementById('startSitBtn').addEventListener('click', () => UI.startSit());
+    document.getElementById('cancelPrepareBtn').addEventListener('click', () => {
+        UI._genToken++;
+        audioManager.stopPlayback();
+        UI.activeSession = null;
+        UI.showScreen('home');
+    });
+
+    // ----- sit -----
+    document.getElementById('playPauseBtn').addEventListener('click', () => audioManager.togglePlayPause());
+    document.getElementById('skipBackBtn').addEventListener('click', () => audioManager.skip(-15));
+    document.getElementById('skipForwardBtn').addEventListener('click', () => audioManager.skip(15));
+    document.getElementById('finishSitBtn').addEventListener('click', () => UI.finishSit());
+    document.getElementById('toggleScriptBtn').addEventListener('click', () => {
+        const display = document.getElementById('scriptDisplay');
+        const hidden = display.style.display === 'none';
+        display.style.display = hidden ? 'block' : 'none';
+        document.getElementById('toggleScriptBtn').textContent = hidden ? 'Hide script' : 'Show script';
+    });
+
+    audioManager.onComplete = () => {
+        // Let the final bell ring out, then move to reflection — unless the user
+        // already left the sit screen (manual Finish, new session, etc.).
+        setTimeout(() => {
+            const sitVisible = document.querySelector('[data-screen="sit"]').style.display !== 'none';
+            if (sitVisible) UI.finishSit();
+        }, 1500);
+    };
+    audioManager.onPlayState = (isPlaying) => {
+        const btn = document.getElementById('playPauseBtn');
+        btn.querySelector('.play-icon').style.display = isPlaying ? 'none' : 'block';
+        btn.querySelector('.pause-icon').style.display = isPlaying ? 'block' : 'none';
+        document.getElementById('breathCircle').classList.toggle('breathing', isPlaying);
+    };
+
+    // ----- reflect -----
+    document.getElementById('saveReflectionBtn').addEventListener('click', () => UI.saveReflection());
+    document.getElementById('skipReflectionBtn').addEventListener('click', () => UI.skipReflection());
+    document.getElementById('reflectDoneBtn').addEventListener('click', () => UI.showScreen('home'));
+
+    // ----- journal -----
+    document.getElementById('exportJournalBtn').addEventListener('click', () => Storage.exportJournal());
+    document.getElementById('importJournalInput').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+            Storage.importJournal(await file.text());
+            UI.showError('');
+            UI.renderJournal();
+        } catch (error) {
+            UI.showError('Import failed: ' + error.message);
+        }
+        e.target.value = '';
+    });
+
+    // ----- teacher -----
+    document.getElementById('chatForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        UI.sendChat();
+    });
+
+    // ----- settings -----
+    document.getElementById('saveSettingsBtn').addEventListener('click', () => UI.saveSettingsFromForm());
+    document.getElementById('refreshVoicesBtn').addEventListener('click', () => UI.refreshVoices());
+    document.getElementById('ttsProviderSelect').addEventListener('change', (e) => {
+        Storage.saveSettings({ ttsProvider: e.target.value });
+        UI.populateVoiceSelect();
+    });
+    document.getElementById('speedRange').addEventListener('input', (e) => {
+        document.getElementById('speedValue').textContent = `${e.target.value}×`;
+    });
+    document.getElementById('resetPathBtn').addEventListener('click', () => {
+        if (confirm('Reset the Retreat Path to stage 1?')) {
+            Journal.resetPath();
+            UI.renderHome();
+        }
+    });
+    document.getElementById('importReadingsInput').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+            const n = Storage.importReadings(await file.text());
+            KB.readings = Storage.getImportedReadings();
+            document.getElementById('readingsStatus').textContent = `${n} readings imported.`;
+        } catch (error) {
+            UI.showError('Import failed: ' + error.message);
+        }
+        e.target.value = '';
+    });
+
+    // ----- keyboard shortcuts during a sit -----
+    document.addEventListener('keydown', (e) => {
+        const sitVisible = document.querySelector('[data-screen="sit"]').style.display !== 'none';
+        if (!sitVisible || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
         switch (e.key.toLowerCase()) {
             case ' ':
                 e.preventDefault();
                 audioManager.togglePlayPause();
                 break;
             case 'escape':
-                audioManager.stopPlayback();
+                UI.finishSit();
                 break;
             case 'arrowleft':
                 e.preventDefault();
@@ -384,5 +178,16 @@ document.addEventListener('keydown', (e) => {
                 audioManager.skip(15);
                 break;
         }
-    }
+    });
 });
+
+window.addEventListener('beforeunload', () => audioManager.dispose());
+
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        const basePath = new URL('.', window.location.href).pathname;
+        navigator.serviceWorker.register('./sw.js', { scope: basePath }).catch(err => {
+            console.log('ServiceWorker registration failed:', err);
+        });
+    });
+}

@@ -2,114 +2,146 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ZenBot - Meditation Guide</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ZenBot — Meditation Guide</title>
+  <meta name="theme-color" content="#F6F4F0">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="ZenBot">
   <!-- Typography: DM Serif Display + Outfit -->
   <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
-  <!-- Include NoSleep.js from a CDN -->
-  <script src="https://unpkg.com/nosleep.js@0.12.0/dist/NoSleep.min.js"></script>
 </head>
 <body>
   <header>
     <h1>ZenBot</h1>
     <p class="version" id="versionDisplay"></p>
+    <nav class="main-nav">
+      <button class="nav-link active" data-nav="home">Sit</button>
+      <button class="nav-link" data-nav="journal">Journal</button>
+      <button class="nav-link" data-nav="teacher">Teacher</button>
+      <button class="nav-link" data-nav="settings">Settings</button>
+    </nav>
   </header>
 
-  <div class="container">
-    <form id="apiKeyForm">
-      <div class="form-group">
-        <label for="apiKey">OpenAI API Key:</label>
-        <input type="password" id="apiKey" name="apiKey" required>
-      </div>
-      <!-- Removed the "Remember this API key" checkbox section -->
-      <button type="submit">Save API Key</button>
-    </form>
-  </div>
+  <div class="error-message" id="errorMessage"></div>
 
-  <div class="container">
-    <!-- Quick-start presets -->
-    <div class="presets-section">
-      <label class="presets-label">Quick start:</label>
-      <div class="preset-buttons">
-        <button type="button" class="preset-btn" data-topic="Detailed focus on breathing" data-duration="8">
-          Breathing Focus <span class="preset-duration">8 min</span>
-        </button>
-        <button type="button" class="preset-btn" data-topic="Breathing vipassana" data-duration="10">
-          Vipassana <span class="preset-duration">10 min</span>
-        </button>
-        <button type="button" class="preset-btn" data-topic="Open awareness meditation" data-duration="15">
-          Open Awareness <span class="preset-duration">15 min</span>
-        </button>
+  <!-- ============ HOME ============ -->
+  <section class="screen" data-screen="home">
+    <div class="container">
+      <p class="stats-line" id="statsLine"></p>
+
+      <div class="path-card" id="pathCard" style="display: none;">
+        <div class="path-card-text">
+          <span class="path-label">Retreat Path</span>
+          <span class="path-stage" id="pathStageTitle"></span>
+          <span class="path-progress" id="pathProgress"></span>
+        </div>
+        <button type="button" id="continuePathBtn" class="path-btn">Continue</button>
+      </div>
+
+      <div class="presets-section">
+        <label class="presets-label">Quick start:</label>
+        <div class="preset-buttons">
+          <button type="button" class="preset-btn" data-topic="Detailed focus on breathing" data-duration="8">
+            Breathing Focus <span class="preset-duration">8 min</span>
+          </button>
+          <button type="button" class="preset-btn" data-topic="Breathing vipassana" data-duration="10">
+            Vipassana <span class="preset-duration">10 min</span>
+          </button>
+          <button type="button" class="preset-btn" data-topic="Open awareness meditation" data-duration="15">
+            Open Awareness <span class="preset-duration">15 min</span>
+          </button>
+        </div>
+      </div>
+
+      <form id="meditationForm">
+        <div class="form-group">
+          <label for="prompt">What topic?</label>
+          <input type="text" id="prompt" name="prompt" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="duration">Minutes</label>
+            <input type="number" id="duration" name="duration" min="1" max="90" value="10" required>
+          </div>
+          <div class="form-group">
+            <label for="guidance">Guidance</label>
+            <select id="guidance" name="guidance">
+              <option value="less" selected>Less</option>
+              <option value="medium">Medium</option>
+              <option value="more">More</option>
+              <option value="bells-only">Bells only</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group" id="intervalBellGroup" style="display: none;">
+          <label for="intervalBell">Interval bell</label>
+          <select id="intervalBell">
+            <option value="0">None</option>
+            <option value="5">Every 5 min</option>
+            <option value="10">Every 10 min</option>
+            <option value="15">Every 15 min</option>
+          </select>
+        </div>
+        <button type="submit" id="beginBtn">Begin</button>
+      </form>
+
+      <div class="secondary-actions">
+        <button type="button" class="text-btn" id="talkBtn">Evening talk · 3 min</button>
+        <button type="button" class="text-btn" id="readBtn">Just read something</button>
+      </div>
+
+      <div class="reading-card" id="homeReadingCard" style="display: none;">
+        <p class="reading-intro" id="homeReadingIntro"></p>
+        <blockquote class="reading-text" id="homeReadingText"></blockquote>
+        <p class="reading-attribution">— Joseph Goldstein, <em>The Experience of Insight</em></p>
       </div>
     </div>
+  </section>
 
-    <form id="meditationForm">
-      <div class="form-group">
-        <label for="prompt">What topic?</label>
-        <input type="text" id="prompt" name="prompt" required>
-      </div>
-      <div class="form-group">
-        <label for="duration">How many minutes?</label>
-        <input type="number" id="duration" name="duration" min="1" max="60" required>
-      </div>
-      <div class="form-group">
-        <label for="guidance">How much guidance?</label>
-        <select id="guidance" name="guidance">
-          <option value="less" selected>Less</option>
-          <option value="medium">Medium</option>
-          <option value="more">More</option>
-          <option value="bells-only">Bells only</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label for="voiceSelect">Choose Voice:</label>
-        <select id="voiceSelect" name="voiceSelect">
-          <option value="alloy">Alloy</option>
-          <option value="ash">Ash</option>
-          <option value="coral">Coral</option>
-          <option value="echo">Echo</option>
-          <option value="onyx" selected>Onyx</option>
-          <option value="nova">Nova</option>
-          <option value="sage">Sage</option>
-          <option value="shimmer">Shimmer</option>
-          <option value="random">Random</option>
-        </select>
-      </div>
-      <button type="submit" disabled>Generate Meditation</button>
-    </form>
+  <!-- ============ PREPARE ============ -->
+  <section class="screen" data-screen="prepare" style="display: none;">
+    <div class="container prepare-container">
+      <p class="prepare-heading" id="prepareHeading">Before you sit</p>
 
-    <div class="error-message" id="errorMessage"></div>
-
-    <div class="progress-container" id="progressContainer">
-      <div class="progress-bar">
-        <div class="progress-fill" id="progressFill"></div>
+      <div class="reading-card" id="prepareReadingCard" style="display: none;">
+        <p class="reading-intro" id="readingIntro"></p>
+        <blockquote class="reading-text" id="readingText"></blockquote>
+        <p class="reading-attribution">— Joseph Goldstein, <em>The Experience of Insight</em></p>
       </div>
-      <div class="progress-text" id="progressText">Generating meditation script...</div>
+
+      <div class="peptalk" id="pepTalk" style="display: none;"></div>
+
+      <div class="build-status">
+        <div class="progress-bar"><div class="progress-fill" id="buildProgressFill"></div></div>
+        <p class="progress-text" id="buildStatusText">Composing your meditation…</p>
+      </div>
+
+      <button type="button" id="startSitBtn" disabled>Preparing…</button>
+      <button type="button" class="text-btn" id="cancelPrepareBtn">Cancel</button>
     </div>
+  </section>
 
-    <!-- Add new script display section -->
-    <div class="script-debug-container">
-      <button id="toggleScriptBtn" class="debug-toggle-btn">Show Script</button>
-      <div id="scriptDisplay" class="script-display" style="display: none;">
-        <pre id="meditationScript"></pre>
-      </div>
-    </div>
-
-    <div class="audio-player" id="audioPlayer">
+  <!-- ============ SIT ============ -->
+  <section class="screen" data-screen="sit" style="display: none;">
+    <div class="container sit-container">
+      <div class="breath-circle" id="breathCircle"></div>
       <div class="time-display" id="timeDisplay">0:00 / 0:00</div>
       <div class="audio-progress-bar" id="audioProgressBar">
         <div class="audio-progress-fill" id="audioProgressFill"></div>
       </div>
       <div class="audio-controls">
-        <button id="skipBackBtn" class="icon-button skip-button">
+        <button id="skipBackBtn" class="icon-button skip-button" aria-label="Back 15 seconds">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
             <path d="M3 3v5h5"></path>
             <text x="12" y="16" text-anchor="middle" font-size="8" fill="currentColor" stroke="none">15</text>
           </svg>
         </button>
-        <button id="playPauseBtn" class="icon-button play-pause-button">
+        <button id="playPauseBtn" class="icon-button play-pause-button" aria-label="Play or pause">
           <svg xmlns="http://www.w3.org/2000/svg" class="play-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="5 3 19 12 5 21 5 3"></polygon>
           </svg>
@@ -118,7 +150,7 @@
             <rect x="14" y="4" width="4" height="16"></rect>
           </svg>
         </button>
-        <button id="skipForwardBtn" class="icon-button skip-button">
+        <button id="skipForwardBtn" class="icon-button skip-button" aria-label="Forward 15 seconds">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
             <path d="M21 3v5h-5"></path>
@@ -126,68 +158,150 @@
           </svg>
         </button>
       </div>
-    </div>
-  </div>
-
-  <!-- JavaScript files -->
-  <script src="js/api.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/main.js"></script>
-
-  <!-- Debug Panel -->
-  <div id="debugPanel" style="display: none; position: fixed; bottom: 0; right: 0; width: 400px; height: 300px; background: rgba(0,0,0,0.9); color: white; padding: 10px; font-family: monospace; font-size: 12px; overflow-y: auto; z-index: 9999;">
-    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
-      <strong>Debug Log</strong>
-      <div>
-        <button onclick="document.getElementById('debugLog').innerHTML = ''">Clear</button>
-        <button onclick="this.parentElement.parentElement.parentElement.style.display = 'none'">Toggle</button>
+      <button type="button" class="text-btn" id="finishSitBtn">Finish</button>
+      <div class="script-debug-container">
+        <button id="toggleScriptBtn" class="debug-toggle-btn">Show script</button>
+        <div id="scriptDisplay" class="script-display" style="display: none;">
+          <pre id="meditationScript"></pre>
+        </div>
       </div>
     </div>
-    <div id="debugLog"></div>
-  </div>
+  </section>
 
-  <script>
-    function testDebug() {
-      console.log("Test button clicked");
-      debugLog("Test message from button click");
-    }
+  <!-- ============ REFLECT ============ -->
+  <section class="screen" data-screen="reflect" style="display: none;">
+    <div class="container">
+      <p class="prepare-heading">How was your sit?</p>
+      <div id="reflectForm">
+        <div class="form-group">
+          <textarea id="reflectionText" rows="5" placeholder="What did you notice? Where did the mind go? What was difficult, what was clear?"></textarea>
+        </div>
+        <div class="rating-row" data-rating="concentration">
+          <span class="rating-label">Concentration</span>
+          <div class="rating-dots"></div>
+        </div>
+        <div class="rating-row" data-rating="mindfulness">
+          <span class="rating-label">Mindfulness</span>
+          <div class="rating-dots"></div>
+        </div>
+        <div class="rating-row" data-rating="effort">
+          <span class="rating-label">Energy</span>
+          <div class="rating-dots"></div>
+        </div>
+        <button type="button" id="saveReflectionBtn">Save reflection</button>
+        <button type="button" class="text-btn" id="skipReflectionBtn">Skip</button>
+      </div>
+      <div id="teacherClosing" style="display: none;">
+        <div class="peptalk" id="teacherClosingText"></div>
+        <button type="button" id="reflectDoneBtn">Done</button>
+      </div>
+    </div>
+  </section>
 
-    function debugLog(message, type = 'info') {
-      const debugLog = document.getElementById('debugLog');
-      if (!debugLog) {
-        console.error("Debug log element not found!");
-        return;
-      }
-      const entry = document.createElement('div');
-      entry.style.borderBottom = '1px solid #444';
-      entry.style.padding = '5px 0';
-      entry.style.color = type === 'error' ? '#ff6b6b' :
-        type === 'warning' ? '#ffd93d' : '#fff';
-      const time = new Date().toLocaleTimeString();
-      entry.innerHTML = `<span style="color: #888">[${time}]</span> ${message}`;
-      debugLog.appendChild(entry);
-      debugLog.scrollTop = debugLog.scrollHeight;
-      console.log(`[Debug ${type}]:`, message);
-    }
+  <!-- ============ JOURNAL ============ -->
+  <section class="screen" data-screen="journal" style="display: none;">
+    <div class="container">
+      <p class="stats-line" id="journalStatsLine"></p>
+      <div class="journal-section">
+        <h2 class="section-heading">Teacher's notebook</h2>
+        <div class="insights-box" id="insightsBox"><em>No notes yet — your teacher's notebook builds as you reflect after each sit.</em></div>
+      </div>
+      <div class="journal-section">
+        <h2 class="section-heading">Sessions</h2>
+        <div id="sessionList"></div>
+      </div>
+      <div class="journal-actions">
+        <button type="button" class="text-btn" id="exportJournalBtn">Export journal</button>
+        <label class="text-btn file-btn">Import journal<input type="file" id="importJournalInput" accept=".json" hidden></label>
+      </div>
+    </div>
+  </section>
 
-    function clearDebugLog() {
-      const debugLog = document.getElementById('debugLog');
-      if (debugLog) {
-        debugLog.innerHTML = '';
-      }
-    }
+  <!-- ============ TEACHER ============ -->
+  <section class="screen" data-screen="teacher" style="display: none;">
+    <div class="container teacher-container">
+      <p class="prepare-heading">Ask the teacher</p>
+      <div class="chat-log" id="chatLog">
+        <div class="chat-empty" id="chatEmpty">Questions about your practice — noting, hindrances, what to do with a restless mind. Answered from the teaching.</div>
+      </div>
+      <form id="chatForm" class="chat-input-row">
+        <input type="text" id="chatInput" placeholder="Ask about your practice…" autocomplete="off">
+        <button type="submit" id="chatSendBtn">Ask</button>
+      </form>
+    </div>
+  </section>
 
-    function toggleDebugPanel() {
-      const panel = document.getElementById('debugPanel');
-      if (panel) {
-        panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
-      }
-    }
+  <!-- ============ SETTINGS ============ -->
+  <section class="screen" data-screen="settings" style="display: none;">
+    <div class="container">
+      <h2 class="section-heading">Keys</h2>
+      <div class="form-group">
+        <label for="anthropicKey">Anthropic API key</label>
+        <input type="password" id="anthropicKey" placeholder="sk-ant-…" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label for="elevenlabsKey">ElevenLabs API key</label>
+        <input type="password" id="elevenlabsKey" placeholder="for the voice" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label for="openaiKey">OpenAI API key <span class="label-soft">(fallback)</span></label>
+        <input type="password" id="openaiKey" placeholder="sk-…" autocomplete="off">
+      </div>
 
-    window.addEventListener('DOMContentLoaded', (event) => {
-      console.log("Page loaded, testing debug panel...");
-      debugLog("Debug panel initialized");
-    });
-  </script>
+      <h2 class="section-heading">Mind</h2>
+      <div class="form-group">
+        <label for="modelSelect">Model</label>
+        <select id="modelSelect"></select>
+      </div>
+
+      <h2 class="section-heading">Voice</h2>
+      <div class="form-group">
+        <label for="ttsProviderSelect">Voice engine</label>
+        <select id="ttsProviderSelect">
+          <option value="auto">Auto (ElevenLabs if key set)</option>
+          <option value="elevenlabs">ElevenLabs</option>
+          <option value="openai">OpenAI</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="voiceSelect">Voice</label>
+        <select id="voiceSelect"></select>
+        <button type="button" class="text-btn" id="refreshVoicesBtn">Fetch my ElevenLabs voices</button>
+      </div>
+      <div class="form-group">
+        <label for="speedRange">Pace <span class="label-soft" id="speedValue"></span></label>
+        <input type="range" id="speedRange" min="0.7" max="1.1" step="0.05">
+      </div>
+
+      <h2 class="section-heading">Practice</h2>
+      <div class="form-group">
+        <label for="userName">Your name</label>
+        <input type="text" id="userName">
+      </div>
+      <div class="form-group checkbox-group">
+        <label><input type="checkbox" id="pathEnabled"> Show Retreat Path</label>
+        <button type="button" class="text-btn" id="resetPathBtn">Reset path to stage 1</button>
+      </div>
+
+      <h2 class="section-heading">Readings</h2>
+      <p class="settings-note" id="readingsStatus"></p>
+      <label class="text-btn file-btn">Import readings file<input type="file" id="importReadingsInput" accept=".json" hidden></label>
+
+      <button type="button" id="saveSettingsBtn">Save settings</button>
+      <p class="settings-note">Keys are stored only in this browser's local storage and sent only to their own providers.</p>
+    </div>
+  </section>
+
+  <!-- JavaScript -->
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/kb.js"></script>
+  <script src="js/journal.js"></script>
+  <script src="js/prompts.js"></script>
+  <script src="js/llm.js"></script>
+  <script src="js/tts.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
 </body>
 </html>

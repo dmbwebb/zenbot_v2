@@ -6,3 +6,14 @@
 /.idea/zenbot_v2.iml
 /test.sh
 /.vscode/launch.json
+
+# Knowledge base build artifacts + verbatim book content (kept local, never published)
+/kb_build/
+/kb/readings.json
+
+# iOS wrapper artifacts
+/ios/ZenBot/WebApp/
+/ios/build/
+/ios/DerivedData/
+/ios/ZenBot.xcodeproj/
+/ios/ZenBot/Info.plist
