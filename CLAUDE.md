@@ -27,7 +27,7 @@ Vanilla JS globals, no frameworks, no build step. Load order in `index.html` mat
 - Anthropic browser CORS opt-in header: `anthropic-dangerous-direct-browser-access: true`; `anthropic-version: 2023-06-01`.
 - `claude-fable-5` and `claude-opus-4-8` reject `temperature`/`top_p` — never send them. A `thinking` block may precede the text block; thinking tokens count toward `max_tokens`, so keep generous limits.
 - Always stream Anthropic calls (`LLM.complete` streams under the hood) — long non-streamed generations drop.
-- ElevenLabs: `POST /v1/text-to-speech/{voice_id}?output_format=mp3_44100_128`, header `xi-api-key`; `voice_settings.speed` exists (default 1.0); break tags `<break time="1.0s" />` max 3s, sparse use only; `previous_text`/`next_text` for prosody continuity. Default voice: Brian `nPczCjzI2devNBz1zQrb`.
+- ElevenLabs: `POST /v1/text-to-speech/{voice_id}?output_format=mp3_44100_128`, header `xi-api-key`; `voice_settings.speed` exists (default 1.0); break tags `<break time="1.0s" />` max 3s, sparse use only; `previous_text`/`next_text` for prosody continuity. Default voice: George `JBFqnCBsd6RMkjVDRZzb` (Brian judged annoying in practice; storage.js migrates persisted Brian defaults).
 - No API keys live in this repo or on the Pages site — Duncan pastes them into Settings (localStorage).
 
 ## Knowledge base (kb/)

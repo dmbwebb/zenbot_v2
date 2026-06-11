@@ -46,6 +46,16 @@ const Storage = {
                 this._set(CONFIG.settingsKey, settings);
             }
         }
+        // v3.2 migration: Brian was the shipped default until Jun 2026, so installs
+        // that ever saved Settings carry his ID in the persisted blob. Move them to
+        // the new default. An explicit re-pick of Brian saves the current label
+        // ('Brian (deep, resonant)'), which doesn't match, so it is left alone.
+        if (settings.elevenVoiceId === 'nPczCjzI2devNBz1zQrb' &&
+            settings.elevenVoiceName === 'Brian (deep, resonant, comforting)') {
+            settings.elevenVoiceId = CONFIG.elevenlabs.defaultVoiceId;
+            settings.elevenVoiceName = 'George (warm storyteller)';
+            this._set(CONFIG.settingsKey, settings);
+        }
         // env.local.js (gitignored, local/iOS-bundle only) seeds keys not set in the UI.
         // Overlay at read time — never persisted, so removing the file removes the keys.
         const env = window.ZENBOT_ENV || {};
