@@ -38,6 +38,7 @@ Vanilla JS globals, no frameworks, no build step. Load order in `index.html` mat
 
 ## iOS wrapper (ios/)
 SwiftUI + WKWebView over a custom `zenbot://` scheme; bundles the web app + full KB via `sync_webapp.sh` (gitignored copy — always re-run after web edits). `webkit.messageHandlers.zenbotAudio.postMessage('play')` activates AVAudioSession lazily. TestFlight: `./testflight.sh` (needs the one-time ASC app record — see ios/README.md).
+- When polling `asc_api.py status` for a new upload, match the specific `build N:` line — a bare grep for `VALID` hits the older builds' lines and reports success before the new build is even listed.
 
 ## Version Management
 - Bump `VERSION` in `js/config.js` AND the cache name in `sw.js` (`zenbot-cache-vN`) for any change — the SW serves stale assets otherwise.
