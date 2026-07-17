@@ -64,12 +64,17 @@ window.addEventListener('DOMContentLoaded', async () => {
         UI.beginSession({ topic: topic || 'Silent sitting', duration, guidance });
     });
 
+    // The Retreat Path has its own duration, independent of the quick-start form.
+    document.getElementById('pathDurationSelect').addEventListener('change', (e) => {
+        Storage.saveSettings({ pathDuration: parseInt(e.target.value, 10) || 10 });
+    });
+
     document.getElementById('continuePathBtn').addEventListener('click', () => {
         const stage = KB.currentPathStage();
         if (!stage) return;
         UI.beginSession({
             topic: stage.instruction_focus,
-            duration: parseInt(durationInput.value, 10) || 10,
+            duration: Storage.getSettings().pathDuration || 10,
             guidance: 'medium',
             pathStage: stage,
         });
@@ -80,6 +85,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 
     // ----- prepare -----
     document.getElementById('startSitBtn').addEventListener('click', () => UI.startSit());
+    document.getElementById('stillReadingBtn').addEventListener('click', () => UI._clearAutoStart());
     document.getElementById('cancelPrepareBtn').addEventListener('click', () => {
         UI._genToken++;
         audioManager.stopPlayback();
@@ -92,6 +98,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('skipBackBtn').addEventListener('click', () => audioManager.skip(-15));
     document.getElementById('skipForwardBtn').addEventListener('click', () => audioManager.skip(15));
     document.getElementById('finishSitBtn').addEventListener('click', () => UI.finishSit());
+    document.getElementById('backToReadingBtn').addEventListener('click', () => UI.backToReading());
     document.getElementById('toggleScriptBtn').addEventListener('click', () => {
         const display = document.getElementById('scriptDisplay');
         const hidden = display.style.display === 'none';
@@ -121,6 +128,11 @@ window.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('saveReflectionBtn').addEventListener('click', () => UI.saveReflection());
     document.getElementById('skipReflectionBtn').addEventListener('click', () => UI.skipReflection());
     document.getElementById('reflectDoneBtn').addEventListener('click', () => UI.showScreen('home'));
+    document.getElementById('reflectChatForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        UI.sendInterviewReply();
+    });
+    document.getElementById('endInterviewBtn').addEventListener('click', () => UI.endInterview());
 
     // ----- journal -----
     document.getElementById('exportJournalBtn').addEventListener('click', () => Storage.exportJournal());

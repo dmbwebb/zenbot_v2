@@ -706,6 +706,7 @@ button[type="submit"]:not(:disabled)::after {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-md);
+  flex-wrap: wrap; /* duration select + button drop below the text on narrow phones */
   background: linear-gradient(135deg, rgba(107, 143, 113, 0.08), rgba(201, 169, 110, 0.07));
   border: 1px solid rgba(107, 143, 113, 0.18);
   border-radius: var(--radius-md);
@@ -737,6 +738,20 @@ button[type="submit"]:not(:disabled)::after {
 .path-progress {
   font-size: 0.78rem;
   color: var(--text-muted);
+}
+
+.path-card-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-shrink: 0;
+}
+
+.path-duration-select {
+  width: auto;
+  padding: 0.5rem 0.6rem;
+  font-size: 0.85rem;
+  border-radius: var(--radius-full);
 }
 
 .path-btn {
@@ -899,9 +914,15 @@ textarea:focus {
   color: var(--text-muted);
 }
 
-.prepare-container .text-btn, .sit-container .text-btn, #skipReflectionBtn {
+.prepare-container .text-btn, .sit-container .text-btn, #skipReflectionBtn, #endInterviewBtn {
   display: block;
   margin: var(--space-md) auto 0;
+}
+
+/* Reflect-screen interview chat: shorter than the Teacher tab's log — the
+   conversation starts with two bubbles, a 220px well of empty space reads broken. */
+.reflect-chat-log {
+  min-height: 0;
 }
 
 /* ===== Sit screen ===== */

@@ -1,6 +1,6 @@
 /* config.js — constants, defaults, model & voice registries */
 
-const VERSION = '3.2';
+const VERSION = '3.3';
 const DEBUG = false;
 
 const CONFIG = {
@@ -60,6 +60,9 @@ const CONFIG = {
 
     // Cap for the cumulative teacher's notebook, in words.
     insightsMaxWords: 500,
+
+    // Max follow-up questions in the post-sit reflection interview.
+    interviewMaxQuestions: 3,
 
     journalKey: 'zenbot_journal_v1',
     settingsKey: 'zenbot_settings_v1',

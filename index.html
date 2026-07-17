@@ -43,7 +43,19 @@
           <span class="path-stage" id="pathStageTitle"></span>
           <span class="path-progress" id="pathProgress"></span>
         </div>
-        <button type="button" id="continuePathBtn" class="path-btn">Continue</button>
+        <div class="path-card-controls">
+          <select id="pathDurationSelect" class="path-duration-select" aria-label="Retreat sit length">
+            <option value="5">5 min</option>
+            <option value="10">10 min</option>
+            <option value="15">15 min</option>
+            <option value="20">20 min</option>
+            <option value="25">25 min</option>
+            <option value="30">30 min</option>
+            <option value="45">45 min</option>
+            <option value="60">60 min</option>
+          </select>
+          <button type="button" id="continuePathBtn" class="path-btn">Continue</button>
+        </div>
       </div>
 
       <div class="presets-section">
@@ -126,6 +138,7 @@
       </div>
 
       <button type="button" id="startSitBtn" disabled>Preparing…</button>
+      <button type="button" class="text-btn" id="stillReadingBtn" style="display: none;">I'm still reading — don't start yet</button>
       <button type="button" class="text-btn" id="cancelPrepareBtn">Cancel</button>
     </div>
   </section>
@@ -163,6 +176,7 @@
           </svg>
         </button>
       </div>
+      <button type="button" class="text-btn" id="backToReadingBtn" style="display: none;">Back to the reading</button>
       <button type="button" class="text-btn" id="finishSitBtn">Finish</button>
       <div class="script-debug-container">
         <button id="toggleScriptBtn" class="debug-toggle-btn">Show script</button>
@@ -195,6 +209,14 @@
         </div>
         <button type="button" id="saveReflectionBtn">Save reflection</button>
         <button type="button" class="text-btn" id="skipReflectionBtn">Skip</button>
+      </div>
+      <div id="reflectInterview" style="display: none;">
+        <div class="chat-log reflect-chat-log" id="reflectChatLog"></div>
+        <form id="reflectChatForm" class="chat-input-row">
+          <input type="text" id="reflectChatInput" placeholder="Reply to the teacher…" autocomplete="off">
+          <button type="submit" id="reflectChatSendBtn">Send</button>
+        </form>
+        <button type="button" class="text-btn" id="endInterviewBtn">Finish &amp; save</button>
       </div>
       <div id="teacherClosing" style="display: none;">
         <div class="peptalk" id="teacherClosingText"></div>

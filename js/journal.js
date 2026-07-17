@@ -12,6 +12,7 @@ const Journal = {
             pathStage: pathStage || null,
             ratings: null,              // { concentration, mindfulness, effort } 1-5
             reflection: '',
+            interview: [],              // post-sit interview: [{role: 'teacher'|'user', text}]
             teacherResponse: '',
             suggestion: '',
             completed: false,
@@ -52,6 +53,7 @@ const Journal = {
                 duration: s.duration,
                 ratings: s.ratings,
                 reflection: s.reflection,
+                interview: s.interview || [],
                 suggestion: s.suggestion,
             })),
             totalSits: journal.sessions.filter(s => s.completed).length,

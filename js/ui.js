@@ -9,6 +9,9 @@ const UI = {
 
     // ---------- utilities ----------
     showScreen(name) {
+        // Leaving the prepare screen by any route kills a pending auto-start —
+        // startSit() must never fire under a different screen.
+        if (name !== 'prepare') this._clearAutoStart();
         document.querySelectorAll('.screen').forEach(s => {
             s.style.display = s.dataset.screen === name ? 'block' : 'none';
         });
@@ -89,6 +92,7 @@ const UI = {
             const state = Journal.pathState();
             document.getElementById('pathProgress').textContent =
                 `sit ${Math.min(state.sitsAtStage + 1, stage.suggested_sits)} of ${stage.suggested_sits}`;
+            document.getElementById('pathDurationSelect').value = String(settings.pathDuration);
         } else {
             card.style.display = 'none';
         }
@@ -159,6 +163,8 @@ const UI = {
             } else {
                 readingCard.style.display = 'none';
             }
+            this._readingShownAt = Date.now();
+            this._passageWords = passage ? passage.text.split(/\s+/).length : 0;
 
             // 2. Pep talk — streams in (best effort; failures are non-fatal).
             const settings = Storage.getSettings();
@@ -211,6 +217,9 @@ const UI = {
             statusText.textContent = 'Ready when you are.';
             startBtn.disabled = false;
             startBtn.textContent = 'Begin sitting';
+            // Retreat Path sits start themselves once the reading has had time
+            // to be read — the countdown is visible and cancellable.
+            if (pathStage) this._scheduleAutoStart();
         } catch (error) {
             if (error.cancelled || isCancelled()) return;
             console.error('Generation failed:', error);
@@ -244,11 +253,66 @@ const UI = {
         return script.replace(/\[PAUSE [0-9:]+\]\s*$/i, '').trim();
     },
 
+    // ---------- auto-start (Retreat Path) ----------
+    _autoStartTimer: null,
+    _autoStartRemaining: 0,
+    _readingShownAt: 0,
+    _passageWords: 0,
+
+    // Give the passage time to be read (~180 wpm), less time already spent on the
+    // prepare screen while the audio built. No passage → just a short beat.
+    _autoStartDelay() {
+        if (!this._passageWords) return 3;
+        const readSeconds = Math.min(90, Math.max(10, Math.round(this._passageWords / 3)));
+        const elapsed = (Date.now() - this._readingShownAt) / 1000;
+        return Math.max(3, Math.round(readSeconds - elapsed));
+    },
+
+    _scheduleAutoStart() {
+        this._clearAutoStart();
+        this._autoStartRemaining = this._autoStartDelay();
+        document.getElementById('stillReadingBtn').style.display = 'block';
+        const startBtn = document.getElementById('startSitBtn');
+        const tick = () => {
+            if (this._autoStartRemaining <= 0) { this.startSit(); return; }
+            startBtn.textContent = `Begin sitting · ${this._autoStartRemaining}s`;
+            this._autoStartRemaining--;
+        };
+        tick();
+        this._autoStartTimer = setInterval(tick, 1000);
+    },
+
+    _clearAutoStart() {
+        if (this._autoStartTimer) {
+            clearInterval(this._autoStartTimer);
+            this._autoStartTimer = null;
+        }
+        const stillBtn = document.getElementById('stillReadingBtn');
+        if (stillBtn) stillBtn.style.display = 'none';
+        const startBtn = document.getElementById('startSitBtn');
+        // Only undo the countdown label — never touch 'Preparing…'/'Resume sitting'.
+        if (startBtn && startBtn.textContent.includes('·')) startBtn.textContent = 'Begin sitting';
+    },
+
     startSit() {
+        this._clearAutoStart();
         this.showScreen('sit');
         document.getElementById('toggleScriptBtn').style.display =
             this.activeSession && this.activeSession.mode !== 'bells' ? 'block' : 'none';
+        // Path sits opened from a reading can step back to it mid-sit.
+        document.getElementById('backToReadingBtn').style.display =
+            this.activeSession && this.activeSession.mode === 'path' &&
+            document.getElementById('prepareReadingCard').style.display !== 'none'
+                ? 'block' : 'none';
         audioManager.startPlayback();
+    },
+
+    backToReading() {
+        audioManager.pausePlayback();
+        this.showScreen('prepare');
+        const startBtn = document.getElementById('startSitBtn');
+        startBtn.disabled = false;
+        startBtn.textContent = 'Resume sitting';
     },
 
     finishSit() {
@@ -269,7 +333,13 @@ const UI = {
         this.showScreen('reflect');
         document.getElementById('reflectForm').style.display = 'block';
         document.getElementById('teacherClosing').style.display = 'none';
+        document.getElementById('reflectInterview').style.display = 'none';
+        document.getElementById('reflectChatLog').innerHTML = '';
+        document.getElementById('reflectChatForm').style.display = 'flex';
+        document.getElementById('endInterviewBtn').style.display = 'block';
+        document.getElementById('reflectChatInput').value = '';
         document.getElementById('reflectionText').value = '';
+        this._interview = null;
         document.querySelectorAll('.rating-row').forEach(row => {
             row.dataset.value = '';
             this.buildRatingDots(row);
@@ -304,22 +374,155 @@ const UI = {
         return any ? vals : null; // only the dimensions actually rated
     },
 
+    /* The reflection is a short interview, the way a teacher checks a student's
+       practice: the written reflection opens it, the teacher asks one question at
+       a time (<question> turns), then closes (<closing>) and the notebook +
+       suggestion update from the whole conversation. */
+    _interview: null,
+
     async saveReflection() {
         if (!this.activeSession) { this.showScreen('home'); return; }
         const session = this.activeSession;
         session.reflection = document.getElementById('reflectionText').value.trim();
         session.ratings = this.readRatings();
         session.completed = true;
+        session.interview = [];
 
-        const btn = document.getElementById('saveReflectionBtn');
-        const skipBtn = document.getElementById('skipReflectionBtn');
-        btn.disabled = true;
-        skipBtn.disabled = true;
-        btn.textContent = 'Listening…';
+        // The sit counts NOW — an abandoned interview must not lose the session
+        // or stall the path.
+        Journal.saveSession(session);
+        this._pathNote = '';
+        if (session.mode === 'path') {
+            const next = this._recordPathSit();
+            if (next) this._pathNote = `You've completed this stage of the path — next sit begins stage ${next}.`;
+        }
 
-        let closing = 'Reflection saved.';
+        document.getElementById('reflectForm').style.display = 'none';
+
+        // No LLM key (possible on bells-only installs): save and close out quietly.
+        const keys = Storage.getSettings();
+        if (!keys.anthropicKey && !keys.openaiKey) {
+            const closingEl = document.getElementById('teacherClosing');
+            document.getElementById('teacherClosingText').textContent =
+                [this._pathNote, 'Reflection saved.'].filter(Boolean).join('\n\n');
+            closingEl.style.display = 'block';
+            this.activeSession = null;
+            return;
+        }
+
+        document.getElementById('reflectInterview').style.display = 'block';
+        this._interview = { session, messages: [], questions: 0, busy: false, done: false };
+        if (session.reflection) this._appendInterviewMsg('user', session.reflection);
+        this._interview.messages.push({
+            role: 'user',
+            content: session.reflection ||
+                '(The practitioner left the written reflection empty — open with one gentle question about the sit.)',
+        });
+        await this._interviewTurn();
+    },
+
+    _appendInterviewMsg(role, text) {
+        const log = document.getElementById('reflectChatLog');
+        const el = document.createElement('div');
+        el.className = 'chat-msg ' + (role === 'user' ? 'chat-user' : 'chat-teacher');
+        el.textContent = text;
+        log.appendChild(el);
+        log.scrollTop = log.scrollHeight;
+        return el;
+    },
+
+    _setInterviewInput(enabled) {
+        document.getElementById('reflectChatInput').disabled = !enabled;
+        document.getElementById('reflectChatSendBtn').disabled = !enabled;
+        document.getElementById('endInterviewBtn').disabled = !enabled;
+    },
+
+    async _interviewTurn() {
+        const iv = this._interview;
+        iv.busy = true;
+        this._setInterviewInput(false);
+        const bubble = this._appendInterviewMsg('teacher', '…');
         try {
-            const p = Prompts.reflection({ session });
+            const msgs = iv.messages.map(m => ({ ...m }));
+            if (iv.questions >= CONFIG.interviewMaxQuestions) {
+                msgs[msgs.length - 1].content +=
+                    '\n\n(This must be your final turn — respond with <closing> now, no further questions.)';
+            }
+            const raw = await LLM.complete({
+                system: Prompts.reflectionInterview({ session: iv.session }),
+                messages: msgs,
+                model: Storage.getSettings().model,
+                maxTokens: 1000,
+            });
+            iv.messages.push({ role: 'assistant', content: raw });
+            const parsed = this.parseTagged(raw, ['question', 'closing']);
+            if (parsed.closing || (!parsed.question && iv.questions >= CONFIG.interviewMaxQuestions)) {
+                const closing = parsed.closing || raw.trim();
+                bubble.textContent = closing;
+                iv.session.teacherResponse = closing;
+                Journal.saveSession(iv.session);
+                await this._finishInterview({ needClosing: false });
+                return;
+            }
+            const q = parsed.question || raw.trim();
+            bubble.textContent = q;
+            iv.session.interview.push({ role: 'teacher', text: q });
+            Journal.saveSession(iv.session);
+            iv.questions++;
+            this._setInterviewInput(true);
+            iv.busy = false;
+            document.getElementById('reflectChatInput').focus();
+        } catch (error) {
+            console.error('Interview turn failed:', error);
+            bubble.textContent = 'The teacher could not respond: ' + error.message +
+                ' — you can reply again, or finish and save.';
+            this._setInterviewInput(true);
+            iv.busy = false;
+        }
+    },
+
+    async sendInterviewReply() {
+        const iv = this._interview;
+        if (!iv || iv.busy || iv.done) return;
+        const input = document.getElementById('reflectChatInput');
+        const text = input.value.trim();
+        if (!text) return;
+        input.value = '';
+        this._appendInterviewMsg('user', text);
+        iv.session.interview.push({ role: 'user', text });
+        // Anthropic requires alternating roles — after a failed teacher turn the
+        // last message is still the user's, so extend it instead of stacking.
+        const last = iv.messages[iv.messages.length - 1];
+        if (last.role === 'user') last.content += '\n' + text;
+        else iv.messages.push({ role: 'user', content: text });
+        Journal.saveSession(iv.session);
+        await this._interviewTurn();
+    },
+
+    async endInterview() {
+        const iv = this._interview;
+        if (!iv || iv.busy || iv.done) return;
+        await this._finishInterview({ needClosing: true });
+    },
+
+    /* Wrap up: one call updates the notebook + next-sit suggestion from the full
+       transcript; when the user ended the interview early it also writes the
+       closing words (needClosing). */
+    async _finishInterview({ needClosing }) {
+        const iv = this._interview;
+        iv.busy = true;
+        iv.done = true;
+        this._setInterviewInput(false);
+        document.getElementById('reflectChatForm').style.display = 'none';
+        document.getElementById('endInterviewBtn').style.display = 'none';
+        const closingEl = document.getElementById('teacherClosing');
+        const closingText = document.getElementById('teacherClosingText');
+        closingText.textContent = 'The teacher is writing up their notes…';
+        closingEl.style.display = 'block';
+
+        let note = 'Saved to your journal.';
+        try {
+            const p = Prompts.reflection({ session: iv.session, includeResponse: needClosing });
             const raw = await LLM.complete({
                 system: p.system,
                 user: p.user,
@@ -327,37 +530,24 @@ const UI = {
                 maxTokens: 4000,
             });
             const parsed = this.parseTagged(raw, ['response', 'insights', 'suggestion']);
-            session.teacherResponse = parsed.response || '';
-            session.suggestion = parsed.suggestion || '';
+            if (needClosing && parsed.response) {
+                iv.session.teacherResponse = parsed.response;
+                this._appendInterviewMsg('teacher', parsed.response);
+            }
+            if (parsed.suggestion) iv.session.suggestion = parsed.suggestion;
             // Guard the notebook: never overwrite with something that isn't a notebook.
             if (parsed.insights && parsed.insights.length > 200 && parsed.insights.includes('**Current edge**')) {
                 Journal.updateInsights(parsed.insights);
             } else if (parsed.insights) {
                 console.warn('Insights rejected (malformed) — keeping previous notebook');
             }
-            closing = parsed.response || closing;
         } catch (error) {
             console.error('Reflection processing failed:', error);
-            closing = 'Reflection saved. (The teacher could not respond: ' + error.message + ')';
+            note = 'Saved. (The teacher\'s notes could not update: ' + error.message + ')';
         }
 
-        btn.disabled = false;
-        skipBtn.disabled = false;
-        btn.textContent = 'Save reflection';
-
-        // Skip may have consumed the session while we were waiting on the LLM.
-        if (this.activeSession !== session) return;
-
-        Journal.saveSession(session);
-        if (session.mode === 'path') {
-            const next = this._recordPathSit();
-            if (next) closing += `\n\nYou've completed this stage of the path — next sit begins stage ${next}.`;
-        }
-
-        document.getElementById('reflectForm').style.display = 'none';
-        const closingEl = document.getElementById('teacherClosing');
-        document.getElementById('teacherClosingText').textContent = closing;
-        closingEl.style.display = 'block';
+        Journal.saveSession(iv.session);
+        closingText.textContent = [this._pathNote, note].filter(Boolean).join('\n\n');
         this.activeSession = null;
     },
 
@@ -505,6 +695,11 @@ const UI = {
             const body = item.querySelector('.session-body');
             let detail = '';
             if (s.reflection) detail += `<p class="session-reflection">${this.escapeHtml(s.reflection)}</p>`;
+            for (const m of s.interview || []) {
+                detail += m.role === 'teacher'
+                    ? `<p class="session-response">${this.escapeHtml(m.text)}</p>`
+                    : `<p class="session-reflection">${this.escapeHtml(m.text)}</p>`;
+            }
             if (s.teacherResponse) detail += `<p class="session-response">${this.escapeHtml(s.teacherResponse)}</p>`;
             if (s.suggestion) detail += `<p class="session-suggestion">Next: ${this.escapeHtml(s.suggestion)}</p>`;
             body.innerHTML = detail || '<p class="settings-note">No reflection recorded.</p>';

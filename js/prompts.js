@@ -42,12 +42,26 @@ const Prompts = {
                 const r = this.ratingsFragment(s.ratings);
                 if (r) block += ` · ${r}`;
                 if (s.reflection) block += `\n  Their reflection: "${s.reflection}"`;
+                if (s.interview && s.interview.length) {
+                    block += `\n  Interview after the sit:\n` +
+                        s.interview.map(m => `    ${m.role === 'teacher' ? 'Q' : 'A'}: "${m.text}"`).join('\n');
+                }
                 if (s.suggestion) block += `\n  Suggestion given for next time: "${s.suggestion}"`;
                 block += '\n';
             }
         }
         if (!block) {
             block = `This is one of the practitioner's first sessions with this app — no journal history yet.\n`;
+        }
+        return block;
+    },
+
+    // Post-sit interview transcript, rendered for prompts (teacher asks, practitioner answers).
+    interviewFragment(interview) {
+        if (!interview || !interview.length) return '';
+        let block = '';
+        for (const m of interview) {
+            block += `${m.role === 'teacher' ? 'Teacher' : 'Practitioner'}: "${m.text}"\n`;
         }
         return block;
     },
@@ -140,8 +154,30 @@ ${exampleStructure}
         return { system: this.teacherSystem(), user };
     },
 
+    // ----- Post-sit interview (chat turns after the written reflection) -----
+    reflectionInterview({ session }) {
+        let system = this.teacherSystem();
+        system += `\n\n## Interview mode
+The practitioner has just finished a sit and shared a written reflection (their first message). You are holding a short practice interview — the way a teacher checks a student's practice after a sitting: one question at a time, precise, grounded in what they actually report.
+
+Rules for every turn:
+- Reply with EXACTLY ONE tagged section and nothing outside it: either <question>…</question> or <closing>…</closing>.
+- <question>: at most one short sentence receiving what they said, then ONE question. Ask about direct experience — what was actually observed, where attention went, the texture and change of the object, how they related to difficulty — never stories, theory, or how they "feel about" the practice. Follow the thread with the most practice value; don't tick boxes. Never ask them to repeat what they already told you.
+- If they ask you something, answer it briefly inside your turn, then either ask your question or close.
+- Ask at most ${CONFIG.interviewMaxQuestions} questions across the whole interview — fewer when the picture is already clear.
+- <closing>: 2-4 sentences that end the interview. Receive what happened without judgment — restlessness, dullness and doubt are objects of practice, not failures. Point to the single most useful way of seeing what they described. No question.`;
+        system += `\n\n${this.practitionerContext()}`;
+        system += `\n## The sit just completed
+Topic: "${session.topic}" · ${session.duration} min · guidance: ${session.guidance}${session.pathStage ? ' · path stage ' + session.pathStage : ''}`;
+        const r = this.ratingsFragment(session.ratings);
+        if (r) system += `\nSelf-ratings: ${r} (unrated dimensions omitted)`;
+        return system;
+    },
+
     // ----- Post-sit reflection processing -----
-    reflection({ session }) {
+    // includeResponse: when the interview ended without the teacher's <closing>
+    // (user finished early), this call also writes the closing words.
+    reflection({ session, includeResponse = true }) {
         const stats = Journal.stats();
         const today = new Date().toISOString().slice(0, 10);
         let user = `${this.practitionerContext()}\n`;
@@ -152,15 +188,26 @@ Topic: "${session.topic}" · ${session.duration} min · guidance: ${session.guid
         const r = this.ratingsFragment(session.ratings);
         if (r) user += `Self-ratings: ${r} (unrated dimensions omitted)\n`;
         user += `Their reflection, in their own words:\n"${session.reflection || '(no written reflection)'}"\n\n`;
+        const transcript = this.interviewFragment(session.interview);
+        if (transcript) {
+            user += `## Interview you held with them just now about this sit\n${transcript}`;
+            if (session.teacherResponse && !includeResponse) {
+                user += `Your closing words were: "${session.teacherResponse}"\n`;
+            }
+            user += '\n';
+        }
+
+        const sections = [];
+        if (includeResponse) {
+            sections.push(`<response>Your closing response to end the conversation as their teacher: 2-4 sentences. Receive what actually happened without judgment — restlessness, dullness and doubt are objects of practice, not failures. Point to the most useful way of seeing what they described. Honest, warm, precise. No question.</response>`);
+        }
+        sections.push(`<insights>The complete UPDATED teacher's notebook on this practitioner, rewritten incorporating today — everything from the reflection AND the interview worth carrying forward. Max ${CONFIG.insightsMaxWords} words, markdown. Structure with exactly these four bold headers: **Current edge** (what their practice is working on right now), **Patterns** (recurring observations across sits, with rough dates — carry forward dated entries unchanged unless today's sit contradicts them), **Growth** (what has visibly developed), **Working with next** (the live thread to pick up). Keep what still matters from the old notebook, drop what's stale, add today. Write about them in third person, as your private teaching notes.</insights>`);
+        sections.push(`<suggestion>One sentence: the single most useful focus for their NEXT sit, concrete enough to act on.</suggestion>`);
 
         user += `## Your tasks
-Respond with exactly three tagged sections, in this order, and nothing else outside the tags:
+Respond with exactly ${includeResponse ? 'three' : 'two'} tagged sections, in this order, and nothing else outside the tags:
 
-<response>Your response to their reflection as their teacher: 2-4 sentences. Receive what actually happened without judgment — restlessness, dullness and doubt are objects of practice, not failures. Point to the most useful way of seeing what they described. Honest, warm, precise.</response>
-
-<insights>The complete UPDATED teacher's notebook on this practitioner, rewritten incorporating today. Max ${CONFIG.insightsMaxWords} words, markdown. Structure with exactly these four bold headers: **Current edge** (what their practice is working on right now), **Patterns** (recurring observations across sits, with rough dates — carry forward dated entries unchanged unless today's sit contradicts them), **Growth** (what has visibly developed), **Working with next** (the live thread to pick up). Keep what still matters from the old notebook, drop what's stale, add today. Write about them in third person, as your private teaching notes.</insights>
-
-<suggestion>One sentence: the single most useful focus for their NEXT sit, concrete enough to act on.</suggestion>`;
+${sections.join('\n\n')}`;
 
         return { system: this.teacherSystem(), user };
     },

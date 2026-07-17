@@ -35,6 +35,7 @@ const Storage = {
             openaiVoice: 'onyx',
             userName: 'Duncan',
             pathEnabled: true,
+            pathDuration: 10,               // minutes for Retreat Path sits
             cachedVoices: [],               // fetched ElevenLabs voices [{id, name}]
         };
         // Migrate the old sessionStorage OpenAI key if present.
