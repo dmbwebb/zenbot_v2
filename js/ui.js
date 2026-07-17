@@ -379,6 +379,8 @@ const UI = {
        a time (<question> turns), then closes (<closing>) and the notebook +
        suggestion update from the whole conversation. */
     _interview: null,
+    // Stage-advance note, carried from saveReflection to the closing screen.
+    _pathNote: '',
 
     async saveReflection() {
         if (!this.activeSession) { this.showScreen('home'); return; }
