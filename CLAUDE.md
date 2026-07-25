@@ -46,6 +46,8 @@ SwiftUI + WKWebView over a custom `zenbot://` scheme; bundles the web app + full
 - Bump `VERSION` in `js/config.js` AND the cache name in `sw.js` (`zenbot-cache-vN`) for any change — the SW serves stale assets otherwise.
 
 ## Testing
+- NEVER run `./test.sh` — it is a legacy v2 dev launcher, not a test suite: it `kill -9`s every process on ports 8000–8003 (including the live lifecoach GUI backend) and opens Chrome.
+- `kb_build/smoke_test.py` is gitignored (main repo only) and asserts literal guidance/VERSION strings — update its expected strings in the same session as any guidance wording or version change, or it reports spurious failures.
 - The simulator's AVAudioSession is a stub — device-only session bugs (e.g. the v3.0 "freezes at 0.2s" play-message `setActive` race) do NOT reproduce there. Unit-test session lifecycle via the injectable `AudioSessionControlling` in ZenBotTests; never add `setActive` calls around playback start.
 - iOS tests: `cd ios && xcodegen generate && xcodebuild test -project ZenBot.xcodeproj -scheme ZenBot -destination 'platform=iOS Simulator,id=<sim>' -derivedDataPath DerivedData` (PlaybackTests loads the real web app over zenbot:// in a real WKWebView). E2EFlowTests drives full user flows (path duration → auto-start → back-to-reading → interview → journal/path state) the same way, with LLM/TTS stubbed in-page — ALWAYS re-run `./sync_webapp.sh` after web edits or the tests exercise the stale bundle. `xcodegen` lives at `~/.local/bin/xcodegen` on the Big Mac.
 - `python3 -m http.server 8777` in the repo, then `~/.venvs/lifecoach/bin/python kb_build/smoke_test.py` (headless Playwright; checks all screens, settings persistence, journal render, prompt builders, PWA assets).
