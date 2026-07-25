@@ -106,6 +106,15 @@ const Storage = {
         journal.sessions = journal.sessions.filter(s => s && typeof s === 'object' && typeof s.id === 'string');
         if (!Array.isArray(journal.shownReadings)) journal.shownReadings = [];
         if (!Array.isArray(journal.shownTalkThemes)) journal.shownTalkThemes = [];
+        // v3.4: the notebook's first two headers were '**Current edge**' and
+        // '**Working with next**'. The notebook goes into every prompt, so those
+        // words came back out in the spoken guidance ('the honest edge is the
+        // breath'). Rename at read time, before any prompt sees them.
+        if (typeof journal.insights === 'string') {
+            journal.insights = journal.insights
+                .replace(/\*\*Current edge\*\*/g, '**Working on now**')
+                .replace(/\*\*Working with next\*\*/g, '**Next step**');
+        }
         return journal;
     },
 
