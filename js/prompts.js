@@ -145,7 +145,7 @@ ${exampleStructure}
         }
         const hasName = settings.userName && settings.userName !== 'friend';
         user += `\n\nWrite a short personal word to carry them into this sit — 60 to 110 words${hasName ? ', addressed directly to them by name at most once' : '. Do not address them by any name'}.
-- Ground it in their actual recent practice (notebook + recent sits above): name the real edge they're working, honestly.
+- Ground it in their actual recent practice (notebook + recent sits above): say plainly and truthfully what they are working on right now, in ordinary words that describe what happens when they sit.
 - Give exactly ONE concrete pointer for today's sit.
 - If they're reading a passage, you may build off its theme; don't quote it.
 - Warm but unsentimental. No pep-rally energy, no exclamation marks, no "journey". End with a simple settling instruction like taking the seat.
@@ -201,7 +201,7 @@ Topic: "${session.topic}" · ${session.duration} min · guidance: ${session.guid
         if (includeResponse) {
             sections.push(`<response>Your closing response to end the conversation as their teacher: 2-4 sentences. Receive what actually happened without judgment — restlessness, dullness and doubt are objects of practice, not failures. Point to the most useful way of seeing what they described. Honest, warm, precise. No question.</response>`);
         }
-        sections.push(`<insights>The complete UPDATED teacher's notebook on this practitioner, rewritten incorporating today — everything from the reflection AND the interview worth carrying forward. Max ${CONFIG.insightsMaxWords} words, markdown. Structure with exactly these four bold headers: **Current edge** (what their practice is working on right now), **Patterns** (recurring observations across sits, with rough dates — carry forward dated entries unchanged unless today's sit contradicts them), **Growth** (what has visibly developed), **Working with next** (the live thread to pick up). Keep what still matters from the old notebook, drop what's stale, add today. Write about them in third person, as your private teaching notes.</insights>`);
+        sections.push(`<insights>The complete UPDATED teacher's notebook on this practitioner, rewritten incorporating today — everything from the reflection AND the interview worth carrying forward. Max ${CONFIG.insightsMaxWords} words, markdown. Structure with exactly these four bold headers: **Working on now** (what their practice is working on right now, described in plain terms — what actually happens when they sit), **Patterns** (recurring observations across sits, with rough dates — carry forward dated entries unchanged unless today's sit contradicts them), **Growth** (what has visibly developed), **Next step** (the one thing to pick up in the next sit). Keep what still matters from the old notebook, drop what's stale, add today. Write about them in third person, as your private teaching notes.</insights>`);
         sections.push(`<suggestion>One sentence: the single most useful focus for their NEXT sit, concrete enough to act on.</suggestion>`);
 
         user += `## Your tasks

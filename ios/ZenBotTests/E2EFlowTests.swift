@@ -61,7 +61,7 @@ final class E2EFlowTests: XCTestCase {
                 }
                 if (usr.includes('Your tasks')) {
                     return '<response>Rest well tonight.</response>'
-                        + '<insights>**Current edge** settling into shorter blocks. ' + 'x'.repeat(200) + '</insights>'
+                        + '<insights>**Working on now** settling into shorter blocks. ' + 'x'.repeat(200) + '</insights>'
                         + '<suggestion>Shorter blocks tomorrow.</suggestion>';
                 }
                 if (usr.includes('Create a guided meditation script')) {
@@ -177,7 +177,7 @@ final class E2EFlowTests: XCTestCase {
             return {
                 completed: s.completed, pathStage: s.pathStage, interviewLen: (s.interview || []).length,
                 response: s.teacherResponse, suggestion: s.suggestion,
-                sitsAtStage: j.path.sitsAtStage, insightsOk: j.insights.includes('Current edge'),
+                sitsAtStage: j.path.sitsAtStage, insightsOk: j.insights.includes('Working on now'),
             };
         """) as! [String: Any]
         XCTAssertEqual(final["completed"] as? Bool, true)
