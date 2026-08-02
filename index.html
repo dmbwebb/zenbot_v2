@@ -271,7 +271,7 @@
         <input type="password" id="elevenlabsKey" placeholder="for the voice" autocomplete="off">
       </div>
       <div class="form-group">
-        <label for="openaiKey">OpenAI API key <span class="label-soft">(fallback)</span></label>
+        <label for="openaiKey">OpenAI API key</label>
         <input type="password" id="openaiKey" placeholder="sk-…" autocomplete="off">
       </div>
 
@@ -285,9 +285,9 @@
       <div class="form-group">
         <label for="ttsProviderSelect">Voice engine</label>
         <select id="ttsProviderSelect">
-          <option value="auto">Auto (ElevenLabs if key set)</option>
+          <option value="auto">Auto (OpenAI if key set)</option>
           <option value="elevenlabs">ElevenLabs</option>
-          <option value="openai">OpenAI</option>
+          <option value="openai">OpenAI (GPT Audio 1.5)</option>
         </select>
       </div>
       <div class="form-group">
@@ -295,7 +295,7 @@
         <select id="voiceSelect"></select>
         <button type="button" class="text-btn" id="refreshVoicesBtn">Fetch my ElevenLabs voices</button>
       </div>
-      <div class="form-group">
+      <div class="form-group" id="elevenPaceGroup">
         <label for="speedRange">Pace <span class="label-soft" id="speedValue"></span></label>
         <input type="range" id="speedRange" min="0.7" max="1.1" step="0.05">
       </div>

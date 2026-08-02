@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zenbot-cache-v7';
+const CACHE_NAME = 'zenbot-cache-v8';
 
 const ASSETS_TO_CACHE = [
     './',
