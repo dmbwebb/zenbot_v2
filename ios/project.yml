@@ -33,8 +33,8 @@ targets:
       path: ZenBot/Info.plist
       properties:
         CFBundleDisplayName: ZenBot
-        CFBundleShortVersionString: "3.5.0"
-        CFBundleVersion: "6"
+        CFBundleShortVersionString: "3.6.0"
+        CFBundleVersion: "7"
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
