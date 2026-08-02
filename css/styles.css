@@ -1204,9 +1204,9 @@ textarea:focus {
 .chat-turn.chat-user {
   --chat-enter-x: 8px;
   align-items: flex-end;
-  background: transparent;
 }
 
+.chat-turn.chat-user,
 .chat-turn.chat-teacher {
   background: transparent;
 }

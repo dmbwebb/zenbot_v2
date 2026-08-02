@@ -70,11 +70,14 @@ const UI = {
             daysEl.appendChild(item);
         }
 
-        const summary = stats.streak > 0
-            ? `${stats.streak}-day streak · ${completed} of 7`
-            : completed > 0
-                ? `${completed} of the last 7 days`
-                : 'Begin with one sit today';
+        let summary;
+        if (stats.streak > 0) {
+            summary = `${stats.streak}-day streak · ${completed} of 7`;
+        } else if (completed > 0) {
+            summary = `${completed} of the last 7 days`;
+        } else {
+            summary = 'Begin with one sit today';
+        }
         document.getElementById('practiceWeekSummary').textContent = summary;
         const announcement = document.getElementById('practiceWeekAnnouncement');
         announcement.textContent = celebrateToday
@@ -513,6 +516,13 @@ const UI = {
         return bubble;
     },
 
+    _resolveInterviewBubble(bubble, text) {
+        bubble.classList.remove('chat-typing');
+        bubble.removeAttribute('aria-label');
+        bubble.textContent = text;
+        bubble.classList.add('chat-resolved');
+    },
+
     _setInterviewStatus(text, { busy = false } = {}) {
         document.getElementById('reflectChatStatus').textContent = text;
         document.getElementById('reflectChatPanel').setAttribute('aria-busy', String(busy));
@@ -552,20 +562,14 @@ const UI = {
             const parsed = this.parseTagged(raw, ['question', 'closing']);
             if (parsed.closing || (!parsed.question && iv.questions >= CONFIG.interviewMaxQuestions)) {
                 const closing = parsed.closing || raw.trim();
-                bubble.classList.remove('chat-typing');
-                bubble.removeAttribute('aria-label');
-                bubble.textContent = closing;
-                bubble.classList.add('chat-resolved');
+                this._resolveInterviewBubble(bubble, closing);
                 iv.session.teacherResponse = closing;
                 Journal.saveSession(iv.session);
                 await this._finishInterview({ needClosing: false });
                 return;
             }
             const q = parsed.question || raw.trim();
-            bubble.classList.remove('chat-typing');
-            bubble.removeAttribute('aria-label');
-            bubble.textContent = q;
-            bubble.classList.add('chat-resolved');
+            this._resolveInterviewBubble(bubble, q);
             iv.session.interview.push({ role: 'teacher', text: q });
             Journal.saveSession(iv.session);
             iv.questions++;
