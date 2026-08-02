@@ -20,7 +20,7 @@ Vanilla JS globals, no frameworks, no build step. Load order in `index.html` mat
 
 Post-sit reflection (v3.3) is a chat interview, not a one-shot: `Prompts.reflectionInterview` turns must be exactly one `<question>` or `<closing>` tag; the wrap-up call `Prompts.reflection({includeResponse})` updates the notebook/suggestion from the whole transcript (`session.interview`, also fed into `practitionerContext`). Retreat Path sits use the path card's own `pathDuration` setting (never the quick-start Minutes field) and auto-start after a reading-length countdown (`UI._scheduleAutoStart`; cleared by any `showScreen` off prepare).
 | `js/llm.js` | Anthropic browser client (always streams; SSE parse) + OpenAI fallback |
-| `js/tts.js` | ElevenLabs per-block TTS with `<break>` tags + previous/next_text; OpenAI per-sentence fallback |
+| `js/tts.js` | GPT Audio 1.5 per-block voice with verbatim transcript checks; ElevenLabs alternative with `<break>` tags + previous/next_text |
 | `js/audio.js` | builds sits as a mono 22.05kHz Int16 WAV timeline (silence = free zeros), plays via ONE `<audio>` element + Media Session — on iOS only `<audio>` survives screen lock (Web Audio gets "interrupted"); never regress to BufferSourceNode playback |
 | `js/ui.js` | screen router + flows (prepare/sit/reflect/journal/teacher/settings) |
 | `js/main.js` | boot, event wiring, keyboard shortcuts, SW registration |
@@ -30,6 +30,7 @@ Post-sit reflection (v3.3) is a chat interview, not a one-shot: `Prompts.reflect
 - `claude-fable-5` and `claude-opus-4-8` reject `temperature`/`top_p` — never send them. A `thinking` block may precede the text block; thinking tokens count toward `max_tokens`, so keep generous limits.
 - Always stream Anthropic calls (`LLM.complete` streams under the hood) — long non-streamed generations drop.
 - ElevenLabs: `POST /v1/text-to-speech/{voice_id}?output_format=mp3_44100_128`, header `xi-api-key`; `voice_settings.speed` exists (default 1.0); break tags `<break time="1.0s" />` max 3s, sparse use only; `previous_text`/`next_text` for prosody continuity. Default voice: George `JBFqnCBsd6RMkjVDRZzb` (Brian judged annoying in practice; storage.js migrates persisted Brian defaults).
+- GPT Audio 1.5: `POST /v1/chat/completions`, `modalities: ['text','audio']`, WAV output; Onyx is the default and Auto prefers OpenAI when both voice-provider keys exist. The returned transcript must match the script after removing non-spoken `[pause]` annotations; a mismatch can retry twice, then fails loudly.
 - No API keys live in this repo or on the Pages site — Duncan pastes them into Settings (localStorage).
 
 ## Knowledge base (kb/)
@@ -51,8 +52,9 @@ SwiftUI + WKWebView over a custom `zenbot://` scheme; bundles the web app + full
 - The simulator's AVAudioSession is a stub — device-only session bugs (e.g. the v3.0 "freezes at 0.2s" play-message `setActive` race) do NOT reproduce there. Unit-test session lifecycle via the injectable `AudioSessionControlling` in ZenBotTests; never add `setActive` calls around playback start.
 - iOS tests: `cd ios && xcodegen generate && xcodebuild test -project ZenBot.xcodeproj -scheme ZenBot -destination 'platform=iOS Simulator,id=<sim>' -derivedDataPath DerivedData` (PlaybackTests loads the real web app over zenbot:// in a real WKWebView). E2EFlowTests drives full user flows (path duration → auto-start → back-to-reading → interview → journal/path state) the same way, with LLM/TTS stubbed in-page — ALWAYS re-run `./sync_webapp.sh` after web edits or the tests exercise the stale bundle. `xcodegen` lives at `~/.local/bin/xcodegen` on the Big Mac.
 - `python3 -m http.server 8777` in the repo, then `~/.venvs/lifecoach/bin/python kb_build/smoke_test.py` (headless Playwright; checks all screens, settings persistence, journal render, prompt builders, PWA assets).
+- `node tests/tts_test.mjs` checks provider routing, the GPT Audio request contract, transcript fidelity/retry behavior, and streaming-WAV header repair.
 - Playwright's chromium has no mp3 codec — audio decode paths can't be smoke-tested headlessly; test bells/TTS in real Safari/Chrome.
-- No keys on this machine: LLM/TTS calls can't be integration-tested locally; API shapes are documented in `kb_build/research_anthropic.md` (+ `research_apis_verified.md` when present).
+- Live API integration tests may use keys from gitignored `env.local.js`; never print, copy into tracked fixtures, or commit them. API research notes live in `kb_build/research_anthropic.md` (+ `research_apis_verified.md` when present).
 
 ## Deployment
 GitHub Pages from `main` → http://www.duncan-webb.com/zenbot_v2/. Remember: anything committed is public.

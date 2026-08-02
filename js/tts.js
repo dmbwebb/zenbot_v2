@@ -1,15 +1,20 @@
-/* tts.js — text-to-speech. ElevenLabs primary (verified 2026-06), OpenAI fallback.
+/* tts.js — text-to-speech. GPT Audio 1.5 Onyx is the automatic first choice;
+   explicit ElevenLabs selections and ElevenLabs-only installations remain supported.
    ElevenLabs: POST /v1/text-to-speech/{voice_id}?output_format=mp3_44100_128
    headers: xi-api-key. Body: text, model_id, voice_settings{stability, similarity_boost,
    style, use_speaker_boost, speed}, previous_text, next_text.
-   Pauses: <break time="1.0s" /> (max 3s; too many per request causes instability). */
+   Pauses: <break time="1.0s" /> (max 3s; too many per request causes instability).
+   OpenAI: POST /v1/chat/completions with one whole block, audio output, and a strict
+   verbatim meditation-style system prompt. */
 
 const TTS = {
     effectiveProvider() {
         const s = Storage.getSettings();
         if (s.ttsProvider === 'elevenlabs') return 'elevenlabs';
         if (s.ttsProvider === 'openai') return 'openai';
-        return s.elevenlabsKey ? 'elevenlabs' : 'openai';
+        // Keep the no-key state on OpenAI so the settings screen can show its
+        // built-in voices, but fall back to ElevenLabs when it is the only key.
+        return s.openaiKey || !s.elevenlabsKey ? 'openai' : 'elevenlabs';
     },
 
     available() {
@@ -22,18 +27,13 @@ const TTS = {
         return text.split(/(?<=[.!?…])\s+/).map(t => t.trim()).filter(Boolean);
     },
 
-    // Render one instruction block. Returns an array of AudioBuffers
-    // (ElevenLabs: one buffer per block; OpenAI: one per sentence).
+    // Render one instruction block. Both providers return one AudioBuffer per block.
     async synthesizeBlock(text, { previousText, nextText, audioContext }) {
         if (this.effectiveProvider() === 'elevenlabs') {
             const buffer = await this._elevenLabs(text, { previousText, nextText, audioContext });
             return [buffer];
         }
-        const buffers = [];
-        for (const sentence of this.splitSentences(text)) {
-            buffers.push(await this._openai(sentence, audioContext));
-        }
-        return buffers;
+        return [await this._openai(text, audioContext)];
     },
 
     async _elevenLabs(text, { previousText, nextText, audioContext }) {
@@ -92,28 +92,107 @@ const TTS = {
 
     async _openai(text, audioContext) {
         const s = Storage.getSettings();
-        const resp = await fetch(CONFIG.openai.ttsUrl, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${s.openaiKey}`,
-            },
-            body: JSON.stringify({
-                model: 'tts-1-hd',
+        const script = text.trim();
+        const userMessage = 'Voice the original ZenBot meditation between the tags. Speak only the text inside the tags.\n' +
+            `<meditation_script>\n${script}\n</meditation_script>`;
+        const body = {
+            model: CONFIG.openai.audioModel,
+            modalities: ['text', 'audio'],
+            audio: {
                 voice: s.openaiVoice || 'onyx',
-                input: text.trim(),
-            }),
-        });
-        if (!resp.ok) {
-            let msg = `OpenAI TTS error ${resp.status}`;
-            try {
-                const data = await resp.json();
-                if (data.error?.message) msg = data.error.message;
-            } catch (e) {}
-            throw new Error(msg);
+                format: CONFIG.openai.audioFormat,
+            },
+            messages: [
+                { role: 'developer', content: CONFIG.openai.audioInstructions },
+                { role: 'user', content: userMessage },
+            ],
+        };
+
+        for (let attempt = 1; attempt <= CONFIG.openai.audioMaxAttempts; attempt++) {
+            const resp = await fetch(CONFIG.openai.chatUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${s.openaiKey}`,
+                },
+                body: JSON.stringify(body),
+            });
+            if (!resp.ok) throw new Error(await this._openaiError(resp));
+
+            const data = await resp.json();
+            const audio = data.choices?.[0]?.message?.audio;
+            if (!audio?.data || typeof audio.transcript !== 'string') {
+                throw new Error('OpenAI returned no usable audio. Please try again.');
+            }
+            if (!this.transcriptMatches(script, audio.transcript)) {
+                if (attempt < CONFIG.openai.audioMaxAttempts) continue;
+                throw new Error('OpenAI changed the meditation wording repeatedly. Please try again.');
+            }
+
+            const wav = this._normalizeStreamingWav(this._base64ToArrayBuffer(audio.data));
+            return audioContext.decodeAudioData(wav);
         }
-        const arrayBuffer = await resp.arrayBuffer();
-        return audioContext.decodeAudioData(arrayBuffer);
+        throw new Error('OpenAI could not render the meditation. Please try again.');
+    },
+
+    async _openaiError(resp) {
+        let msg = `OpenAI voice error ${resp.status}`;
+        try {
+            const data = await resp.json();
+            if (data.error?.message) msg = data.error.message;
+        } catch (e) {}
+        return msg;
+    },
+
+    transcriptMatches(script, transcript) {
+        if (typeof transcript !== 'string') return false;
+        // GPT Audio uses [pause] as a transcript annotation for real silence. It is
+        // not spoken in the approved sample and is the only permitted addition.
+        const withoutPauseAnnotations = transcript.replace(/\[\s*pause(?:\s+[^\]]*)?\s*\]/gi, ' ');
+        return this._normalizedWords(script) === this._normalizedWords(withoutPauseAnnotations);
+    },
+
+    _normalizedWords(text) {
+        return text.normalize('NFKC')
+            .toLowerCase()
+            .replace(/[^\p{L}\p{N}]+/gu, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    },
+
+    _base64ToArrayBuffer(base64) {
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return bytes.buffer;
+    },
+
+    _normalizeStreamingWav(arrayBuffer) {
+        if (arrayBuffer.byteLength < 44) return arrayBuffer;
+        const view = new DataView(arrayBuffer);
+        const tag = (offset) => String.fromCharCode(
+            view.getUint8(offset), view.getUint8(offset + 1),
+            view.getUint8(offset + 2), view.getUint8(offset + 3)
+        );
+        if (tag(0) !== 'RIFF' || tag(8) !== 'WAVE') return arrayBuffer;
+
+        if (view.getUint32(4, true) === 0xFFFFFFFF) {
+            view.setUint32(4, arrayBuffer.byteLength - 8, true);
+        }
+        let offset = 12;
+        while (offset + 8 <= arrayBuffer.byteLength) {
+            const size = view.getUint32(offset + 4, true);
+            if (tag(offset) === 'data') {
+                const available = arrayBuffer.byteLength - offset - 8;
+                if (size === 0xFFFFFFFF || size > available) {
+                    view.setUint32(offset + 4, available, true);
+                }
+                break;
+            }
+            if (size === 0xFFFFFFFF) break;
+            offset += 8 + size + (size % 2);
+        }
+        return arrayBuffer;
     },
 
     // List the user's ElevenLabs voices for the picker.

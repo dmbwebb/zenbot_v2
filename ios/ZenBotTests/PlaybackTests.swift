@@ -69,4 +69,96 @@ final class PlaybackTests: XCTestCase {
         XCTAssertGreaterThan(t, 1.5,
             "playhead stalled at \(t)s after 3s of playback (transport: \(transport)) — the iPhone 0.2s bug")
     }
+
+    /// The bundled web app must send the approved GPT Audio 1.5 contract, accept
+    /// non-spoken [pause] transcript annotations, repair streaming WAV headers,
+    /// and decode the result inside the real WKWebView used by the iPhone app.
+    func testOpenAIMeditationVoiceContractAndDecode() async throws {
+        let result = try await webView.callAsyncJavaScript(
+            """
+            localStorage.clear();
+            Storage.saveSettings({
+                ttsProvider: 'auto',
+                openaiKey: 'openai-test',
+                elevenlabsKey: 'eleven-test',
+                openaiVoice: 'onyx',
+            });
+
+            const script = 'Let the breath arrive on its own. Notice the quiet pause before the next breath.';
+            const makeStreamingWav = () => {
+                const samples = 2400;
+                const bytes = new Uint8Array(44 + samples * 2);
+                const view = new DataView(bytes.buffer);
+                const write = (offset, value) => {
+                    for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i));
+                };
+                write(0, 'RIFF'); view.setUint32(4, 0xFFFFFFFF, true);
+                write(8, 'WAVE'); write(12, 'fmt '); view.setUint32(16, 16, true);
+                view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+                view.setUint32(24, 24000, true); view.setUint32(28, 48000, true);
+                view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+                write(36, 'data'); view.setUint32(40, 0xFFFFFFFF, true);
+                let binary = '';
+                for (let i = 0; i < bytes.length; i += 0x8000) {
+                    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+                }
+                return btoa(binary);
+            };
+
+            let captured = null;
+            let requests = 0;
+            const originalFetch = window.fetch;
+            window.fetch = async (_url, init) => {
+                requests++;
+                captured = JSON.parse(init.body);
+                return {
+                    ok: true,
+                    status: 200,
+                    json: async () => ({ choices: [{ message: { audio: {
+                        data: makeStreamingWav(),
+                        transcript: 'Let the breath arrive on its own. [pause] Notice the quiet pause before the next breath.',
+                    } } }] }),
+                };
+            };
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const buffers = await TTS.synthesizeBlock(script, {
+                    previousText: '', nextText: '', audioContext: ctx,
+                });
+                return {
+                    provider: TTS.effectiveProvider(),
+                    requests,
+                    buffers: buffers.length,
+                    duration: buffers[0].duration,
+                    model: captured.model,
+                    modalities: captured.modalities.join(','),
+                    voice: captured.audio.voice,
+                    format: captured.audio.format,
+                    instructionRole: captured.messages[0].role,
+                    system: captured.messages[0].content,
+                    user: captured.messages[1].content,
+                };
+            } finally {
+                window.fetch = originalFetch;
+            }
+            """,
+            contentWorld: .page) as! [String: Any]
+
+        XCTAssertEqual(result["provider"] as? String, "openai")
+        XCTAssertEqual((result["requests"] as? NSNumber)?.intValue, 1,
+                       "one meditation block should make one paid audio request")
+        XCTAssertEqual((result["buffers"] as? NSNumber)?.intValue, 1)
+        XCTAssertGreaterThan((result["duration"] as? NSNumber)?.doubleValue ?? 0, 0.05)
+        XCTAssertEqual(result["model"] as? String, "gpt-audio-1.5")
+        XCTAssertEqual(result["modalities"] as? String, "text,audio")
+        XCTAssertEqual(result["voice"] as? String, "onyx")
+        XCTAssertEqual(result["format"] as? String, "wav")
+        XCTAssertEqual(result["instructionRole"] as? String, "developer")
+        XCTAssertTrue((result["user"] as? String)?.contains(
+            "<meditation_script>\nLet the breath arrive on its own. Notice the quiet pause before the next breath.\n</meditation_script>") == true)
+        XCTAssertTrue((result["system"] as? String)?.contains(
+            "seasoned vipassana teacher speaking during an evening sit on silent retreat") == true)
+        XCTAssertTrue((result["system"] as? String)?.contains(
+            "Pause for two to three full seconds after every sentence") == true)
+    }
 }

@@ -801,6 +801,8 @@ const UI = {
         const select = document.getElementById('voiceSelect');
         select.innerHTML = '';
         const provider = TTS.effectiveProvider();
+        document.getElementById('refreshVoicesBtn').style.display = provider === 'elevenlabs' ? '' : 'none';
+        document.getElementById('elevenPaceGroup').style.display = provider === 'elevenlabs' ? '' : 'none';
         if (provider === 'elevenlabs') {
             const seen = new Set();
             const voices = [...CONFIG.elevenlabs.suggestedVoices, ...(s.cachedVoices || [])];
@@ -818,7 +820,9 @@ const UI = {
             for (const v of CONFIG.openaiVoices) {
                 const opt = document.createElement('option');
                 opt.value = v;
-                opt.textContent = v.charAt(0).toUpperCase() + v.slice(1);
+                opt.textContent = v === 'onyx'
+                    ? 'Onyx (calm and spacious)'
+                    : v.charAt(0).toUpperCase() + v.slice(1);
                 select.appendChild(opt);
             }
             select.value = s.openaiVoice;
