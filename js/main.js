@@ -64,17 +64,25 @@ window.addEventListener('DOMContentLoaded', async () => {
         UI.beginSession({ topic: topic || 'Silent sitting', duration, guidance });
     });
 
-    // The Retreat Path has its own duration, independent of the quick-start form.
-    document.getElementById('pathDurationSelect').addEventListener('change', (e) => {
-        Storage.saveSettings({ pathDuration: parseInt(e.target.value, 10) || 10 });
+    // The Retreat Path has its own exact-minute duration, independent of the
+    // quick-start form. Commit typed values on change; the step buttons commit
+    // each one-minute adjustment immediately.
+    const pathDurationInput = document.getElementById('pathDurationInput');
+    pathDurationInput.addEventListener('change', (e) => UI.setPathDuration(e.target.value));
+    document.getElementById('pathDurationDecrease').addEventListener('click', () => {
+        UI.adjustPathDuration(-1);
+    });
+    document.getElementById('pathDurationIncrease').addEventListener('click', () => {
+        UI.adjustPathDuration(1);
     });
 
     document.getElementById('continuePathBtn').addEventListener('click', () => {
         const stage = KB.currentPathStage();
         if (!stage) return;
+        const duration = UI.setPathDuration(pathDurationInput.value);
         UI.beginSession({
             topic: stage.instruction_focus,
-            duration: Storage.getSettings().pathDuration || 10,
+            duration,
             guidance: 'medium',
             pathStage: stage,
         });

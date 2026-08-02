@@ -100,12 +100,41 @@ final class E2EFlowTests: XCTestCase {
 
     // MARK: - Retreat Path: own duration, auto-start, back-to-reading, interview, path progress
 
+    func testRetreatPathAcceptsExactMinuteDurations() async throws {
+        let values = try await js("""
+            const input = document.getElementById('pathDurationInput');
+            const setDuration = value => {
+                input.value = String(value);
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+                return Storage.getSettings().pathDuration;
+            };
+            const twelve = setDuration(12);
+            document.getElementById('pathDurationIncrease').click();
+            const thirteen = Storage.getSettings().pathDuration;
+            document.getElementById('pathDurationDecrease').click();
+            const twelveAgain = Storage.getSettings().pathDuration;
+            const sixteen = setDuration(16);
+            UI.renderHome();
+            return {
+                twelve, thirteen, twelveAgain, sixteen,
+                rendered: Number(document.getElementById('pathDurationInput').value),
+            };
+        """) as! [String: Any]
+
+        XCTAssertEqual(values["twelve"] as? Int, 12)
+        XCTAssertEqual(values["thirteen"] as? Int, 13)
+        XCTAssertEqual(values["twelveAgain"] as? Int, 12)
+        XCTAssertEqual(values["sixteen"] as? Int, 16)
+        XCTAssertEqual(values["rendered"] as? Int, 16,
+                       "the exact Retreat Path duration must survive a home rerender")
+    }
+
     func testRetreatPathFullFlow() async throws {
         // Path duration chosen on the path card; quick-start Minutes deliberately different.
         try await js("""
-            const sel = document.getElementById('pathDurationSelect');
-            sel.value = '5';
-            sel.dispatchEvent(new Event('change'));
+            const input = document.getElementById('pathDurationInput');
+            input.value = '5';
+            input.dispatchEvent(new Event('change', { bubbles: true }));
             document.getElementById('duration').value = '7';
             document.getElementById('continuePathBtn').click();
             return true;

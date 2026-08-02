@@ -92,11 +92,28 @@ const UI = {
             const state = Journal.pathState();
             document.getElementById('pathProgress').textContent =
                 `sit ${Math.min(state.sitsAtStage + 1, stage.suggested_sits)} of ${stage.suggested_sits}`;
-            document.getElementById('pathDurationSelect').value = String(settings.pathDuration);
+            this.setPathDuration(settings.pathDuration, { save: false });
         } else {
             card.style.display = 'none';
         }
         document.getElementById('homeReadingCard').style.display = 'none';
+    },
+
+    setPathDuration(value, { save = true } = {}) {
+        const parsed = Number(value);
+        const duration = Number.isFinite(parsed)
+            ? Math.min(90, Math.max(1, Math.round(parsed)))
+            : 10;
+        const input = document.getElementById('pathDurationInput');
+        input.value = String(duration);
+        if (save) Storage.saveSettings({ pathDuration: duration });
+        return duration;
+    },
+
+    adjustPathDuration(delta) {
+        const input = document.getElementById('pathDurationInput');
+        const current = Number(input.value) || Storage.getSettings().pathDuration || 10;
+        return this.setPathDuration(current + delta);
     },
 
     showHomeReading() {
