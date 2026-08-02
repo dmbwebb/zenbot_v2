@@ -3,7 +3,7 @@
 ## Project Overview
 ZenBot v3 is a personal AI meditation guide grounded in Joseph Goldstein's *The Experience
 of Insight*. Browser-only (no backend): Claude generates vipassana-style guided meditations,
-ElevenLabs voices them, a cumulative practice journal feeds every prompt, and a curated
+GPT Audio 1.5 voices them by default (with ElevenLabs available), a cumulative practice journal feeds every prompt, and a curated
 knowledge base distilled from the book grounds the teaching voice.
 
 ## Architecture
@@ -12,7 +12,7 @@ Vanilla JS globals, no frameworks, no build step. Load order in `index.html` mat
 
 | File | Owns |
 |---|---|
-| `js/config.js` | VERSION, model registry, ElevenLabs voice/config defaults |
+| `js/config.js` | VERSION, model registry, and GPT Audio/ElevenLabs voice configuration |
 | `js/storage.js` | localStorage (settings `zenbot_settings_v1`, journal `zenbot_journal_v1`, imported readings) |
 | `js/kb.js` | loads `kb/*.json`; pickReading / matchTechnique / currentPathStage / pickTalkTheme |
 | `js/journal.js` | session records, stats/streak, Retreat Path progression |
@@ -41,6 +41,7 @@ Post-sit reflection (v3.3) is a chat interview, not a one-shot: `Prompts.reflect
 
 ## iOS wrapper (ios/)
 SwiftUI + WKWebView over a custom `zenbot://` scheme; bundles the web app + full KB via `sync_webapp.sh` (gitignored copy — always re-run after web edits). `webkit.messageHandlers.zenbotAudio.postMessage('play')` activates AVAudioSession lazily. TestFlight: `./testflight.sh` (needs the one-time ASC app record — see ios/README.md).
+- In an isolated worktree, copy gitignored `env.local.js` and `kb/readings.json` as real local files before syncing; symlinks that escape the worktree are rejected by the iOS bundle build.
 - When polling `asc_api.py status` for a new upload, match the specific `build N:` line — a bare grep for `VALID` hits the older builds' lines and reports success before the new build is even listed.
 
 ## Version Management
