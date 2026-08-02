@@ -18,6 +18,7 @@ const UI = {
         document.querySelectorAll('.nav-link').forEach(b => {
             b.classList.toggle('active', b.dataset.nav === name);
         });
+        this.renderPracticeWeek();
         if (name === 'home') this.renderHome();
         if (name === 'journal') this.renderJournal();
         if (name === 'settings') this.renderSettings();
@@ -36,6 +37,49 @@ const UI = {
 
     escapeHtml(s) {
         return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    },
+
+    renderPracticeWeek({ celebrateToday = false } = {}) {
+        const daysEl = document.getElementById('practiceDays');
+        if (!daysEl) return;
+        const week = Journal.practiceWeek();
+        const stats = Journal.stats();
+        const completed = week.filter(day => day.practiced).length;
+        daysEl.innerHTML = '';
+
+        for (const day of week) {
+            const item = document.createElement('div');
+            item.className = 'practice-day';
+            item.setAttribute('role', 'listitem');
+            item.setAttribute('aria-label', `${day.fullLabel}: ${day.practiced ? 'meditation complete' : 'not yet practiced'}`);
+            if (day.practiced) item.classList.add('is-complete');
+            if (day.today) {
+                item.classList.add('is-today');
+                item.setAttribute('aria-current', 'date');
+                if (celebrateToday && day.practiced) item.classList.add('is-celebrating');
+            }
+
+            const label = document.createElement('span');
+            label.className = 'practice-day-label';
+            label.textContent = day.label;
+            const tick = document.createElement('span');
+            tick.className = 'practice-day-tick';
+            tick.setAttribute('aria-hidden', 'true');
+            tick.innerHTML = '<svg viewBox="0 0 16 16" focusable="false"><path d="M3.2 8.3 6.4 11.2 12.8 4.8"/></svg>';
+            item.append(label, tick);
+            daysEl.appendChild(item);
+        }
+
+        const summary = stats.streak > 0
+            ? `${stats.streak}-day streak · ${completed} of 7`
+            : completed > 0
+                ? `${completed} of the last 7 days`
+                : 'Begin with one sit today';
+        document.getElementById('practiceWeekSummary').textContent = summary;
+        const announcement = document.getElementById('practiceWeekAnnouncement');
+        announcement.textContent = celebrateToday
+            ? `Today's meditation added. ${stats.streak}-day streak.`
+            : '';
     },
 
     // Minimal markdown: headings, bold, italics, lists, paragraphs.
@@ -92,11 +136,28 @@ const UI = {
             const state = Journal.pathState();
             document.getElementById('pathProgress').textContent =
                 `sit ${Math.min(state.sitsAtStage + 1, stage.suggested_sits)} of ${stage.suggested_sits}`;
-            document.getElementById('pathDurationSelect').value = String(settings.pathDuration);
+            this.setPathDuration(settings.pathDuration, { save: false });
         } else {
             card.style.display = 'none';
         }
         document.getElementById('homeReadingCard').style.display = 'none';
+    },
+
+    setPathDuration(value, { save = true } = {}) {
+        const parsed = Number(value);
+        const duration = Number.isFinite(parsed)
+            ? Math.min(90, Math.max(1, Math.round(parsed)))
+            : 10;
+        const input = document.getElementById('pathDurationInput');
+        input.value = String(duration);
+        if (save) Storage.saveSettings({ pathDuration: duration });
+        return duration;
+    },
+
+    adjustPathDuration(delta) {
+        const input = document.getElementById('pathDurationInput');
+        const current = Number(input.value) || Storage.getSettings().pathDuration || 10;
+        return this.setPathDuration(current + delta);
     },
 
     showHomeReading() {
@@ -335,9 +396,13 @@ const UI = {
         document.getElementById('teacherClosing').style.display = 'none';
         document.getElementById('reflectInterview').style.display = 'none';
         document.getElementById('reflectChatLog').innerHTML = '';
-        document.getElementById('reflectChatForm').style.display = 'flex';
+        document.getElementById('reflectChatForm').style.display = '';
         document.getElementById('endInterviewBtn').style.display = 'block';
-        document.getElementById('reflectChatInput').value = '';
+        const chatInput = document.getElementById('reflectChatInput');
+        chatInput.value = '';
+        chatInput.style.height = '';
+        document.getElementById('reflectChatPanel').setAttribute('aria-busy', 'false');
+        document.getElementById('reflectChatStatus').textContent = 'Listening to your reflection';
         document.getElementById('reflectionText').value = '';
         this._interview = null;
         document.querySelectorAll('.rating-row').forEach(row => {
@@ -389,10 +454,12 @@ const UI = {
         session.ratings = this.readRatings();
         session.completed = true;
         session.interview = [];
+        const celebrateToday = session.mode !== 'talk' && !Journal.hasMeditatedToday();
 
         // The sit counts NOW — an abandoned interview must not lose the session
         // or stall the path.
         Journal.saveSession(session);
+        this.renderPracticeWeek({ celebrateToday });
         this._pathNote = '';
         if (session.mode === 'path') {
             const next = this._recordPathSit();
@@ -423,14 +490,32 @@ const UI = {
         await this._interviewTurn();
     },
 
-    _appendInterviewMsg(role, text) {
+    _appendInterviewMsg(role, text, { typing = false } = {}) {
         const log = document.getElementById('reflectChatLog');
-        const el = document.createElement('div');
-        el.className = 'chat-msg ' + (role === 'user' ? 'chat-user' : 'chat-teacher');
-        el.textContent = text;
-        log.appendChild(el);
+        const turn = document.createElement('div');
+        turn.className = 'chat-turn ' + (role === 'user' ? 'chat-user' : 'chat-teacher');
+        const author = document.createElement('span');
+        author.className = 'chat-author';
+        author.textContent = role === 'user' ? 'You' : 'Teacher';
+        const bubble = document.createElement('div');
+        bubble.className = 'chat-bubble';
+        if (typing) {
+            bubble.classList.add('chat-typing');
+            bubble.setAttribute('aria-label', 'Teacher is typing');
+            bubble.innerHTML = '<span class="typing-dot"></span><span class="typing-dot"></span>' +
+                '<span class="typing-dot"></span><span class="visually-hidden">Teacher is typing</span>';
+        } else {
+            bubble.textContent = text;
+        }
+        turn.append(author, bubble);
+        log.appendChild(turn);
         log.scrollTop = log.scrollHeight;
-        return el;
+        return bubble;
+    },
+
+    _setInterviewStatus(text, { busy = false } = {}) {
+        document.getElementById('reflectChatStatus').textContent = text;
+        document.getElementById('reflectChatPanel').setAttribute('aria-busy', String(busy));
     },
 
     _setInterviewInput(enabled) {
@@ -439,11 +524,18 @@ const UI = {
         document.getElementById('endInterviewBtn').disabled = !enabled;
     },
 
+    resizeInterviewComposer() {
+        const input = document.getElementById('reflectChatInput');
+        input.style.height = 'auto';
+        input.style.height = `${Math.min(input.scrollHeight, 120)}px`;
+    },
+
     async _interviewTurn() {
         const iv = this._interview;
         iv.busy = true;
         this._setInterviewInput(false);
-        const bubble = this._appendInterviewMsg('teacher', '…');
+        this._setInterviewStatus('Teacher is considering your reflection', { busy: true });
+        const bubble = this._appendInterviewMsg('teacher', '', { typing: true });
         try {
             const msgs = iv.messages.map(m => ({ ...m }));
             if (iv.questions >= CONFIG.interviewMaxQuestions) {
@@ -460,26 +552,45 @@ const UI = {
             const parsed = this.parseTagged(raw, ['question', 'closing']);
             if (parsed.closing || (!parsed.question && iv.questions >= CONFIG.interviewMaxQuestions)) {
                 const closing = parsed.closing || raw.trim();
+                bubble.classList.remove('chat-typing');
+                bubble.removeAttribute('aria-label');
                 bubble.textContent = closing;
+                bubble.classList.add('chat-resolved');
                 iv.session.teacherResponse = closing;
                 Journal.saveSession(iv.session);
                 await this._finishInterview({ needClosing: false });
                 return;
             }
             const q = parsed.question || raw.trim();
+            bubble.classList.remove('chat-typing');
+            bubble.removeAttribute('aria-label');
             bubble.textContent = q;
+            bubble.classList.add('chat-resolved');
             iv.session.interview.push({ role: 'teacher', text: q });
             Journal.saveSession(iv.session);
             iv.questions++;
             this._setInterviewInput(true);
             iv.busy = false;
+            this._setInterviewStatus('Your turn');
             document.getElementById('reflectChatInput').focus();
         } catch (error) {
             console.error('Interview turn failed:', error);
-            bubble.textContent = 'The teacher could not respond: ' + error.message +
-                ' — you can reply again, or finish and save.';
+            bubble.classList.remove('chat-typing');
+            bubble.classList.add('chat-error-bubble');
+            bubble.removeAttribute('aria-label');
+            bubble.textContent = 'The teacher could not respond. Check your connection, then try again.';
+            const retry = document.createElement('button');
+            retry.type = 'button';
+            retry.className = 'chat-retry';
+            retry.textContent = 'Try again';
+            retry.addEventListener('click', () => {
+                bubble.closest('.chat-turn').remove();
+                this._interviewTurn();
+            }, { once: true });
+            bubble.appendChild(retry);
             this._setInterviewInput(true);
             iv.busy = false;
+            this._setInterviewStatus('Reply paused');
         }
     },
 
@@ -490,6 +601,7 @@ const UI = {
         const text = input.value.trim();
         if (!text) return;
         input.value = '';
+        input.style.height = '';
         this._appendInterviewMsg('user', text);
         iv.session.interview.push({ role: 'user', text });
         // Anthropic requires alternating roles — after a failed teacher turn the
@@ -515,6 +627,7 @@ const UI = {
         iv.busy = true;
         iv.done = true;
         this._setInterviewInput(false);
+        this._setInterviewStatus('Saving your conversation…', { busy: true });
         document.getElementById('reflectChatForm').style.display = 'none';
         document.getElementById('endInterviewBtn').style.display = 'none';
         const closingEl = document.getElementById('teacherClosing');
@@ -550,17 +663,21 @@ const UI = {
 
         Journal.saveSession(iv.session);
         closingText.textContent = [this._pathNote, note].filter(Boolean).join('\n\n');
+        this._setInterviewStatus('Saved to your journal');
         this.activeSession = null;
     },
 
     skipReflection() {
+        let celebrateToday = false;
         if (this.activeSession) {
+            celebrateToday = this.activeSession.mode !== 'talk' && !Journal.hasMeditatedToday();
             this.activeSession.completed = true;
             Journal.saveSession(this.activeSession);
             if (this.activeSession.mode === 'path') this._recordPathSit();
             this.activeSession = null;
         }
         this.showScreen('home');
+        if (celebrateToday) this.renderPracticeWeek({ celebrateToday: true });
     },
 
     // Count a path sit and advance the stage when the suggested sits are done —

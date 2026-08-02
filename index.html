@@ -28,6 +28,14 @@
       <button class="nav-link" data-nav="teacher">Teacher</button>
       <button class="nav-link" data-nav="settings">Settings</button>
     </nav>
+    <div class="practice-week" id="practiceWeek" aria-labelledby="practiceWeekTitle">
+      <div class="practice-week-heading">
+        <span id="practiceWeekTitle">Practice rhythm</span>
+        <span id="practiceWeekSummary"></span>
+      </div>
+      <div class="practice-days" id="practiceDays" role="list"></div>
+      <span class="visually-hidden" id="practiceWeekAnnouncement" aria-live="polite"></span>
+    </div>
   </header>
 
   <div class="error-message" id="errorMessage"></div>
@@ -44,16 +52,17 @@
           <span class="path-progress" id="pathProgress"></span>
         </div>
         <div class="path-card-controls">
-          <select id="pathDurationSelect" class="path-duration-select" aria-label="Retreat sit length">
-            <option value="5">5 min</option>
-            <option value="10">10 min</option>
-            <option value="15">15 min</option>
-            <option value="20">20 min</option>
-            <option value="25">25 min</option>
-            <option value="30">30 min</option>
-            <option value="45">45 min</option>
-            <option value="60">60 min</option>
-          </select>
+          <div class="path-duration-stepper" role="group" aria-label="Retreat sit length">
+            <button type="button" id="pathDurationDecrease" class="path-duration-step"
+                    aria-label="Decrease retreat sit by one minute">−</button>
+            <label class="visually-hidden" for="pathDurationInput">Retreat sit length in minutes</label>
+            <input id="pathDurationInput" class="path-duration-input" type="number"
+                   min="1" max="90" step="1" inputmode="numeric" value="10"
+                   aria-describedby="pathDurationUnit">
+            <span id="pathDurationUnit" class="path-duration-unit">min</span>
+            <button type="button" id="pathDurationIncrease" class="path-duration-step"
+                    aria-label="Increase retreat sit by one minute">+</button>
+          </div>
           <button type="button" id="continuePathBtn" class="path-btn">Continue</button>
         </div>
       </div>
@@ -210,13 +219,29 @@
         <button type="button" id="saveReflectionBtn">Save reflection</button>
         <button type="button" class="text-btn" id="skipReflectionBtn">Skip</button>
       </div>
-      <div id="reflectInterview" style="display: none;">
-        <div class="chat-log reflect-chat-log" id="reflectChatLog"></div>
-        <form id="reflectChatForm" class="chat-input-row">
-          <input type="text" id="reflectChatInput" placeholder="Reply to the teacher…" autocomplete="off">
-          <button type="submit" id="reflectChatSendBtn">Send</button>
-        </form>
-        <button type="button" class="text-btn" id="endInterviewBtn">Finish &amp; save</button>
+      <div id="reflectInterview" class="reflect-interview" style="display: none;">
+        <section id="reflectChatPanel" class="reflect-chat-panel" aria-labelledby="reflectChatTitle" aria-busy="false">
+          <div id="reflectChatHeader" class="reflect-chat-header">
+            <span class="teacher-avatar" aria-hidden="true">T</span>
+            <div>
+              <h2 id="reflectChatTitle">Teacher</h2>
+              <p id="reflectChatStatus" role="status" aria-live="polite">Listening to your reflection</p>
+            </div>
+          </div>
+          <div class="chat-log reflect-chat-log" id="reflectChatLog" role="log"
+               aria-live="polite" aria-relevant="additions text" aria-label="Post-sit conversation"></div>
+          <form id="reflectChatForm" class="reflect-chat-form">
+            <label class="visually-hidden" for="reflectChatInput">Reply to the teacher</label>
+            <div class="reflect-composer-row">
+              <textarea id="reflectChatInput" rows="1" maxlength="2000"
+                        placeholder="Reply to the teacher…" autocomplete="off"
+                        aria-describedby="reflectChatHint"></textarea>
+              <button type="submit" id="reflectChatSendBtn">Send</button>
+            </div>
+            <p class="reflect-chat-hint" id="reflectChatHint">Enter to send · Shift+Enter for a new line</p>
+          </form>
+        </section>
+        <button type="button" class="text-btn" id="endInterviewBtn">Finish conversation and save</button>
       </div>
       <div id="teacherClosing" style="display: none;">
         <div class="peptalk" id="teacherClosingText"></div>
