@@ -18,6 +18,7 @@ const UI = {
         document.querySelectorAll('.nav-link').forEach(b => {
             b.classList.toggle('active', b.dataset.nav === name);
         });
+        this.renderPracticeWeek();
         if (name === 'home') this.renderHome();
         if (name === 'journal') this.renderJournal();
         if (name === 'settings') this.renderSettings();
@@ -36,6 +37,49 @@ const UI = {
 
     escapeHtml(s) {
         return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    },
+
+    renderPracticeWeek({ celebrateToday = false } = {}) {
+        const daysEl = document.getElementById('practiceDays');
+        if (!daysEl) return;
+        const week = Journal.practiceWeek();
+        const stats = Journal.stats();
+        const completed = week.filter(day => day.practiced).length;
+        daysEl.innerHTML = '';
+
+        for (const day of week) {
+            const item = document.createElement('div');
+            item.className = 'practice-day';
+            item.setAttribute('role', 'listitem');
+            item.setAttribute('aria-label', `${day.fullLabel}: ${day.practiced ? 'meditation complete' : 'not yet practiced'}`);
+            if (day.practiced) item.classList.add('is-complete');
+            if (day.today) {
+                item.classList.add('is-today');
+                item.setAttribute('aria-current', 'date');
+                if (celebrateToday && day.practiced) item.classList.add('is-celebrating');
+            }
+
+            const label = document.createElement('span');
+            label.className = 'practice-day-label';
+            label.textContent = day.label;
+            const tick = document.createElement('span');
+            tick.className = 'practice-day-tick';
+            tick.setAttribute('aria-hidden', 'true');
+            tick.innerHTML = '<svg viewBox="0 0 16 16" focusable="false"><path d="M3.2 8.3 6.4 11.2 12.8 4.8"/></svg>';
+            item.append(label, tick);
+            daysEl.appendChild(item);
+        }
+
+        const summary = stats.streak > 0
+            ? `${stats.streak}-day streak · ${completed} of 7`
+            : completed > 0
+                ? `${completed} of the last 7 days`
+                : 'Begin with one sit today';
+        document.getElementById('practiceWeekSummary').textContent = summary;
+        const announcement = document.getElementById('practiceWeekAnnouncement');
+        announcement.textContent = celebrateToday
+            ? `Today's meditation added. ${stats.streak}-day streak.`
+            : '';
     },
 
     // Minimal markdown: headings, bold, italics, lists, paragraphs.
@@ -410,10 +454,12 @@ const UI = {
         session.ratings = this.readRatings();
         session.completed = true;
         session.interview = [];
+        const celebrateToday = session.mode !== 'talk' && !Journal.hasMeditatedToday();
 
         // The sit counts NOW — an abandoned interview must not lose the session
         // or stall the path.
         Journal.saveSession(session);
+        this.renderPracticeWeek({ celebrateToday });
         this._pathNote = '';
         if (session.mode === 'path') {
             const next = this._recordPathSit();
@@ -622,13 +668,16 @@ const UI = {
     },
 
     skipReflection() {
+        let celebrateToday = false;
         if (this.activeSession) {
+            celebrateToday = this.activeSession.mode !== 'talk' && !Journal.hasMeditatedToday();
             this.activeSession.completed = true;
             Journal.saveSession(this.activeSession);
             if (this.activeSession.mode === 'path') this._recordPathSit();
             this.activeSession = null;
         }
         this.showScreen('home');
+        if (celebrateToday) this.renderPracticeWeek({ celebrateToday: true });
     },
 
     // Count a path sit and advance the stage when the suggested sits are done —

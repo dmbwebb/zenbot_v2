@@ -113,6 +113,8 @@ body::after {
 header {
   text-align: center;
   margin-bottom: var(--space-md);
+  width: 100%;
+  max-width: 520px;
   position: relative;
   z-index: 1;
   animation: fadeInDown 0.7s cubic-bezier(0.4, 0, 0.2, 1);
@@ -681,6 +683,137 @@ button[type="submit"]:not(:disabled)::after {
   background: rgba(107, 143, 113, 0.12);
 }
 
+/* ===== Seven-day practice rhythm ===== */
+.practice-week {
+  width: min(100%, 360px);
+  margin: var(--space-md) auto 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(44, 44, 44, 0.08);
+}
+
+.practice-week-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: 0.55rem;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  line-height: 1.2;
+}
+
+#practiceWeekTitle {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+#practiceWeekSummary {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.practice-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--space-sm);
+}
+
+.practice-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.practice-day-label {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.practice-day-tick {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid rgba(74, 110, 80, 0.28);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.5);
+  color: white;
+}
+
+.practice-day-tick svg {
+  width: 15px;
+  height: 15px;
+  overflow: visible;
+}
+
+.practice-day-tick path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+
+.practice-day.is-complete .practice-day-tick {
+  border-color: var(--accent-sage-dark);
+  background: var(--accent-sage-dark);
+}
+
+.practice-day.is-complete .practice-day-tick path {
+  opacity: 1;
+}
+
+.practice-day.is-today .practice-day-label {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.practice-day.is-today:not(.is-complete) .practice-day-tick {
+  border: 2px solid var(--accent-warm-dark);
+  background: var(--bg-secondary);
+}
+
+.practice-day.is-celebrating .practice-day-tick {
+  animation: practiceComplete 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.practice-day.is-celebrating .practice-day-tick::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 1px solid rgba(74, 110, 80, 0.55);
+  border-radius: 50%;
+  animation: practiceHalo 680ms cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+
+.practice-day.is-celebrating .practice-day-tick path {
+  stroke-dasharray: 14;
+  animation: practiceTickIn 300ms cubic-bezier(0.22, 1, 0.36, 1) 330ms both;
+}
+
+@keyframes practiceComplete {
+  0% { background: var(--bg-secondary); border-color: var(--accent-warm-dark); transform: scale(0.82); }
+  42% { background: var(--accent-sage-light); border-color: var(--accent-sage-dark); transform: scale(1.16); }
+  72% { transform: scale(0.96); }
+  100% { background: var(--accent-sage-dark); border-color: var(--accent-sage-dark); transform: scale(1); }
+}
+
+@keyframes practiceHalo {
+  0% { opacity: 0.7; transform: scale(0.7); }
+  100% { opacity: 0; transform: scale(1.9); }
+}
+
+@keyframes practiceTickIn {
+  from { opacity: 0; stroke-dashoffset: 14; transform: scale(0.7); }
+  to { opacity: 1; stroke-dashoffset: 0; transform: scale(1); }
+}
+
 .screen {
   width: 100%;
   max-width: 520px;
@@ -829,6 +962,7 @@ button[type="submit"]:not(:disabled)::after {
 .path-btn {
   background: var(--accent-sage);
   color: white;
+  min-height: 44px;
   padding: 0.6rem 1.2rem;
   border-radius: var(--radius-full);
   font-size: 0.85rem;

@@ -220,6 +220,66 @@ final class E2EFlowTests: XCTestCase {
 
     // MARK: - Quick start: no auto-start, no back-to-reading
 
+    func testSevenDayPracticeTicksCompleteTodayWithCelebration() async throws {
+        let before = try await js("""
+            const makeSession = (daysAgo, mode = 'guided') => {
+                const s = Journal.newSession({ topic: 'Practice', duration: 12, guidance: 'less', mode });
+                const d = new Date();
+                d.setDate(d.getDate() - daysAgo);
+                s.date = d.toISOString();
+                s.completed = true;
+                Journal.saveSession(s);
+            };
+            makeSession(2);
+            makeSession(1);
+            makeSession(3, 'talk');
+            UI.renderPracticeWeek();
+            const days = [...document.querySelectorAll('#practiceDays .practice-day')];
+            return {
+                count: days.length,
+                complete: days.filter(d => d.classList.contains('is-complete')).length,
+                todayComplete: days.at(-1).classList.contains('is-complete'),
+                talkDayComplete: days.at(-4).classList.contains('is-complete'),
+                current: days.at(-1).getAttribute('aria-current'),
+                summary: document.getElementById('practiceWeekSummary').textContent,
+            };
+        """) as! [String: Any]
+        XCTAssertEqual(before["count"] as? Int, 7)
+        XCTAssertEqual(before["complete"] as? Int, 2)
+        XCTAssertEqual(before["todayComplete"] as? Bool, false)
+        XCTAssertEqual(before["talkDayComplete"] as? Bool, false,
+                       "an evening talk is not a meditation day")
+        XCTAssertEqual(before["current"] as? String, "date")
+        XCTAssertTrue((before["summary"] as? String ?? "").contains("2-day streak"))
+
+        let completed = try await js("""
+            UI.activeSession = Journal.newSession({ topic: 'Today', duration: 16, guidance: 'less', mode: 'guided' });
+            UI.skipReflection();
+            const today = document.querySelector('#practiceDays .practice-day:last-child');
+            return {
+                complete: today.classList.contains('is-complete'),
+                celebrating: today.classList.contains('is-celebrating'),
+                tick: !!today.querySelector('.practice-day-tick path'),
+                label: today.getAttribute('aria-label'),
+                announcement: document.getElementById('practiceWeekAnnouncement').textContent,
+                summary: document.getElementById('practiceWeekSummary').textContent,
+            };
+        """) as! [String: Any]
+        XCTAssertEqual(completed["complete"] as? Bool, true)
+        XCTAssertEqual(completed["celebrating"] as? Bool, true)
+        XCTAssertEqual(completed["tick"] as? Bool, true)
+        XCTAssertTrue((completed["label"] as? String ?? "").contains("meditation complete"))
+        XCTAssertTrue((completed["announcement"] as? String ?? "").contains("Today's meditation added"))
+        XCTAssertTrue((completed["summary"] as? String ?? "").contains("3-day streak"))
+
+        for screen in ["home", "journal", "teacher", "settings"] {
+            try await js("UI.showScreen('\(screen)'); return true;")
+            let weekVisible = try await jsBool("document.getElementById('practiceWeek').offsetParent !== null")
+            XCTAssertTrue(weekVisible,
+                          "practice ticks must remain visible on the \(screen) screen")
+        }
+    }
+
     func testQuickStartDoesNotAutoStart() async throws {
         try await js("""
             document.getElementById('prompt').value = 'the breath';

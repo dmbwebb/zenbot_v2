@@ -65,13 +65,45 @@ const Journal = {
         return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
     },
 
+    completedMeditations() {
+        return Storage.getJournal().sessions.filter(s => s.completed && s.mode !== 'talk');
+    },
+
+    hasMeditatedToday() {
+        const today = this._localDay(new Date());
+        return this.completedMeditations().some(s => this._localDay(s.date) === today);
+    },
+
+    practiceWeek(reference = new Date()) {
+        const practiced = new Set(this.completedMeditations().map(s => this._localDay(s.date)));
+        const anchor = new Date(reference);
+        anchor.setHours(12, 0, 0, 0);
+        const todayKey = this._localDay(anchor);
+        const shortDay = new Intl.DateTimeFormat(undefined, { weekday: 'narrow' });
+        const fullDay = new Intl.DateTimeFormat(undefined, {
+            weekday: 'long', month: 'long', day: 'numeric',
+        });
+        return Array.from({ length: 7 }, (_, index) => {
+            const date = new Date(anchor);
+            date.setDate(anchor.getDate() - (6 - index));
+            const key = this._localDay(date);
+            return {
+                key,
+                label: shortDay.format(date),
+                fullLabel: fullDay.format(date),
+                practiced: practiced.has(key),
+                today: key === todayKey,
+            };
+        });
+    },
+
     stats() {
         const journal = Storage.getJournal();
         const done = journal.sessions.filter(s => s.completed);
         const totalMinutes = done.reduce((a, s) => a + (s.duration || 0), 0);
 
         // Streak: consecutive local days ending today or yesterday.
-        const days = new Set(done.map(s => this._localDay(s.date)));
+        const days = new Set(done.filter(s => s.mode !== 'talk').map(s => this._localDay(s.date)));
         let streak = 0;
         const day = new Date();
         if (!days.has(this._localDay(day))) {
