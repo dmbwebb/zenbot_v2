@@ -251,6 +251,89 @@ final class E2EFlowTests: XCTestCase {
 
     // MARK: - Interview ended early by the user
 
+    func testInterviewChatInteractionStatesAndKeyboardComposer() async throws {
+        try await js("""
+            window.__releaseTeacherReply = null;
+            let interviewTurns = 0;
+            LLM.stream = async ({ system, user }) => {
+                if ((system || '').includes('Interview mode')) {
+                    interviewTurns++;
+                    if (interviewTurns === 1) {
+                        return await new Promise(resolve => {
+                            window.__releaseTeacherReply = () =>
+                                resolve('<question>What changed when you stopped resisting?</question>');
+                        });
+                    }
+                    return '<closing>That recognition is enough for today.</closing>';
+                }
+                if ((user || '').includes('Your tasks')) {
+                    return '<insights>**Working on now** allowing experience to unfold. '
+                        + 'x'.repeat(200) + '</insights><suggestion>Notice the first impulse to resist.</suggestion>';
+                }
+                return 'A short word.';
+            };
+            UI.activeSession = Journal.newSession({ topic: 'Polished chat', duration: 12, guidance: 'less', mode: 'guided' });
+            UI.openReflect();
+            document.getElementById('reflectionText').value = 'I kept fighting the restlessness.';
+            document.getElementById('saveReflectionBtn').click();
+            return true;
+        """)
+        try await waitUntil("document.querySelector('#reflectChatLog .chat-typing') !== null")
+
+        let loading = try await js("""
+            const log = document.getElementById('reflectChatLog');
+            const input = document.getElementById('reflectChatInput');
+            return {
+                logRole: log.getAttribute('role'),
+                live: log.getAttribute('aria-live'),
+                status: document.getElementById('reflectChatStatus').textContent,
+                busy: document.getElementById('reflectChatPanel').getAttribute('aria-busy'),
+                inputTag: input.tagName,
+                inputDisabled: input.disabled,
+                typingDots: document.querySelectorAll('#reflectChatLog .typing-dot').length,
+            };
+        """) as! [String: Any]
+        XCTAssertEqual(loading["logRole"] as? String, "log")
+        XCTAssertEqual(loading["live"] as? String, "polite")
+        XCTAssertEqual(loading["status"] as? String, "Teacher is considering your reflection")
+        XCTAssertEqual(loading["busy"] as? String, "true")
+        XCTAssertEqual(loading["inputTag"] as? String, "TEXTAREA")
+        XCTAssertEqual(loading["inputDisabled"] as? Bool, true)
+        XCTAssertEqual(loading["typingDots"] as? Int, 3)
+
+        try await js("window.__releaseTeacherReply(); return true;")
+        try await waitUntil("document.getElementById('reflectChatStatus').textContent === 'Your turn'")
+        let keyboard = try await js("""
+            const input = document.getElementById('reflectChatInput');
+            input.value = 'The sensations became workable.';
+            const shift = new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true });
+            const plain = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+            input.dispatchEvent(shift);
+            const shiftPrevented = shift.defaultPrevented;
+            input.dispatchEvent(plain);
+            return { shiftPrevented, enterPrevented: plain.defaultPrevented };
+        """) as! [String: Any]
+        XCTAssertEqual(keyboard["shiftPrevented"] as? Bool, false,
+                       "Shift+Enter must remain available for a new line")
+        XCTAssertEqual(keyboard["enterPrevented"] as? Bool, true,
+                       "Enter should send without inserting another line")
+        try await waitUntil("document.getElementById('reflectChatLog').innerText.includes('recognition is enough')")
+        try await waitUntil("document.getElementById('reflectChatStatus').textContent === 'Saved to your journal'")
+
+        let finished = try await js("""
+            return {
+                userTurns: document.querySelectorAll('#reflectChatLog .chat-turn.chat-user').length,
+                teacherTurns: document.querySelectorAll('#reflectChatLog .chat-turn.chat-teacher').length,
+                composerHidden: document.getElementById('reflectChatForm').style.display === 'none',
+                activeCleared: UI.activeSession === null,
+            };
+        """) as! [String: Any]
+        XCTAssertEqual(finished["userTurns"] as? Int, 2)
+        XCTAssertEqual(finished["teacherTurns"] as? Int, 2)
+        XCTAssertEqual(finished["composerHidden"] as? Bool, true)
+        XCTAssertEqual(finished["activeCleared"] as? Bool, true)
+    }
+
     func testInterviewFinishAndSaveEarly() async throws {
         try await js("""
             UI.activeSession = Journal.newSession({ topic: 'Early end', duration: 10, guidance: 'less', mode: 'guided' });
@@ -278,15 +361,41 @@ final class E2EFlowTests: XCTestCase {
 
     func testInterviewLLMFailureStillSaves() async throws {
         try await js("""
-            LLM.stream = async () => { throw new Error('network down'); };
+            let attempts = 0;
+            LLM.stream = async ({ system, user }) => {
+                if ((system || '').includes('Interview mode')) {
+                    attempts++;
+                    if (attempts === 1) throw new Error('network down');
+                    return '<question>What was clearest despite the interruption?</question>';
+                }
+                if ((user || '').includes('Your tasks')) {
+                    return '<response>Saved after reconnecting.</response>'
+                        + '<insights>**Working on now** returning after interruption. '
+                        + 'x'.repeat(200) + '</insights><suggestion>Begin again gently.</suggestion>';
+                }
+                return 'A short word.';
+            };
             UI.activeSession = Journal.newSession({ topic: 'Offline sit', duration: 10, guidance: 'less', mode: 'guided' });
             UI.openReflect();
             document.getElementById('reflectionText').value = 'Fine.';
             document.getElementById('saveReflectionBtn').click();
             return true;
         """)
-        try await waitUntil("document.getElementById('reflectChatLog').innerText.includes('could not respond')")
-        // The session is already saved; ending must not lose it even though wrap-up fails too.
+        try await waitUntil("document.querySelector('#reflectChatLog .chat-retry') !== null")
+        let failure = try await js("""
+            return {
+                text: document.getElementById('reflectChatLog').innerText,
+                status: document.getElementById('reflectChatStatus').textContent,
+                inputEnabled: !document.getElementById('reflectChatInput').disabled,
+            };
+        """) as! [String: Any]
+        XCTAssertTrue((failure["text"] as? String ?? "").contains("could not respond"))
+        XCTAssertEqual(failure["status"] as? String, "Reply paused")
+        XCTAssertEqual(failure["inputEnabled"] as? Bool, true)
+
+        try await js("document.querySelector('#reflectChatLog .chat-retry').click(); return true;")
+        try await waitUntil("document.getElementById('reflectChatLog').innerText.includes('clearest despite')")
+        // The session is already saved; ending after a successful retry must not lose it.
         try await js("document.getElementById('endInterviewBtn').click(); return true;")
         try await waitUntil("document.getElementById('teacherClosing').style.display !== 'none'")
         let saved = try await js("""

@@ -140,6 +140,14 @@ window.addEventListener('DOMContentLoaded', async () => {
         e.preventDefault();
         UI.sendInterviewReply();
     });
+    const reflectChatInput = document.getElementById('reflectChatInput');
+    reflectChatInput.addEventListener('input', () => UI.resizeInterviewComposer());
+    reflectChatInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            document.getElementById('reflectChatForm').requestSubmit();
+        }
+    });
     document.getElementById('endInterviewBtn').addEventListener('click', () => UI.endInterview());
 
     // ----- journal -----

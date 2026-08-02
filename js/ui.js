@@ -352,9 +352,13 @@ const UI = {
         document.getElementById('teacherClosing').style.display = 'none';
         document.getElementById('reflectInterview').style.display = 'none';
         document.getElementById('reflectChatLog').innerHTML = '';
-        document.getElementById('reflectChatForm').style.display = 'flex';
+        document.getElementById('reflectChatForm').style.display = '';
         document.getElementById('endInterviewBtn').style.display = 'block';
-        document.getElementById('reflectChatInput').value = '';
+        const chatInput = document.getElementById('reflectChatInput');
+        chatInput.value = '';
+        chatInput.style.height = '';
+        document.getElementById('reflectChatPanel').setAttribute('aria-busy', 'false');
+        document.getElementById('reflectChatStatus').textContent = 'Listening to your reflection';
         document.getElementById('reflectionText').value = '';
         this._interview = null;
         document.querySelectorAll('.rating-row').forEach(row => {
@@ -440,14 +444,32 @@ const UI = {
         await this._interviewTurn();
     },
 
-    _appendInterviewMsg(role, text) {
+    _appendInterviewMsg(role, text, { typing = false } = {}) {
         const log = document.getElementById('reflectChatLog');
-        const el = document.createElement('div');
-        el.className = 'chat-msg ' + (role === 'user' ? 'chat-user' : 'chat-teacher');
-        el.textContent = text;
-        log.appendChild(el);
+        const turn = document.createElement('div');
+        turn.className = 'chat-turn ' + (role === 'user' ? 'chat-user' : 'chat-teacher');
+        const author = document.createElement('span');
+        author.className = 'chat-author';
+        author.textContent = role === 'user' ? 'You' : 'Teacher';
+        const bubble = document.createElement('div');
+        bubble.className = 'chat-bubble';
+        if (typing) {
+            bubble.classList.add('chat-typing');
+            bubble.setAttribute('aria-label', 'Teacher is typing');
+            bubble.innerHTML = '<span class="typing-dot"></span><span class="typing-dot"></span>' +
+                '<span class="typing-dot"></span><span class="visually-hidden">Teacher is typing</span>';
+        } else {
+            bubble.textContent = text;
+        }
+        turn.append(author, bubble);
+        log.appendChild(turn);
         log.scrollTop = log.scrollHeight;
-        return el;
+        return bubble;
+    },
+
+    _setInterviewStatus(text, { busy = false } = {}) {
+        document.getElementById('reflectChatStatus').textContent = text;
+        document.getElementById('reflectChatPanel').setAttribute('aria-busy', String(busy));
     },
 
     _setInterviewInput(enabled) {
@@ -456,11 +478,18 @@ const UI = {
         document.getElementById('endInterviewBtn').disabled = !enabled;
     },
 
+    resizeInterviewComposer() {
+        const input = document.getElementById('reflectChatInput');
+        input.style.height = 'auto';
+        input.style.height = `${Math.min(input.scrollHeight, 120)}px`;
+    },
+
     async _interviewTurn() {
         const iv = this._interview;
         iv.busy = true;
         this._setInterviewInput(false);
-        const bubble = this._appendInterviewMsg('teacher', '…');
+        this._setInterviewStatus('Teacher is considering your reflection', { busy: true });
+        const bubble = this._appendInterviewMsg('teacher', '', { typing: true });
         try {
             const msgs = iv.messages.map(m => ({ ...m }));
             if (iv.questions >= CONFIG.interviewMaxQuestions) {
@@ -477,26 +506,45 @@ const UI = {
             const parsed = this.parseTagged(raw, ['question', 'closing']);
             if (parsed.closing || (!parsed.question && iv.questions >= CONFIG.interviewMaxQuestions)) {
                 const closing = parsed.closing || raw.trim();
+                bubble.classList.remove('chat-typing');
+                bubble.removeAttribute('aria-label');
                 bubble.textContent = closing;
+                bubble.classList.add('chat-resolved');
                 iv.session.teacherResponse = closing;
                 Journal.saveSession(iv.session);
                 await this._finishInterview({ needClosing: false });
                 return;
             }
             const q = parsed.question || raw.trim();
+            bubble.classList.remove('chat-typing');
+            bubble.removeAttribute('aria-label');
             bubble.textContent = q;
+            bubble.classList.add('chat-resolved');
             iv.session.interview.push({ role: 'teacher', text: q });
             Journal.saveSession(iv.session);
             iv.questions++;
             this._setInterviewInput(true);
             iv.busy = false;
+            this._setInterviewStatus('Your turn');
             document.getElementById('reflectChatInput').focus();
         } catch (error) {
             console.error('Interview turn failed:', error);
-            bubble.textContent = 'The teacher could not respond: ' + error.message +
-                ' — you can reply again, or finish and save.';
+            bubble.classList.remove('chat-typing');
+            bubble.classList.add('chat-error-bubble');
+            bubble.removeAttribute('aria-label');
+            bubble.textContent = 'The teacher could not respond. Check your connection, then try again.';
+            const retry = document.createElement('button');
+            retry.type = 'button';
+            retry.className = 'chat-retry';
+            retry.textContent = 'Try again';
+            retry.addEventListener('click', () => {
+                bubble.closest('.chat-turn').remove();
+                this._interviewTurn();
+            }, { once: true });
+            bubble.appendChild(retry);
             this._setInterviewInput(true);
             iv.busy = false;
+            this._setInterviewStatus('Reply paused');
         }
     },
 
@@ -507,6 +555,7 @@ const UI = {
         const text = input.value.trim();
         if (!text) return;
         input.value = '';
+        input.style.height = '';
         this._appendInterviewMsg('user', text);
         iv.session.interview.push({ role: 'user', text });
         // Anthropic requires alternating roles — after a failed teacher turn the
@@ -532,6 +581,7 @@ const UI = {
         iv.busy = true;
         iv.done = true;
         this._setInterviewInput(false);
+        this._setInterviewStatus('Saving your conversation…', { busy: true });
         document.getElementById('reflectChatForm').style.display = 'none';
         document.getElementById('endInterviewBtn').style.display = 'none';
         const closingEl = document.getElementById('teacherClosing');
@@ -567,6 +617,7 @@ const UI = {
 
         Journal.saveSession(iv.session);
         closingText.textContent = [this._pathNote, note].filter(Boolean).join('\n\n');
+        this._setInterviewStatus('Saved to your journal');
         this.activeSession = null;
     },
 

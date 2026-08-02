@@ -211,13 +211,29 @@
         <button type="button" id="saveReflectionBtn">Save reflection</button>
         <button type="button" class="text-btn" id="skipReflectionBtn">Skip</button>
       </div>
-      <div id="reflectInterview" style="display: none;">
-        <div class="chat-log reflect-chat-log" id="reflectChatLog"></div>
-        <form id="reflectChatForm" class="chat-input-row">
-          <input type="text" id="reflectChatInput" placeholder="Reply to the teacher…" autocomplete="off">
-          <button type="submit" id="reflectChatSendBtn">Send</button>
-        </form>
-        <button type="button" class="text-btn" id="endInterviewBtn">Finish &amp; save</button>
+      <div id="reflectInterview" class="reflect-interview" style="display: none;">
+        <section id="reflectChatPanel" class="reflect-chat-panel" aria-labelledby="reflectChatTitle" aria-busy="false">
+          <div id="reflectChatHeader" class="reflect-chat-header">
+            <span class="teacher-avatar" aria-hidden="true">T</span>
+            <div>
+              <h2 id="reflectChatTitle">Teacher</h2>
+              <p id="reflectChatStatus" role="status" aria-live="polite">Listening to your reflection</p>
+            </div>
+          </div>
+          <div class="chat-log reflect-chat-log" id="reflectChatLog" role="log"
+               aria-live="polite" aria-relevant="additions text" aria-label="Post-sit conversation"></div>
+          <form id="reflectChatForm" class="reflect-chat-form">
+            <label class="visually-hidden" for="reflectChatInput">Reply to the teacher</label>
+            <div class="reflect-composer-row">
+              <textarea id="reflectChatInput" rows="1" maxlength="2000"
+                        placeholder="Reply to the teacher…" autocomplete="off"
+                        aria-describedby="reflectChatHint"></textarea>
+              <button type="submit" id="reflectChatSendBtn">Send</button>
+            </div>
+            <p class="reflect-chat-hint" id="reflectChatHint">Enter to send · Shift+Enter for a new line</p>
+          </form>
+        </section>
+        <button type="button" class="text-btn" id="endInterviewBtn">Finish conversation and save</button>
       </div>
       <div id="teacherClosing" style="display: none;">
         <div class="peptalk" id="teacherClosingText"></div>
