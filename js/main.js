@@ -64,6 +64,22 @@ window.addEventListener('DOMContentLoaded', async () => {
         UI.beginSession({ topic: topic || 'Silent sitting', duration, guidance });
     });
 
+    // ----- Retreat Path screen -----
+    // The home card is only an entry point; the path lives on its own screen.
+    document.getElementById('pathCard').addEventListener('click', () => UI.showScreen('path'));
+
+    // Tap a waypoint to open its description; the action inside selects it for
+    // practice (earlier stages can be revisited; later ones stay locked).
+    document.getElementById('pathWaypoints').addEventListener('click', (e) => {
+        const practice = e.target.closest('.wp-practice');
+        if (practice) {
+            UI.selectPathStage(Number(practice.closest('.wp').dataset.stage));
+            return;
+        }
+        const head = e.target.closest('.wp-head');
+        if (head) UI.toggleWaypoint(Number(head.closest('.wp').dataset.stage));
+    });
+
     // The Retreat Path has its own exact-minute duration, independent of the
     // quick-start form. Commit typed values on change; the step buttons commit
     // each one-minute adjustment immediately.

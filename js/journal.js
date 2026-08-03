@@ -117,38 +117,56 @@ const Journal = {
     },
 
     // ----- Retreat Path -----
+    // path = { v: 2, stage, frontier, sitsAtStage }. `frontier` is the furthest
+    // waypoint unlocked; `stage` is the one currently selected for practice
+    // (any waypoint up to the frontier — earlier ones can be revisited).
+    // `sitsAtStage` counts sits at the frontier only; revisits never advance.
     pathState() {
         return Storage.getJournal().path;
     },
 
     recordPathSit() {
         const journal = Storage.getJournal();
-        journal.path.sitsAtStage = (journal.path.sitsAtStage || 0) + 1;
-        Storage.saveJournal(journal);
+        if (journal.path.stage === journal.path.frontier) {
+            journal.path.sitsAtStage = (journal.path.sitsAtStage || 0) + 1;
+            Storage.saveJournal(journal);
+        }
         return journal.path;
     },
 
     pathReadyToAdvance() {
+        const state = this.pathState();
+        if (state.stage !== state.frontier) return false;
         const stage = KB.currentPathStage();
         if (!stage) return false;
-        const state = this.pathState();
         return state.sitsAtStage >= (stage.suggested_sits || 3);
     },
 
     advancePath() {
         const journal = Storage.getJournal();
         const maxStage = KB.path && KB.path.stages ? KB.path.stages.length : 1;
-        if (journal.path.stage < maxStage) {
-            journal.path.stage += 1;
+        if (journal.path.frontier < maxStage) {
+            journal.path.frontier += 1;
+            journal.path.stage = journal.path.frontier;
             journal.path.sitsAtStage = 0;
             Storage.saveJournal(journal);
         }
         return journal.path;
     },
 
+    // Choose a waypoint to practice — clamped to what has been unlocked.
+    selectPathStage(n) {
+        const journal = Storage.getJournal();
+        const target = Math.round(Number(n));
+        if (!Number.isFinite(target)) return journal.path;
+        journal.path.stage = Math.min(Math.max(1, target), journal.path.frontier);
+        Storage.saveJournal(journal);
+        return journal.path;
+    },
+
     resetPath() {
         const journal = Storage.getJournal();
-        journal.path = { stage: 1, sitsAtStage: 0 };
+        journal.path = { v: 2, stage: 1, frontier: 1, sitsAtStage: 0 };
         Storage.saveJournal(journal);
         return journal.path;
     },

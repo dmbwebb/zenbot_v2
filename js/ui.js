@@ -20,6 +20,7 @@ const UI = {
         });
         this.renderPracticeWeek();
         if (name === 'home') this.renderHome();
+        if (name === 'path') this.renderPath({ scrollToCurrent: true });
         if (name === 'journal') this.renderJournal();
         if (name === 'settings') this.renderSettings();
         window.scrollTo(0, 0);
@@ -133,13 +134,18 @@ const UI = {
         const settings = Storage.getSettings();
         const card = document.getElementById('pathCard');
         const stage = KB.currentPathStage();
+        const navPath = document.querySelector('.nav-link[data-nav="path"]');
+        if (navPath) navPath.style.display = settings.pathEnabled && stage ? '' : 'none';
         if (settings.pathEnabled && stage) {
             card.style.display = 'flex';
-            document.getElementById('pathStageTitle').textContent = `Stage ${stage.stage}: ${stage.title}`;
             const state = Journal.pathState();
-            document.getElementById('pathProgress').textContent =
-                `sit ${Math.min(state.sitsAtStage + 1, stage.suggested_sits)} of ${stage.suggested_sits}`;
-            this.setPathDuration(settings.pathDuration, { save: false });
+            const total = KB.path.stages.length;
+            document.getElementById('pathStageTitle').textContent =
+                `Stage ${stage.stage} of ${total} · ${stage.title}`;
+            const revisit = state.stage < state.frontier;
+            document.getElementById('pathProgress').textContent = revisit
+                ? 'revisiting'
+                : `sit ${Math.min(state.sitsAtStage + 1, stage.suggested_sits)} of ${stage.suggested_sits}`;
         } else {
             card.style.display = 'none';
         }
@@ -175,6 +181,219 @@ const UI = {
         card.style.display = 'block';
         // The card sits below the fold — without this, clicking the button looks like a no-op.
         card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    },
+
+    // ---------- Retreat Path screen ----------
+    _expandedStage: null,
+    _spineObserver: null,
+
+    renderPath({ scrollToCurrent = false } = {}) {
+        const wrap = document.getElementById('pathWaypoints');
+        const summary = document.getElementById('pathSummaryLine');
+        const bar = document.getElementById('pathPracticeBar');
+        if (!wrap) return;
+        const settings = Storage.getSettings();
+        const stages = (KB.path && KB.path.stages) || [];
+        if (!settings.pathEnabled || !stages.length) {
+            wrap.innerHTML = '';
+            const empty = document.createElement('p');
+            empty.className = 'path-empty';
+            empty.textContent = stages.length
+                ? 'The Retreat Path is switched off in Settings.'
+                : 'The path could not be loaded.';
+            wrap.appendChild(empty);
+            summary.textContent = '';
+            bar.style.display = 'none';
+            this._drawSpine();
+            return;
+        }
+
+        const state = Journal.pathState();
+        const pathSits = Journal.completedMeditations().filter(s => s.mode === 'path').length;
+        summary.textContent = `Stage ${state.frontier} of ${stages.length}` +
+            (pathSits ? ` · ${pathSits} sits walked` : '');
+
+        wrap.innerHTML = '';
+        let lastArc = null;
+        stages.forEach((st, i) => {
+            if (st.arc && st.arc !== lastArc) {
+                lastArc = st.arc;
+                const arcEl = document.createElement('div');
+                arcEl.className = 'path-arc';
+                const name = document.createElement('span');
+                name.className = 'path-arc-name';
+                name.textContent = st.arc;
+                arcEl.appendChild(name);
+                wrap.appendChild(arcEl);
+            }
+            wrap.appendChild(this._buildWaypoint(st, i, state));
+        });
+
+        this._syncPracticeBar();
+        this._ensureSpineObserver();
+        this._drawSpine();
+        if (scrollToCurrent) {
+            requestAnimationFrame(() => {
+                const cur = wrap.querySelector('.wp.is-current');
+                if (!cur) return;
+                const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                cur.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+            });
+        }
+    },
+
+    _buildWaypoint(st, index, state) {
+        const done = st.stage < state.frontier;
+        const current = st.stage === state.frontier;
+        const el = document.createElement('div');
+        el.className = 'wp' + (done ? ' is-done' : '') + (current ? ' is-current' : '') +
+            (st.stage > state.frontier ? ' is-locked' : '') +
+            (st.stage === state.stage ? ' is-selected' : '') +
+            (st.stage === this._expandedStage ? ' is-expanded' : '');
+        el.dataset.stage = String(st.stage);
+        // A gentle left-right meander for the trail — the spine follows the dots.
+        el.style.setProperty('--wander', `${Math.round(20 * Math.sin(index * 0.85))}px`);
+
+        const marker = document.createElement('div');
+        marker.className = 'wp-marker';
+        if (current) {
+            const pct = Math.min(100, Math.round(
+                100 * (state.sitsAtStage || 0) / (st.suggested_sits || 3)));
+            marker.innerHTML =
+                '<svg class="wp-ring" viewBox="0 0 36 36" aria-hidden="true" focusable="false">' +
+                '<circle class="wp-ring-track" cx="18" cy="18" r="15.5" pathLength="100"/>' +
+                `<circle class="wp-ring-fill" cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="${pct} ${100 - pct}"/>` +
+                '</svg><span class="wp-dot"></span>';
+        } else {
+            marker.innerHTML = '<span class="wp-dot"></span>';
+        }
+        el.appendChild(marker);
+
+        const head = document.createElement('button');
+        head.type = 'button';
+        head.className = 'wp-head';
+        head.id = `wp-head-${st.stage}`;
+        head.setAttribute('aria-expanded', st.stage === this._expandedStage ? 'true' : 'false');
+        const title = document.createElement('span');
+        title.className = 'wp-title';
+        title.textContent = `${st.stage} · ${st.title}`;
+        const short = document.createElement('span');
+        short.className = 'wp-short';
+        short.textContent = st.short || st.instruction_focus || '';
+        head.append(title, short);
+        el.appendChild(head);
+
+        const detail = document.createElement('div');
+        detail.className = 'wp-detail';
+        detail.setAttribute('role', 'region');
+        detail.setAttribute('aria-labelledby', head.id);
+        const inner = document.createElement('div');
+        inner.className = 'wp-detail-inner';
+        const focus = document.createElement('p');
+        focus.className = 'wp-focus';
+        focus.textContent = st.instruction_focus || '';
+        const meta = document.createElement('p');
+        meta.className = 'wp-meta';
+        if (current) {
+            meta.textContent = `sit ${Math.min((state.sitsAtStage || 0) + 1, st.suggested_sits)} of ${st.suggested_sits}`;
+        } else if (done) {
+            meta.textContent = `${st.suggested_sits} sits · walked`;
+        } else {
+            meta.textContent = `${st.suggested_sits} sits · further along the path`;
+        }
+        inner.append(focus, meta);
+        if (!(st.stage > state.frontier)) {
+            const action = document.createElement('button');
+            action.type = 'button';
+            action.className = 'wp-practice';
+            if (st.stage === state.stage) {
+                action.textContent = 'Selected for your next sit';
+                action.disabled = true;
+            } else {
+                action.textContent = done ? 'Revisit this stage' : 'Continue here';
+            }
+            inner.appendChild(action);
+        }
+        detail.appendChild(inner);
+        el.appendChild(detail);
+        return el;
+    },
+
+    toggleWaypoint(stageNum) {
+        this._expandedStage = this._expandedStage === stageNum ? null : stageNum;
+        const wrap = document.getElementById('pathWaypoints');
+        wrap.querySelectorAll('.wp').forEach(el => {
+            const open = Number(el.dataset.stage) === this._expandedStage;
+            el.classList.toggle('is-expanded', open);
+            el.querySelector('.wp-head').setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+    },
+
+    selectPathStage(stageNum) {
+        Journal.selectPathStage(stageNum);
+        this.renderPath(); // keeps the tapped waypoint expanded via _expandedStage
+    },
+
+    _syncPracticeBar() {
+        const bar = document.getElementById('pathPracticeBar');
+        const stage = KB.currentPathStage();
+        if (!stage) { bar.style.display = 'none'; return; }
+        const state = Journal.pathState();
+        bar.style.display = '';
+        document.getElementById('pathPracticeStage').textContent =
+            state.stage < state.frontier
+                ? `Stage ${stage.stage} · revisit`
+                : `Stage ${stage.stage} · sit ${Math.min((state.sitsAtStage || 0) + 1, stage.suggested_sits)} of ${stage.suggested_sits}`;
+        document.getElementById('pathPracticeTitle').textContent = stage.title;
+        this.setPathDuration(Storage.getSettings().pathDuration, { save: false });
+    },
+
+    // The spine redraws whenever the waypoint list changes height (expansion,
+    // resize, font load) — one observer covers every case.
+    _ensureSpineObserver() {
+        if (this._spineObserver || typeof ResizeObserver === 'undefined') return;
+        this._spineObserver = new ResizeObserver(() => this._drawSpine());
+        this._spineObserver.observe(document.getElementById('pathWaypoints'));
+    },
+
+    _drawSpine() {
+        const svg = document.getElementById('pathSpine');
+        const map = document.getElementById('pathMap');
+        if (!svg || !map) return;
+        const dots = [...map.querySelectorAll('.wp-dot')];
+        if (dots.length < 2 || map.clientWidth === 0) { svg.innerHTML = ''; return; }
+        const mapRect = map.getBoundingClientRect();
+        const pts = dots.map(d => {
+            const r = d.getBoundingClientRect();
+            return { x: r.left + r.width / 2 - mapRect.left, y: r.top + r.height / 2 - mapRect.top };
+        });
+        svg.setAttribute('viewBox', `0 0 ${Math.round(mapRect.width)} ${Math.round(mapRect.height)}`);
+        svg.setAttribute('width', Math.round(mapRect.width));
+        svg.setAttribute('height', Math.round(mapRect.height));
+        const walkedNodes = Math.min(Journal.pathState().frontier, pts.length);
+        const route = this._splinePath(pts);
+        const walked = walkedNodes >= 2 ? this._splinePath(pts, walkedNodes - 1) : '';
+        svg.innerHTML = `<path class="path-spine-route" d="${route}"/>` +
+            (walked ? `<path class="path-spine-walked" d="${walked}"/>` : '');
+    },
+
+    // Catmull-Rom spline through the dot centres, emitted as cubic beziers.
+    // `segments` caps how many segments are drawn so the walked overlay follows
+    // exactly the same curve as the full route.
+    _splinePath(pts, segments) {
+        if (pts.length < 2) return '';
+        const n = segments == null ? pts.length - 1 : Math.min(segments, pts.length - 1);
+        let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+        for (let i = 0; i < n; i++) {
+            const p0 = pts[i - 1] || pts[i];
+            const p1 = pts[i];
+            const p2 = pts[i + 1];
+            const p3 = pts[i + 2] || p2;
+            d += ` C ${(p1.x + (p2.x - p0.x) / 6).toFixed(1)} ${(p1.y + (p2.y - p0.y) / 6).toFixed(1)}` +
+                `, ${(p2.x - (p3.x - p1.x) / 6).toFixed(1)} ${(p2.y - (p3.y - p1.y) / 6).toFixed(1)}` +
+                `, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+        }
+        return d;
     },
 
     // ---------- prepare & generate ----------
@@ -690,7 +909,7 @@ const UI = {
     _recordPathSit() {
         Journal.recordPathSit();
         if (Journal.pathReadyToAdvance()) {
-            const next = Journal.pathState().stage + 1;
+            const next = Journal.pathState().frontier + 1;
             if (KB.path && KB.path.stages.some(s => s.stage === next)) {
                 Journal.advancePath();
                 return next;

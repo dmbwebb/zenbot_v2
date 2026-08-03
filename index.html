@@ -24,6 +24,7 @@
     <p class="version" id="versionDisplay"></p>
     <nav class="main-nav">
       <button class="nav-link active" data-nav="home">Sit</button>
+      <button class="nav-link" data-nav="path">Path</button>
       <button class="nav-link" data-nav="journal">Journal</button>
       <button class="nav-link" data-nav="teacher">Teacher</button>
       <button class="nav-link" data-nav="settings">Settings</button>
@@ -45,27 +46,19 @@
     <div class="container">
       <p class="stats-line" id="statsLine"></p>
 
-      <div class="path-card" id="pathCard" style="display: none;">
-        <div class="path-card-text">
+      <!-- Compact entry point — the path itself lives on its own screen. -->
+      <button type="button" class="path-entry" id="pathCard" style="display: none;"
+              aria-label="Open the Retreat Path">
+        <span class="path-entry-text">
           <span class="path-label">Retreat Path</span>
           <span class="path-stage" id="pathStageTitle"></span>
           <span class="path-progress" id="pathProgress"></span>
-        </div>
-        <div class="path-card-controls">
-          <div class="path-duration-stepper" role="group" aria-label="Retreat sit length">
-            <button type="button" id="pathDurationDecrease" class="path-duration-step"
-                    aria-label="Decrease retreat sit by one minute">−</button>
-            <label class="visually-hidden" for="pathDurationInput">Retreat sit length in minutes</label>
-            <input id="pathDurationInput" class="path-duration-input" type="number"
-                   min="1" max="90" step="1" inputmode="numeric" value="10"
-                   aria-describedby="pathDurationUnit">
-            <span id="pathDurationUnit" class="path-duration-unit">min</span>
-            <button type="button" id="pathDurationIncrease" class="path-duration-step"
-                    aria-label="Increase retreat sit by one minute">+</button>
-          </div>
-          <button type="button" id="continuePathBtn" class="path-btn">Continue</button>
-        </div>
-      </div>
+        </span>
+        <svg class="path-entry-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
 
       <div class="presets-section">
         <label class="presets-label">Quick start</label>
@@ -124,6 +117,40 @@
         <p class="reading-intro" id="homeReadingIntro"></p>
         <blockquote class="reading-text" id="homeReadingText"></blockquote>
         <p class="reading-attribution">— Joseph Goldstein, <em>The Experience of Insight</em></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PATH ============ -->
+  <section class="screen" data-screen="path" style="display: none;">
+    <div class="container path-container">
+      <div class="path-heading">
+        <h2 class="path-screen-title">The Retreat Path</h2>
+        <p class="path-screen-sub" id="pathSummaryLine"></p>
+      </div>
+      <div class="path-map" id="pathMap">
+        <svg class="path-spine" id="pathSpine" aria-hidden="true" focusable="false"></svg>
+        <div class="path-waypoints" id="pathWaypoints"></div>
+      </div>
+      <div class="path-practice-bar" id="pathPracticeBar" style="display: none;">
+        <div class="path-practice-text">
+          <span class="path-practice-stage" id="pathPracticeStage"></span>
+          <span class="path-practice-title" id="pathPracticeTitle"></span>
+        </div>
+        <div class="path-practice-controls">
+          <div class="path-duration-stepper" role="group" aria-label="Retreat sit length">
+            <button type="button" id="pathDurationDecrease" class="path-duration-step"
+                    aria-label="Decrease retreat sit by one minute">−</button>
+            <label class="visually-hidden" for="pathDurationInput">Retreat sit length in minutes</label>
+            <input id="pathDurationInput" class="path-duration-input" type="number"
+                   min="1" max="90" step="1" inputmode="numeric" value="10"
+                   aria-describedby="pathDurationUnit">
+            <span id="pathDurationUnit" class="path-duration-unit">min</span>
+            <button type="button" id="pathDurationIncrease" class="path-duration-step"
+                    aria-label="Increase retreat sit by one minute">+</button>
+          </div>
+          <button type="button" id="continuePathBtn" class="path-btn">Begin</button>
+        </div>
       </div>
     </div>
   </section>
