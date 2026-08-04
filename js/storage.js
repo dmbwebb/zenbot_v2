@@ -1,5 +1,13 @@
 /* storage.js — localStorage-backed settings, keys, and journal persistence */
 
+// v3.7: the Retreat Path grew from 13 stages into a much longer waypoint course.
+// Maps an old journal's stage number to the waypoint where that stage's content
+// now begins, so existing progress carries over.
+const PATH_V2_STAGE_MAP = {
+    1: 1, 2: 4, 3: 7, 4: 9, 5: 11, 6: 13, 7: 15,
+    8: 17, 9: 19, 10: 22, 11: 24, 12: 27, 13: 29,
+};
+
 const Storage = {
     _get(key, fallback) {
         try {
@@ -85,7 +93,7 @@ const Storage = {
             sessions: [],          // [{id, date, topic, duration, guidance, mode, ratings, reflection, teacherResponse, suggestion, pathStage}]
             insights: '',          // cumulative teacher's notebook (markdown)
             insightsUpdated: null,
-            path: { stage: 1, sitsAtStage: 0 },
+            path: { v: 2, stage: 1, frontier: 1, sitsAtStage: 0 },
             shownReadings: [],     // recently shown reading ids (most recent last)
             shownTalkThemes: [],
         };
@@ -96,9 +104,25 @@ const Storage = {
     _normalizeJournal(stored) {
         const journal = Object.assign(this._journalDefaults(), stored || {});
         if (!journal.path || typeof journal.path.stage !== 'number') {
-            journal.path = { stage: 1, sitsAtStage: 0 };
+            journal.path = { v: 2, stage: 1, frontier: 1, sitsAtStage: 0 };
         }
         if (typeof journal.path.sitsAtStage !== 'number') journal.path.sitsAtStage = 0;
+        // v3.7 migration: pre-v2 journals hold a stage on the old 13-stage path.
+        // Land on the waypoint where that stage's teaching now begins; the sits
+        // cap stays below every new suggested_sits so migration never advances.
+        if (journal.path.v !== 2) {
+            const oldStage = Math.min(Math.max(1, Math.round(journal.path.stage)), 13);
+            const mapped = PATH_V2_STAGE_MAP[oldStage] || 1;
+            journal.path = {
+                v: 2,
+                stage: mapped,
+                frontier: mapped,
+                sitsAtStage: Math.min(journal.path.sitsAtStage, 3),
+            };
+        }
+        // The selected stage may never run ahead of the frontier.
+        if (typeof journal.path.frontier !== 'number') journal.path.frontier = journal.path.stage;
+        journal.path.stage = Math.min(journal.path.stage, journal.path.frontier);
         if (!Array.isArray(journal.sessions)) journal.sessions = [];
         // Drop malformed entries (null, numbers, id-less objects): a single bad
         // session bricks boot (renderHome -> stats() throws), and filtering at
