@@ -75,6 +75,14 @@
         </div>
       </div>
 
+      <section class="saved-section" aria-labelledby="savedMeditationsTitle">
+        <div class="saved-heading">
+          <h2 id="savedMeditationsTitle">Saved for offline</h2>
+          <span>Ready without Wi-Fi</span>
+        </div>
+        <div class="saved-list" id="savedMeditationList"></div>
+      </section>
+
       <form id="meditationForm">
         <div class="form-group">
           <label for="prompt">Topic</label>
@@ -375,6 +383,7 @@
   <!-- Optional local secrets (gitignored; 404s harmlessly when absent) -->
   <script src="env.local.js"></script>
   <script src="js/config.js"></script>
+  <script src="js/saved-meditations.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/kb.js"></script>
   <script src="js/journal.js"></script>

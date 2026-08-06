@@ -70,6 +70,36 @@ final class PlaybackTests: XCTestCase {
             "playhead stalled at \(t)s after 3s of playback (transport: \(transport)) — the iPhone 0.2s bug")
     }
 
+    /// Saved meditations must load from the private app bundle, not the network,
+    /// and use the same lock-screen-safe audio element as generated sessions.
+    func testBundledSavedMeditationPlaysOffline() async throws {
+        let result = try await webView.callAsyncJavaScript(
+            """
+            localStorage.clear();
+            UI.beginSavedMeditation('arriving-in-the-body');
+            await new Promise(r => setTimeout(r, 2000));
+            const result = {
+                t: audioManager.player.currentTime,
+                duration: audioManager.player.duration,
+                paused: audioManager.player.paused,
+                mediaError: audioManager.player.error ? audioManager.player.error.code : 0,
+                sourceScheme: audioManager.player.currentSrc.split(':')[0],
+                mode: UI.activeSession?.mode,
+            };
+            audioManager.stopPlayback();
+            return result;
+            """,
+            contentWorld: .page) as! [String: Any]
+
+        XCTAssertEqual((result["mediaError"] as? NSNumber)?.intValue, 0)
+        XCTAssertEqual(result["sourceScheme"] as? String, "zenbot")
+        XCTAssertEqual(result["mode"] as? String, "saved")
+        XCTAssertGreaterThan((result["duration"] as? NSNumber)?.doubleValue ?? 0, 500)
+        XCTAssertGreaterThan((result["t"] as? NSNumber)?.doubleValue ?? 0, 0.5,
+                             "bundled meditation did not begin playing")
+        XCTAssertEqual(result["paused"] as? Bool, false)
+    }
+
     /// The bundled web app must send the approved GPT Audio 1.5 contract, accept
     /// non-spoken [pause] transcript annotations, repair streaming WAV headers,
     /// and decode the result inside the real WKWebView used by the iPhone app.

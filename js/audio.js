@@ -42,6 +42,12 @@ class AudioManager {
             this.isPlaying = false;
             if (this.onPlayState) this.onPlayState(false);
         });
+        this.player.addEventListener('loadedmetadata', () => {
+            if (Number.isFinite(this.player.duration)) {
+                this.totalDuration = this.player.duration;
+                this._syncUI();
+            }
+        });
 
         if (this.progressBar) {
             this.progressBar.addEventListener('click', (e) => {
@@ -188,6 +194,22 @@ class AudioManager {
         const paragraphs = text.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
         const script = paragraphs.join('\n[PAUSE 00:03]\n');
         await this.processScript(script, meta, isCancelled);
+    }
+
+    // Load a bundled, precached track without Web Audio or an API call. Keeping
+    // playback on the same <audio> element preserves lock-screen controls on iOS.
+    loadBundledMeditation(source, meta, expectedDurationSeconds) {
+        this.stopPlayback();
+        if (this._blobUrl) {
+            URL.revokeObjectURL(this._blobUrl);
+            this._blobUrl = null;
+        }
+        this.player.src = source;
+        this.player.load();
+        this.totalDuration = expectedDurationSeconds || 0;
+        this._setMediaSession(meta);
+        this.updateTimeDisplay(0);
+        this.updateAudioProgressBar(0);
     }
 
     _cancelled() {

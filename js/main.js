@@ -43,6 +43,11 @@ window.addEventListener('DOMContentLoaded', async () => {
         });
     });
 
+    document.getElementById('savedMeditationList').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-saved-meditation]');
+        if (button) UI.beginSavedMeditation(button.dataset.savedMeditation);
+    });
+
     guidanceSelect.addEventListener('change', () => {
         document.getElementById('intervalBellGroup').style.display =
             guidanceSelect.value === 'bells-only' ? 'block' : 'none';

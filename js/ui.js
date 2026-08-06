@@ -149,7 +149,63 @@ const UI = {
         } else {
             card.style.display = 'none';
         }
+        this.renderSavedMeditations();
         document.getElementById('homeReadingCard').style.display = 'none';
+    },
+
+    renderSavedMeditations() {
+        const list = document.getElementById('savedMeditationList');
+        if (!list || list.childElementCount) return;
+        for (const meditation of SAVED_MEDITATIONS) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'saved-meditation';
+            button.dataset.savedMeditation = meditation.id;
+            button.setAttribute('aria-label', `${meditation.title}, ${meditation.duration} minutes, available offline`);
+
+            const text = document.createElement('span');
+            text.className = 'saved-meditation-text';
+            const title = document.createElement('span');
+            title.className = 'saved-meditation-title';
+            title.textContent = meditation.title;
+            const focus = document.createElement('span');
+            focus.className = 'saved-meditation-focus';
+            focus.textContent = meditation.focus;
+            text.append(title, focus);
+
+            const duration = document.createElement('span');
+            duration.className = 'saved-meditation-duration';
+            duration.textContent = `${meditation.duration} min`;
+            const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            chevron.classList.add('saved-meditation-chevron');
+            chevron.setAttribute('viewBox', '0 0 24 24');
+            chevron.setAttribute('aria-hidden', 'true');
+            chevron.innerHTML = '<path d="m9 5.5 6.5 6.5L9 18.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+            button.append(text, duration, chevron);
+            list.appendChild(button);
+        }
+    },
+
+    beginSavedMeditation(id) {
+        const meditation = SAVED_MEDITATIONS.find(item => item.id === id);
+        if (!meditation) return;
+        ++this._genToken;
+        audioManager.stopPlayback();
+        this.activeSession = Journal.newSession({
+            topic: meditation.title,
+            duration: meditation.duration,
+            guidance: 'saved',
+            mode: 'saved',
+        });
+        this.activeScript = meditation.script;
+        this.resetScriptPanel();
+        document.getElementById('meditationScript').textContent = meditation.script;
+        audioManager.loadBundledMeditation(
+            meditation.audio,
+            { title: meditation.title },
+            meditation.duration * 60,
+        );
+        this.startSit();
     },
 
     setPathDuration(value, { save = true } = {}) {
