@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zenbot-cache-v10';
+const CACHE_NAME = 'zenbot-cache-v13';
 
 const ASSETS_TO_CACHE = [
     './',
@@ -6,6 +6,7 @@ const ASSETS_TO_CACHE = [
     './manifest.webmanifest',
     './css/styles.css',
     './js/config.js',
+    './js/saved-meditations.js',
     './js/storage.js',
     './js/kb.js',
     './js/journal.js',
@@ -16,6 +17,9 @@ const ASSETS_TO_CACHE = [
     './js/ui.js',
     './js/main.js',
     './assets/meditation-bell.mp3',
+    './assets/saved/arriving-in-the-body.mp3',
+    './assets/saved/meeting-the-wandering-mind.mp3',
+    './assets/saved/open-awareness.mp3',
     './icons/icon-192.png',
     './icons/icon-512.png',
 ];

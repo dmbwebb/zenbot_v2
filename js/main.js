@@ -43,6 +43,11 @@ window.addEventListener('DOMContentLoaded', async () => {
         });
     });
 
+    document.getElementById('savedMeditationList').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-saved-meditation]');
+        if (button) UI.beginSavedMeditation(button.dataset.savedMeditation);
+    });
+
     guidanceSelect.addEventListener('change', () => {
         document.getElementById('intervalBellGroup').style.display =
             guidanceSelect.value === 'bells-only' ? 'block' : 'none';
@@ -91,6 +96,10 @@ window.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('pathDurationIncrease').addEventListener('click', () => {
         UI.adjustPathDuration(1);
     });
+    document.getElementById('pathCustomGuidanceToggle').addEventListener('click', () => {
+        const panel = document.getElementById('pathCustomGuidancePanel');
+        UI.setPathGuidanceOpen(panel.hidden);
+    });
 
     document.getElementById('continuePathBtn').addEventListener('click', () => {
         const stage = KB.currentPathStage();
@@ -101,6 +110,7 @@ window.addEventListener('DOMContentLoaded', async () => {
             duration,
             guidance: 'medium',
             pathStage: stage,
+            customGuidance: document.getElementById('pathCustomGuidance').value.trim(),
         });
     });
 
@@ -179,6 +189,18 @@ window.addEventListener('DOMContentLoaded', async () => {
             UI.showError('Import failed: ' + error.message);
         }
         e.target.value = '';
+    });
+    UI.prepareOfflinePracticeForm();
+    document.getElementById('offlinePracticeToggle').addEventListener('click', () => {
+        const open = document.getElementById('offlinePracticeForm').hidden;
+        UI.setOfflinePracticeFormOpen(open);
+    });
+    document.getElementById('offlinePracticeCancel').addEventListener('click', () => {
+        UI.setOfflinePracticeFormOpen(false);
+    });
+    document.getElementById('offlinePracticeForm').addEventListener('submit', (event) => {
+        event.preventDefault();
+        UI.logOfflinePractice();
     });
 
     // ----- teacher -----

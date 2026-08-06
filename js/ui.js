@@ -149,7 +149,63 @@ const UI = {
         } else {
             card.style.display = 'none';
         }
+        this.renderSavedMeditations();
         document.getElementById('homeReadingCard').style.display = 'none';
+    },
+
+    renderSavedMeditations() {
+        const list = document.getElementById('savedMeditationList');
+        if (!list || list.childElementCount) return;
+        for (const meditation of SAVED_MEDITATIONS) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'saved-meditation';
+            button.dataset.savedMeditation = meditation.id;
+            button.setAttribute('aria-label', `${meditation.title}, ${meditation.duration} minutes, available offline`);
+
+            const text = document.createElement('span');
+            text.className = 'saved-meditation-text';
+            const title = document.createElement('span');
+            title.className = 'saved-meditation-title';
+            title.textContent = meditation.title;
+            const focus = document.createElement('span');
+            focus.className = 'saved-meditation-focus';
+            focus.textContent = meditation.focus;
+            text.append(title, focus);
+
+            const duration = document.createElement('span');
+            duration.className = 'saved-meditation-duration';
+            duration.textContent = `${meditation.duration} min`;
+            const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            chevron.classList.add('saved-meditation-chevron');
+            chevron.setAttribute('viewBox', '0 0 24 24');
+            chevron.setAttribute('aria-hidden', 'true');
+            chevron.innerHTML = '<path d="m9 5.5 6.5 6.5L9 18.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+            button.append(text, duration, chevron);
+            list.appendChild(button);
+        }
+    },
+
+    beginSavedMeditation(id) {
+        const meditation = SAVED_MEDITATIONS.find(item => item.id === id);
+        if (!meditation) return;
+        ++this._genToken;
+        audioManager.stopPlayback();
+        this.activeSession = Journal.newSession({
+            topic: meditation.title,
+            duration: meditation.duration,
+            guidance: 'saved',
+            mode: 'saved',
+        });
+        this.activeScript = meditation.script;
+        this.resetScriptPanel();
+        document.getElementById('meditationScript').textContent = meditation.script;
+        audioManager.loadBundledMeditation(
+            meditation.audio,
+            { title: meditation.title },
+            meditation.duration * 60,
+        );
+        this.startSit();
     },
 
     setPathDuration(value, { save = true } = {}) {
@@ -167,6 +223,15 @@ const UI = {
         const input = document.getElementById('pathDurationInput');
         const current = Number(input.value) || Storage.getSettings().pathDuration || 10;
         return this.setPathDuration(current + delta);
+    },
+
+    setPathGuidanceOpen(open) {
+        const panel = document.getElementById('pathCustomGuidancePanel');
+        const toggle = document.getElementById('pathCustomGuidanceToggle');
+        panel.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.textContent = open ? 'Hide guidance' : 'Add guidance';
+        if (open) document.getElementById('pathCustomGuidance').focus();
     },
 
     showHomeReading() {
@@ -397,7 +462,7 @@ const UI = {
     },
 
     // ---------- prepare & generate ----------
-    async beginSession({ topic, duration, guidance, mode, pathStage }) {
+    async beginSession({ topic, duration, guidance, mode, pathStage, customGuidance }) {
         // Debounce accidental double-clicks — each call kicks off paid LLM work
         // (the _genToken guard discards the first result but not its cost).
         if (Date.now() - this._lastBeginAt < 1000) return;
@@ -419,6 +484,7 @@ const UI = {
             topic, duration, guidance,
             mode: isBells ? 'bells' : (pathStage ? 'path' : 'guided'),
             pathStage: pathStage ? pathStage.stage : null,
+            customGuidance,
         });
 
         // Prepare screen
@@ -452,7 +518,7 @@ const UI = {
             // 2. Pep talk — streams in (best effort; failures are non-fatal).
             const settings = Storage.getSettings();
             if (settings.anthropicKey || settings.openaiKey) {
-                const pep = Prompts.pepTalk({ topic, duration, passage, pathStage });
+                const pep = Prompts.pepTalk({ topic, duration, passage, pathStage, customGuidance });
                 LLM.stream({
                     system: pep.system,
                     user: pep.user,
@@ -478,7 +544,9 @@ const UI = {
                 statusText.textContent = 'Composing your sit…';
                 progressFill.style.width = '8%';
                 const technique = KB.matchTechnique(topic, pathStage ? pathStage.technique_key : null);
-                const promptParts = Prompts.meditationScript({ topic, duration, guidance, technique, pathStage, passage });
+                const promptParts = Prompts.meditationScript({
+                    topic, duration, guidance, technique, pathStage, passage, customGuidance,
+                });
                 const raw = await LLM.complete({
                     system: promptParts.system,
                     user: promptParts.user,
@@ -1027,11 +1095,12 @@ const UI = {
                     .map(k => k[0].toUpperCase() + s.ratings[k]);
                 if (parts.length) ratings = ' · ' + parts.join(' ');
             }
+            const offline = s.mode === 'offline' ? '<span class="session-offline"> · offline</span>' : '';
             item.innerHTML = `
                 <div class="session-head">
                     <span class="session-date">${dateStr}</span>
                     <span class="session-topic">${this.escapeHtml(s.topic || '')}</span>
-                    <span class="session-meta">${s.duration} min${ratings}</span>
+                    <span class="session-meta">${s.duration} min${ratings}${offline}</span>
                 </div>
                 <div class="session-body" style="display:none;"></div>`;
             const body = item.querySelector('.session-body');
@@ -1049,6 +1118,50 @@ const UI = {
                 body.style.display = body.style.display === 'none' ? 'block' : 'none';
             });
             list.appendChild(item);
+        }
+    },
+
+    prepareOfflinePracticeForm() {
+        const date = document.getElementById('offlinePracticeDate');
+        if (!date) return;
+        const today = Journal._localDay(new Date());
+        date.max = today;
+        if (!date.value) date.value = today;
+    },
+
+    setOfflinePracticeFormOpen(open) {
+        const form = document.getElementById('offlinePracticeForm');
+        const toggle = document.getElementById('offlinePracticeToggle');
+        form.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.textContent = open ? 'Close' : 'Log offline sit';
+        document.getElementById('offlinePracticeStatus').textContent = '';
+        if (open) {
+            this.prepareOfflinePracticeForm();
+            document.getElementById('offlinePracticeDate').focus();
+        }
+    },
+
+    logOfflinePractice() {
+        const date = document.getElementById('offlinePracticeDate').value;
+        const today = Journal._localDay(new Date());
+        const hadPracticeToday = Journal.hasMeditatedToday();
+        try {
+            const session = Journal.logOfflinePractice({
+                date,
+                duration: document.getElementById('offlinePracticeDuration').value,
+                topic: document.getElementById('offlinePracticeTopic').value,
+            });
+            this.setOfflinePracticeFormOpen(false);
+            document.getElementById('offlinePracticeDuration').value = '10';
+            document.getElementById('offlinePracticeTopic').value = '';
+            this.renderJournal();
+            this.renderPracticeWeek({
+                celebrateToday: !hadPracticeToday && Journal._localDay(session.date) === today,
+            });
+            document.getElementById('offlinePracticeStatus').textContent = 'Added to your practice history.';
+        } catch (error) {
+            document.getElementById('offlinePracticeStatus').textContent = error.message;
         }
     },
 

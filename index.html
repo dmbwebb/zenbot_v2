@@ -75,6 +75,14 @@
         </div>
       </div>
 
+      <section class="saved-section" aria-labelledby="savedMeditationsTitle">
+        <div class="saved-heading">
+          <h2 id="savedMeditationsTitle">Saved for offline</h2>
+          <span>Ready without Wi-Fi</span>
+        </div>
+        <div class="saved-list" id="savedMeditationList"></div>
+      </section>
+
       <form id="meditationForm">
         <div class="form-group">
           <label for="prompt">Topic</label>
@@ -133,9 +141,13 @@
         <div class="path-waypoints" id="pathWaypoints"></div>
       </div>
       <div class="path-practice-bar" id="pathPracticeBar" style="display: none;">
-        <div class="path-practice-text">
-          <span class="path-practice-stage" id="pathPracticeStage"></span>
-          <span class="path-practice-title" id="pathPracticeTitle"></span>
+        <div class="path-practice-summary">
+          <div class="path-practice-text">
+            <span class="path-practice-stage" id="pathPracticeStage"></span>
+            <span class="path-practice-title" id="pathPracticeTitle"></span>
+          </div>
+          <button type="button" class="text-btn path-guidance-toggle" id="pathCustomGuidanceToggle"
+                  aria-expanded="false" aria-controls="pathCustomGuidancePanel">Add guidance</button>
         </div>
         <div class="path-practice-controls">
           <div class="path-duration-stepper" role="group" aria-label="Retreat sit length">
@@ -150,6 +162,15 @@
                     aria-label="Increase retreat sit by one minute">+</button>
           </div>
           <button type="button" id="continuePathBtn" class="path-btn">Begin</button>
+        </div>
+        <div class="path-guidance-panel" id="pathCustomGuidancePanel" hidden>
+          <label for="pathCustomGuidance">Custom guidance <span class="label-soft">optional</span></label>
+          <p class="path-guidance-help" id="pathCustomGuidanceHelp">
+            Add an emphasis, instruction, or pacing preference for this sit.
+          </p>
+          <textarea id="pathCustomGuidance" rows="3" maxlength="500"
+                    aria-describedby="pathCustomGuidanceHelp"
+                    placeholder="Stay with body sensations; leave more silence between instructions."></textarea>
         </div>
       </div>
     </div>
@@ -286,7 +307,31 @@
         <div class="insights-box" id="insightsBox"><em>No notes yet — your teacher's notebook builds as you reflect after each sit.</em></div>
       </div>
       <div class="journal-section">
-        <h2 class="section-heading">Sessions</h2>
+        <div class="session-heading-row">
+          <h2 class="section-heading">Sessions</h2>
+          <button type="button" class="text-btn offline-practice-toggle" id="offlinePracticeToggle"
+                  aria-expanded="false" aria-controls="offlinePracticeForm">Log offline sit</button>
+        </div>
+        <form class="offline-practice-form" id="offlinePracticeForm" hidden>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="offlinePracticeDate">Date</label>
+              <input type="date" id="offlinePracticeDate" required>
+            </div>
+            <div class="form-group">
+              <label for="offlinePracticeDuration">Minutes</label>
+              <input type="number" id="offlinePracticeDuration" min="1" max="90" value="10" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="offlinePracticeTopic">Practice <span class="label-soft">optional</span></label>
+            <input type="text" id="offlinePracticeTopic" maxlength="120"
+                   placeholder="Silent sitting, group sit…">
+          </div>
+          <button type="submit">Add to journal</button>
+          <button type="button" class="text-btn offline-practice-cancel" id="offlinePracticeCancel">Cancel</button>
+        </form>
+        <p class="offline-practice-status" id="offlinePracticeStatus" role="status" aria-live="polite"></p>
         <div id="sessionList"></div>
       </div>
       <div class="journal-actions">
@@ -375,6 +420,7 @@
   <!-- Optional local secrets (gitignored; 404s harmlessly when absent) -->
   <script src="env.local.js"></script>
   <script src="js/config.js"></script>
+  <script src="js/saved-meditations.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/kb.js"></script>
   <script src="js/journal.js"></script>

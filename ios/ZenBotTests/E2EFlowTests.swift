@@ -65,6 +65,7 @@ final class E2EFlowTests: XCTestCase {
                         + '<suggestion>Shorter blocks tomorrow.</suggestion>';
                 }
                 if (usr.includes('Create a guided meditation script')) {
+                    window.__lastMeditationPrompt = usr;
                     return '<meditation_outline>stub</meditation_outline>'
                         + '<meditation_script>Settle into the posture.\\n[PAUSE 00:02]\\nReturn to the breath.</meditation_script>';
                 }
@@ -136,6 +137,9 @@ final class E2EFlowTests: XCTestCase {
             input.value = '5';
             input.dispatchEvent(new Event('change', { bubbles: true }));
             document.getElementById('duration').value = '7';
+            document.getElementById('pathCustomGuidanceToggle').click();
+            document.getElementById('pathCustomGuidance').value =
+                'Emphasize body sensations and leave more silence between instructions.';
             document.getElementById('continuePathBtn').click();
             return true;
         """)
@@ -145,6 +149,9 @@ final class E2EFlowTests: XCTestCase {
             return {
                 duration: UI.activeSession.duration,
                 mode: UI.activeSession.mode,
+                customGuidance: UI.activeSession.customGuidance,
+                customGuidanceInPrompt: window.__lastMeditationPrompt.includes(
+                    'Emphasize body sensations and leave more silence between instructions.'),
                 reading: document.getElementById('prepareReadingCard').style.display !== 'none',
                 counting: document.getElementById('startSitBtn').textContent.includes('·'),
                 stillBtn: document.getElementById('stillReadingBtn').style.display === 'block',
@@ -152,6 +159,10 @@ final class E2EFlowTests: XCTestCase {
         """) as! [String: Any]
         XCTAssertEqual(prep["duration"] as? Int, 5, "path sit must use the path card's duration, not the form's 7")
         XCTAssertEqual(prep["mode"] as? String, "path")
+        XCTAssertEqual(prep["customGuidance"] as? String,
+                       "Emphasize body sensations and leave more silence between instructions.")
+        XCTAssertEqual(prep["customGuidanceInPrompt"] as? Bool, true,
+                       "custom Path guidance must reach meditation generation")
         XCTAssertEqual(prep["reading"] as? Bool, true, "bundled readings should show before a path sit")
         XCTAssertEqual(prep["counting"] as? Bool, true, "auto-start countdown should be running")
         XCTAssertEqual(prep["stillBtn"] as? Bool, true, "'still reading' cancel should be offered")
@@ -278,6 +289,51 @@ final class E2EFlowTests: XCTestCase {
             XCTAssertTrue(weekVisible,
                           "practice ticks must remain visible on the \(screen) screen")
         }
+    }
+
+    func testOfflinePracticeFormUpdatesHistoryAndStreak() async throws {
+        let result = try await js("""
+            localStorage.clear();
+            UI.showScreen('journal');
+            const yesterdayDate = new Date();
+            yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+            const yesterday = Journal._localDay(yesterdayDate);
+            document.getElementById('offlinePracticeToggle').click();
+            document.getElementById('offlinePracticeDate').value = yesterday;
+            document.getElementById('offlinePracticeDuration').value = '22';
+            document.getElementById('offlinePracticeTopic').value = 'Airport sitting';
+            document.getElementById('offlinePracticeForm').requestSubmit();
+
+            const first = Storage.getJournal().sessions.at(-1);
+            Journal.logOfflinePractice({
+                date: Journal._localDay(new Date()), duration: 14, topic: ''
+            });
+            UI.renderJournal();
+            UI.renderPracticeWeek();
+            const lastTwoDays = [...document.querySelectorAll('#practiceDays .practice-day')].slice(-2);
+            return {
+                mode: first.mode,
+                topic: first.topic,
+                duration: first.duration,
+                day: Journal._localDay(first.date),
+                yesterday,
+                formClosed: document.getElementById('offlinePracticeForm').hidden,
+                historyMarked: document.querySelector('#sessionList .session-offline') !== null,
+                streak: Journal.stats().streak,
+                lastTwoComplete: lastTwoDays.every(day => day.classList.contains('is-complete')),
+                fallbackTopic: Storage.getJournal().sessions.at(-1).topic,
+            };
+        """) as! [String: Any]
+
+        XCTAssertEqual(result["mode"] as? String, "offline")
+        XCTAssertEqual(result["topic"] as? String, "Airport sitting")
+        XCTAssertEqual(result["duration"] as? Int, 22)
+        XCTAssertEqual(result["day"] as? String, result["yesterday"] as? String)
+        XCTAssertEqual(result["formClosed"] as? Bool, true)
+        XCTAssertEqual(result["historyMarked"] as? Bool, true)
+        XCTAssertEqual(result["streak"] as? Int, 2)
+        XCTAssertEqual(result["lastTwoComplete"] as? Bool, true)
+        XCTAssertEqual(result["fallbackTopic"] as? String, "Offline practice")
     }
 
     func testQuickStartDoesNotAutoStart() async throws {

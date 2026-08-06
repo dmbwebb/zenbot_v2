@@ -90,7 +90,7 @@ const Prompts = {
     },
 
     // ----- Guided meditation script -----
-    meditationScript({ topic, duration, guidance, technique, pathStage, passage }) {
+    meditationScript({ topic, duration, guidance, technique, pathStage, passage, customGuidance }) {
         const level = CONFIG.guidanceLevels[guidance] || CONFIG.guidanceLevels.medium;
         const nBlocks = level.blocks;
         const sentences = level.sentencesPerBlock;
@@ -107,6 +107,11 @@ const Prompts = {
 
         if (pathStage) {
             user += `## Retreat Path context\nThe practitioner is at stage ${pathStage.stage} of a progressive course: "${pathStage.title}" — ${pathStage.summary}\nGeneration hints for this stage: ${pathStage.session_guidance}\n\n`;
+        }
+        const custom = String(customGuidance || '').trim().slice(0, 500);
+        if (custom) {
+            user += `## Practitioner's custom guidance for this sit\n`;
+            user += `Use this requested emphasis or pacing preference when it is compatible with the Retreat Path stage and the script requirements:\n${JSON.stringify(custom)}\n\n`;
         }
         if (passage) {
             user += `## Reading they just saw before this sit\nThey were just shown this passage (themes: ${(passage.themes || []).join(', ')}). You may quietly echo one of its ideas in the guidance — never quote or reference it directly:\n"${passage.text}"\n\n`;
@@ -133,12 +138,16 @@ ${exampleStructure}
     },
 
     // ----- Pre-sit pep talk (streamed onto the Prepare screen) -----
-    pepTalk({ topic, duration, passage, pathStage }) {
+    pepTalk({ topic, duration, passage, pathStage, customGuidance }) {
         const settings = Storage.getSettings();
         let user = `${this.practitionerContext()}\n`;
         user += `The practitioner (${settings.userName}) is about to sit: "${topic}", ${duration} minutes.`;
         if (pathStage) {
             user += ` They are on stage ${pathStage.stage} of their course: "${pathStage.title}".`;
+        }
+        const custom = String(customGuidance || '').trim().slice(0, 500);
+        if (custom) {
+            user += ` Their own guidance request for this sit is: ${JSON.stringify(custom)}.`;
         }
         if (passage) {
             user += `\nThey are currently reading this passage on screen (themes: ${(passage.themes || []).join(', ')}):\n"${passage.text}"`;
