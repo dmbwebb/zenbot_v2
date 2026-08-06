@@ -96,6 +96,10 @@ window.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('pathDurationIncrease').addEventListener('click', () => {
         UI.adjustPathDuration(1);
     });
+    document.getElementById('pathCustomGuidanceToggle').addEventListener('click', () => {
+        const panel = document.getElementById('pathCustomGuidancePanel');
+        UI.setPathGuidanceOpen(panel.hidden);
+    });
 
     document.getElementById('continuePathBtn').addEventListener('click', () => {
         const stage = KB.currentPathStage();
@@ -106,6 +110,7 @@ window.addEventListener('DOMContentLoaded', async () => {
             duration,
             guidance: 'medium',
             pathStage: stage,
+            customGuidance: document.getElementById('pathCustomGuidance').value.trim(),
         });
     });
 

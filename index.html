@@ -141,9 +141,13 @@
         <div class="path-waypoints" id="pathWaypoints"></div>
       </div>
       <div class="path-practice-bar" id="pathPracticeBar" style="display: none;">
-        <div class="path-practice-text">
-          <span class="path-practice-stage" id="pathPracticeStage"></span>
-          <span class="path-practice-title" id="pathPracticeTitle"></span>
+        <div class="path-practice-summary">
+          <div class="path-practice-text">
+            <span class="path-practice-stage" id="pathPracticeStage"></span>
+            <span class="path-practice-title" id="pathPracticeTitle"></span>
+          </div>
+          <button type="button" class="text-btn path-guidance-toggle" id="pathCustomGuidanceToggle"
+                  aria-expanded="false" aria-controls="pathCustomGuidancePanel">Add guidance</button>
         </div>
         <div class="path-practice-controls">
           <div class="path-duration-stepper" role="group" aria-label="Retreat sit length">
@@ -158,6 +162,15 @@
                     aria-label="Increase retreat sit by one minute">+</button>
           </div>
           <button type="button" id="continuePathBtn" class="path-btn">Begin</button>
+        </div>
+        <div class="path-guidance-panel" id="pathCustomGuidancePanel" hidden>
+          <label for="pathCustomGuidance">Custom guidance <span class="label-soft">optional</span></label>
+          <p class="path-guidance-help" id="pathCustomGuidanceHelp">
+            Add an emphasis, instruction, or pacing preference for this sit.
+          </p>
+          <textarea id="pathCustomGuidance" rows="3" maxlength="500"
+                    aria-describedby="pathCustomGuidanceHelp"
+                    placeholder="Stay with body sensations; leave more silence between instructions."></textarea>
         </div>
       </div>
     </div>

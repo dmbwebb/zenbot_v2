@@ -225,6 +225,15 @@ const UI = {
         return this.setPathDuration(current + delta);
     },
 
+    setPathGuidanceOpen(open) {
+        const panel = document.getElementById('pathCustomGuidancePanel');
+        const toggle = document.getElementById('pathCustomGuidanceToggle');
+        panel.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.textContent = open ? 'Hide guidance' : 'Add guidance';
+        if (open) document.getElementById('pathCustomGuidance').focus();
+    },
+
     showHomeReading() {
         const passage = KB.pickReading(null);
         if (!passage) {
@@ -453,7 +462,7 @@ const UI = {
     },
 
     // ---------- prepare & generate ----------
-    async beginSession({ topic, duration, guidance, mode, pathStage }) {
+    async beginSession({ topic, duration, guidance, mode, pathStage, customGuidance }) {
         // Debounce accidental double-clicks — each call kicks off paid LLM work
         // (the _genToken guard discards the first result but not its cost).
         if (Date.now() - this._lastBeginAt < 1000) return;
@@ -475,6 +484,7 @@ const UI = {
             topic, duration, guidance,
             mode: isBells ? 'bells' : (pathStage ? 'path' : 'guided'),
             pathStage: pathStage ? pathStage.stage : null,
+            customGuidance,
         });
 
         // Prepare screen
@@ -508,7 +518,7 @@ const UI = {
             // 2. Pep talk — streams in (best effort; failures are non-fatal).
             const settings = Storage.getSettings();
             if (settings.anthropicKey || settings.openaiKey) {
-                const pep = Prompts.pepTalk({ topic, duration, passage, pathStage });
+                const pep = Prompts.pepTalk({ topic, duration, passage, pathStage, customGuidance });
                 LLM.stream({
                     system: pep.system,
                     user: pep.user,
@@ -534,7 +544,9 @@ const UI = {
                 statusText.textContent = 'Composing your sit…';
                 progressFill.style.width = '8%';
                 const technique = KB.matchTechnique(topic, pathStage ? pathStage.technique_key : null);
-                const promptParts = Prompts.meditationScript({ topic, duration, guidance, technique, pathStage, passage });
+                const promptParts = Prompts.meditationScript({
+                    topic, duration, guidance, technique, pathStage, passage, customGuidance,
+                });
                 const raw = await LLM.complete({
                     system: promptParts.system,
                     user: promptParts.user,

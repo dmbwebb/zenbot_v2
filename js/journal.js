@@ -1,7 +1,7 @@
 /* journal.js — practice journal domain logic: sessions, stats, streaks, path progress */
 
 const Journal = {
-    newSession({ topic, duration, guidance, mode, pathStage }) {
+    newSession({ topic, duration, guidance, mode, pathStage, customGuidance }) {
         return {
             id: 's' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
             date: new Date().toISOString(),
@@ -10,6 +10,7 @@ const Journal = {
             guidance,
             mode: mode || 'guided',     // 'guided' | 'bells' | 'talk' | 'path' | 'saved' | 'offline'
             pathStage: pathStage || null,
+            customGuidance: customGuidance || '',
             ratings: null,              // { concentration, mindfulness, effort } 1-5
             reflection: '',
             interview: [],              // post-sit interview: [{role: 'teacher'|'user', text}]

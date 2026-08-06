@@ -65,6 +65,7 @@ final class E2EFlowTests: XCTestCase {
                         + '<suggestion>Shorter blocks tomorrow.</suggestion>';
                 }
                 if (usr.includes('Create a guided meditation script')) {
+                    window.__lastMeditationPrompt = usr;
                     return '<meditation_outline>stub</meditation_outline>'
                         + '<meditation_script>Settle into the posture.\\n[PAUSE 00:02]\\nReturn to the breath.</meditation_script>';
                 }
@@ -136,6 +137,9 @@ final class E2EFlowTests: XCTestCase {
             input.value = '5';
             input.dispatchEvent(new Event('change', { bubbles: true }));
             document.getElementById('duration').value = '7';
+            document.getElementById('pathCustomGuidanceToggle').click();
+            document.getElementById('pathCustomGuidance').value =
+                'Emphasize body sensations and leave more silence between instructions.';
             document.getElementById('continuePathBtn').click();
             return true;
         """)
@@ -145,6 +149,9 @@ final class E2EFlowTests: XCTestCase {
             return {
                 duration: UI.activeSession.duration,
                 mode: UI.activeSession.mode,
+                customGuidance: UI.activeSession.customGuidance,
+                customGuidanceInPrompt: window.__lastMeditationPrompt.includes(
+                    'Emphasize body sensations and leave more silence between instructions.'),
                 reading: document.getElementById('prepareReadingCard').style.display !== 'none',
                 counting: document.getElementById('startSitBtn').textContent.includes('·'),
                 stillBtn: document.getElementById('stillReadingBtn').style.display === 'block',
@@ -152,6 +159,10 @@ final class E2EFlowTests: XCTestCase {
         """) as! [String: Any]
         XCTAssertEqual(prep["duration"] as? Int, 5, "path sit must use the path card's duration, not the form's 7")
         XCTAssertEqual(prep["mode"] as? String, "path")
+        XCTAssertEqual(prep["customGuidance"] as? String,
+                       "Emphasize body sensations and leave more silence between instructions.")
+        XCTAssertEqual(prep["customGuidanceInPrompt"] as? Bool, true,
+                       "custom Path guidance must reach meditation generation")
         XCTAssertEqual(prep["reading"] as? Bool, true, "bundled readings should show before a path sit")
         XCTAssertEqual(prep["counting"] as? Bool, true, "auto-start countdown should be running")
         XCTAssertEqual(prep["stillBtn"] as? Bool, true, "'still reading' cancel should be offered")
