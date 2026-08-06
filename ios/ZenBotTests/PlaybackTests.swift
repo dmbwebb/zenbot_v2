@@ -78,7 +78,7 @@ final class PlaybackTests: XCTestCase {
             localStorage.clear();
             UI.beginSavedMeditation('arriving-in-the-body');
             await new Promise(r => setTimeout(r, 2000));
-            const result = {
+            const playback = {
                 t: audioManager.player.currentTime,
                 duration: audioManager.player.duration,
                 paused: audioManager.player.paused,
@@ -87,7 +87,7 @@ final class PlaybackTests: XCTestCase {
                 mode: UI.activeSession?.mode,
             };
             audioManager.stopPlayback();
-            return result;
+            return playback;
             """,
             contentWorld: .page) as! [String: Any]
 
