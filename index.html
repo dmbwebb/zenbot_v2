@@ -294,7 +294,31 @@
         <div class="insights-box" id="insightsBox"><em>No notes yet — your teacher's notebook builds as you reflect after each sit.</em></div>
       </div>
       <div class="journal-section">
-        <h2 class="section-heading">Sessions</h2>
+        <div class="session-heading-row">
+          <h2 class="section-heading">Sessions</h2>
+          <button type="button" class="text-btn offline-practice-toggle" id="offlinePracticeToggle"
+                  aria-expanded="false" aria-controls="offlinePracticeForm">Log offline sit</button>
+        </div>
+        <form class="offline-practice-form" id="offlinePracticeForm" hidden>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="offlinePracticeDate">Date</label>
+              <input type="date" id="offlinePracticeDate" required>
+            </div>
+            <div class="form-group">
+              <label for="offlinePracticeDuration">Minutes</label>
+              <input type="number" id="offlinePracticeDuration" min="1" max="90" value="10" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="offlinePracticeTopic">Practice <span class="label-soft">optional</span></label>
+            <input type="text" id="offlinePracticeTopic" maxlength="120"
+                   placeholder="Silent sitting, group sit…">
+          </div>
+          <button type="submit">Add to journal</button>
+          <button type="button" class="text-btn offline-practice-cancel" id="offlinePracticeCancel">Cancel</button>
+        </form>
+        <p class="offline-practice-status" id="offlinePracticeStatus" role="status" aria-live="polite"></p>
         <div id="sessionList"></div>
       </div>
       <div class="journal-actions">

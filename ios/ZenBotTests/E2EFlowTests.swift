@@ -280,6 +280,51 @@ final class E2EFlowTests: XCTestCase {
         }
     }
 
+    func testOfflinePracticeFormUpdatesHistoryAndStreak() async throws {
+        let result = try await js("""
+            localStorage.clear();
+            UI.showScreen('journal');
+            const yesterdayDate = new Date();
+            yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+            const yesterday = Journal._localDay(yesterdayDate);
+            document.getElementById('offlinePracticeToggle').click();
+            document.getElementById('offlinePracticeDate').value = yesterday;
+            document.getElementById('offlinePracticeDuration').value = '22';
+            document.getElementById('offlinePracticeTopic').value = 'Airport sitting';
+            document.getElementById('offlinePracticeForm').requestSubmit();
+
+            const first = Storage.getJournal().sessions.at(-1);
+            Journal.logOfflinePractice({
+                date: Journal._localDay(new Date()), duration: 14, topic: ''
+            });
+            UI.renderJournal();
+            UI.renderPracticeWeek();
+            const lastTwoDays = [...document.querySelectorAll('#practiceDays .practice-day')].slice(-2);
+            return {
+                mode: first.mode,
+                topic: first.topic,
+                duration: first.duration,
+                day: Journal._localDay(first.date),
+                yesterday,
+                formClosed: document.getElementById('offlinePracticeForm').hidden,
+                historyMarked: document.querySelector('#sessionList .session-offline') !== null,
+                streak: Journal.stats().streak,
+                lastTwoComplete: lastTwoDays.every(day => day.classList.contains('is-complete')),
+                fallbackTopic: Storage.getJournal().sessions.at(-1).topic,
+            };
+        """) as! [String: Any]
+
+        XCTAssertEqual(result["mode"] as? String, "offline")
+        XCTAssertEqual(result["topic"] as? String, "Airport sitting")
+        XCTAssertEqual(result["duration"] as? Int, 22)
+        XCTAssertEqual(result["day"] as? String, result["yesterday"] as? String)
+        XCTAssertEqual(result["formClosed"] as? Bool, true)
+        XCTAssertEqual(result["historyMarked"] as? Bool, true)
+        XCTAssertEqual(result["streak"] as? Int, 2)
+        XCTAssertEqual(result["lastTwoComplete"] as? Bool, true)
+        XCTAssertEqual(result["fallbackTopic"] as? String, "Offline practice")
+    }
+
     func testQuickStartDoesNotAutoStart() async throws {
         try await js("""
             document.getElementById('prompt').value = 'the breath';

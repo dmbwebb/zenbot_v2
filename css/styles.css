@@ -186,6 +186,7 @@ label {
 input[type="text"],
 input[type="password"],
 input[type="number"],
+input[type="date"],
 select {
   width: 100%;
   padding: 0.75rem 1rem;
@@ -202,6 +203,7 @@ select {
 input[type="text"]:focus,
 input[type="password"]:focus,
 input[type="number"]:focus,
+input[type="date"]:focus,
 select:focus {
   outline: none;
   border-color: var(--accent-sage);
@@ -1617,6 +1619,74 @@ textarea:focus {
 .session-item {
   border-bottom: 1px solid rgba(44, 44, 44, 0.06);
   padding: var(--space-sm) 0;
+}
+
+.session-heading-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  border-bottom: 1px solid rgba(44, 44, 44, 0.07);
+}
+
+.session-heading-row .section-heading {
+  flex: 1;
+  margin-right: 0;
+  border-bottom: 0;
+}
+
+.offline-practice-toggle {
+  min-height: 44px;
+  flex: 0 0 auto;
+  color: var(--accent-sage-dark);
+}
+
+.offline-practice-form {
+  margin: 0 0 var(--space-md);
+  padding: var(--space-lg);
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+}
+
+.offline-practice-form[hidden] {
+  display: none;
+}
+
+.offline-practice-form .form-group {
+  margin-bottom: var(--space-md);
+}
+
+.offline-practice-cancel {
+  display: block;
+  min-height: 44px;
+  margin: var(--space-xs) auto 0;
+}
+
+.offline-practice-status {
+  min-height: 1.3em;
+  margin: 0 0 var(--space-xs);
+  color: var(--accent-sage-dark);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.session-offline {
+  color: var(--accent-sage-dark);
+}
+
+@media (max-width: 380px) {
+  .session-heading-row {
+    align-items: flex-end;
+  }
+
+  .offline-practice-toggle {
+    max-width: 9rem;
+    line-height: 1.35;
+  }
+
+  .offline-practice-form .form-row {
+    flex-direction: column;
+    gap: 0;
+  }
 }
 
 .session-head {

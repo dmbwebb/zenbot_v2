@@ -1083,11 +1083,12 @@ const UI = {
                     .map(k => k[0].toUpperCase() + s.ratings[k]);
                 if (parts.length) ratings = ' · ' + parts.join(' ');
             }
+            const offline = s.mode === 'offline' ? '<span class="session-offline"> · offline</span>' : '';
             item.innerHTML = `
                 <div class="session-head">
                     <span class="session-date">${dateStr}</span>
                     <span class="session-topic">${this.escapeHtml(s.topic || '')}</span>
-                    <span class="session-meta">${s.duration} min${ratings}</span>
+                    <span class="session-meta">${s.duration} min${ratings}${offline}</span>
                 </div>
                 <div class="session-body" style="display:none;"></div>`;
             const body = item.querySelector('.session-body');
@@ -1105,6 +1106,50 @@ const UI = {
                 body.style.display = body.style.display === 'none' ? 'block' : 'none';
             });
             list.appendChild(item);
+        }
+    },
+
+    prepareOfflinePracticeForm() {
+        const date = document.getElementById('offlinePracticeDate');
+        if (!date) return;
+        const today = Journal._localDay(new Date());
+        date.max = today;
+        if (!date.value) date.value = today;
+    },
+
+    setOfflinePracticeFormOpen(open) {
+        const form = document.getElementById('offlinePracticeForm');
+        const toggle = document.getElementById('offlinePracticeToggle');
+        form.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.textContent = open ? 'Close' : 'Log offline sit';
+        document.getElementById('offlinePracticeStatus').textContent = '';
+        if (open) {
+            this.prepareOfflinePracticeForm();
+            document.getElementById('offlinePracticeDate').focus();
+        }
+    },
+
+    logOfflinePractice() {
+        const date = document.getElementById('offlinePracticeDate').value;
+        const today = Journal._localDay(new Date());
+        const hadPracticeToday = Journal.hasMeditatedToday();
+        try {
+            const session = Journal.logOfflinePractice({
+                date,
+                duration: document.getElementById('offlinePracticeDuration').value,
+                topic: document.getElementById('offlinePracticeTopic').value,
+            });
+            this.setOfflinePracticeFormOpen(false);
+            document.getElementById('offlinePracticeDuration').value = '10';
+            document.getElementById('offlinePracticeTopic').value = '';
+            this.renderJournal();
+            this.renderPracticeWeek({
+                celebrateToday: !hadPracticeToday && Journal._localDay(session.date) === today,
+            });
+            document.getElementById('offlinePracticeStatus').textContent = 'Added to your practice history.';
+        } catch (error) {
+            document.getElementById('offlinePracticeStatus').textContent = error.message;
         }
     },
 

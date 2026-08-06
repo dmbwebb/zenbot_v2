@@ -8,7 +8,7 @@ const Journal = {
             topic,
             duration,
             guidance,
-            mode: mode || 'guided',     // 'guided' | 'bells' | 'talk' | 'path'
+            mode: mode || 'guided',     // 'guided' | 'bells' | 'talk' | 'path' | 'saved' | 'offline'
             pathStage: pathStage || null,
             ratings: null,              // { concentration, mindfulness, effort } 1-5
             reflection: '',
@@ -114,6 +114,37 @@ const Journal = {
             day.setDate(day.getDate() - 1);
         }
         return { sits: done.length, totalMinutes, streak };
+    },
+
+    logOfflinePractice({ date, duration, topic }) {
+        const parts = String(date || '').split('-').map(Number);
+        if (parts.length !== 3 || parts.some(n => !Number.isInteger(n))) {
+            throw new Error('Choose the date you practiced.');
+        }
+        const practicedAt = new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0, 0);
+        if (practicedAt.getFullYear() !== parts[0] || practicedAt.getMonth() !== parts[1] - 1 ||
+            practicedAt.getDate() !== parts[2]) {
+            throw new Error('Choose a valid practice date.');
+        }
+        const today = new Date();
+        today.setHours(12, 0, 0, 0);
+        if (practicedAt > today) throw new Error('Practice dates cannot be in the future.');
+
+        const minutes = Math.round(Number(duration));
+        if (!Number.isFinite(minutes) || minutes < 1 || minutes > 90) {
+            throw new Error('Enter a duration from 1 to 90 minutes.');
+        }
+
+        const session = this.newSession({
+            topic: String(topic || '').trim() || 'Offline practice',
+            duration: minutes,
+            guidance: 'offline',
+            mode: 'offline',
+        });
+        session.date = practicedAt.toISOString();
+        session.completed = true;
+        this.saveSession(session);
+        return session;
     },
 
     // ----- Retreat Path -----

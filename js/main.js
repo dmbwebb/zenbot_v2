@@ -185,6 +185,18 @@ window.addEventListener('DOMContentLoaded', async () => {
         }
         e.target.value = '';
     });
+    UI.prepareOfflinePracticeForm();
+    document.getElementById('offlinePracticeToggle').addEventListener('click', () => {
+        const open = document.getElementById('offlinePracticeForm').hidden;
+        UI.setOfflinePracticeFormOpen(open);
+    });
+    document.getElementById('offlinePracticeCancel').addEventListener('click', () => {
+        UI.setOfflinePracticeFormOpen(false);
+    });
+    document.getElementById('offlinePracticeForm').addEventListener('submit', (event) => {
+        event.preventDefault();
+        UI.logOfflinePractice();
+    });
 
     // ----- teacher -----
     document.getElementById('chatForm').addEventListener('submit', (e) => {
