@@ -64,6 +64,8 @@ html {
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* Keep one-finger scrolling while excluding page pinch-zoom. */
+  touch-action: pan-x pan-y;
 }
 
 body {

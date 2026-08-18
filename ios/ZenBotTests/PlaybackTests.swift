@@ -18,7 +18,9 @@ final class PlaybackTests: XCTestCase {
         config.setURLSchemeHandler(BundleSchemeHandler(), forURLScheme: "zenbot")
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
-        webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 844), configuration: config)
+        webView = WebView.makeWebView(
+            frame: CGRect(x: 0, y: 0, width: 390, height: 844),
+            configuration: config)
 
         // The webview must be in a window for media playback to run normally.
         let window = UIWindow(frame: webView.frame)
@@ -68,6 +70,31 @@ final class PlaybackTests: XCTestCase {
         XCTAssertEqual(mediaError, 0, "media element error (transport: \(transport))")
         XCTAssertGreaterThan(t, 1.5,
             "playhead stalled at \(t)s after 3s of playback (transport: \(transport)) — the iPhone 0.2s bug")
+    }
+
+    /// Page zoom stays locked in both the bundled web policy and native wrapper,
+    /// without disabling the scroll view or its one-finger pan gesture.
+    func testPageZoomDisabledWhileScrollingRemainsEnabled() async throws {
+        XCTAssertFalse(webView.configuration.ignoresViewportScaleLimits)
+        XCTAssertFalse(webView.scrollView.pinchGestureRecognizer?.isEnabled ?? false)
+        XCTAssertTrue(webView.scrollView.isScrollEnabled)
+        XCTAssertTrue(webView.scrollView.panGestureRecognizer.isEnabled)
+
+        let policy = try await webView.evaluateJavaScript(
+            """
+            (() => {
+                const viewport = document.querySelector('meta[name="viewport"]')?.content || '';
+                return {
+                    viewport,
+                    touchAction: getComputedStyle(document.documentElement).touchAction,
+                };
+            })()
+            """) as! [String: String]
+
+        let viewport = policy["viewport"] ?? ""
+        XCTAssertTrue(viewport.contains("maximum-scale=1.0"))
+        XCTAssertTrue(viewport.contains("user-scalable=no"))
+        XCTAssertEqual(policy["touchAction"], "pan-x pan-y")
     }
 
     /// Saved meditations must load from the private app bundle, not the network,
