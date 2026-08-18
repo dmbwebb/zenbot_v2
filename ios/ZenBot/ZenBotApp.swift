@@ -61,6 +61,17 @@ final class AudioSessionBridge: NSObject, WKScriptMessageHandler {
 }
 
 struct WebView: UIViewRepresentable {
+    static func makeWebView(frame: CGRect = .zero,
+                            configuration: WKWebViewConfiguration) -> WKWebView {
+        // The bundled viewport already fixes its scale at 1. Keep that policy in
+        // force inside WKWebView and block its native pinch recognizer as a second
+        // boundary. Panning remains enabled for normal page scrolling.
+        configuration.ignoresViewportScaleLimits = false
+        let webView = WKWebView(frame: frame, configuration: configuration)
+        webView.scrollView.pinchGestureRecognizer?.isEnabled = false
+        return webView
+    }
+
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(BundleSchemeHandler(), forURLScheme: "zenbot")
@@ -68,7 +79,7 @@ struct WebView: UIViewRepresentable {
         config.mediaTypesRequiringUserActionForPlayback = []
         config.userContentController.add(context.coordinator, name: "zenbotAudio")
 
-        let webView = WKWebView(frame: .zero, configuration: config)
+        let webView = Self.makeWebView(configuration: config)
         webView.isOpaque = false
         webView.backgroundColor = UIColor(red: 0.965, green: 0.957, blue: 0.941, alpha: 1) // #F6F4F0
         webView.scrollView.contentInsetAdjustmentBehavior = .never
