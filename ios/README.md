@@ -1,4 +1,8 @@
-# ZenBot iOS (TestFlight wrapper)
+# Aware iOS (TestFlight wrapper)
+
+Formerly ZenBot: the home-screen name (`CFBundleDisplayName`) is now **Aware**, but the
+Xcode project, scheme, targets, bundle ID `com.duncanwebb.zenbot`, and the App Store Connect
+record keep the `ZenBot` name.
 
 SwiftUI + WKWebView shell that bundles the web app (including the private
 `kb/readings.json`) and adds what a PWA can't do on iOS: **audio keeps playing with

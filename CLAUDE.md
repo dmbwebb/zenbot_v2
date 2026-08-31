@@ -1,7 +1,7 @@
-# ZenBot Project Guide
+# Aware Project Guide
 
 ## Project Overview
-ZenBot v3 is a personal AI meditation guide grounded in Joseph Goldstein's *The Experience
+Aware (formerly ZenBot — renamed in v3.12; only the user-facing name changed, while the repo, bundle ID `com.duncanwebb.zenbot`, xcodegen project/scheme/target names, `zenbot://` scheme, localStorage keys, and the `zenbot-cache-vN` prefix all keep `zenbot`) is a personal AI meditation guide grounded in Joseph Goldstein's *The Experience
 of Insight*. Browser-only (no backend): Claude generates vipassana-style guided meditations,
 GPT Audio 1.5 voices them by default (with ElevenLabs available), a cumulative practice journal feeds every prompt, and a curated
 knowledge base distilled from the book grounds the teaching voice.

@@ -1,4 +1,6 @@
-# ZenBot — Insight Meditation Guide
+# Aware — Insight Meditation Guide
+
+Formerly ZenBot (renamed in v3.12). Only the user-facing name changed: the repository, GitHub Pages path, iOS bundle ID and Xcode project/scheme, the `zenbot://` scheme, and localStorage keys keep the `zenbot` name.
 
 A personal meditation guide in the spirit of Joseph Goldstein's *The Experience of Insight*.
 Generates precise, vipassana-style guided meditations with Claude, speaks them with an

@@ -262,7 +262,7 @@ class AudioManager {
         try {
             navigator.mediaSession.metadata = new MediaMetadata({
                 title: (meta && meta.title) || 'Meditation',
-                artist: 'ZenBot',
+                artist: 'Aware',
                 artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }],
             });
             navigator.mediaSession.setActionHandler('play', () => this.player.play());

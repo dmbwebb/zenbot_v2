@@ -14,7 +14,7 @@ One practitioner: Duncan, meditating at home on his phone (iOS PWA/WKWebView wra
 
 ## Product Purpose
 
-ZenBot is a personal AI meditation guide grounded in Joseph Goldstein's *The Experience of Insight*. It generates precise vipassana-style guided meditations, voices them, frames each sit with a reading and a personal word from "the teacher," and keeps a cumulative practice journal so every session builds on the last. The Retreat Path turns the book's retreat instruction sequence into a long progressive course. Success is a sustained daily practice that deepens over months.
+Aware (formerly ZenBot; renamed in v3.12, internal identifiers unchanged) is a personal AI meditation guide grounded in Joseph Goldstein's *The Experience of Insight*. It generates precise vipassana-style guided meditations, voices them, frames each sit with a reading and a personal word from "the teacher," and keeps a cumulative practice journal so every session builds on the last. The Retreat Path turns the book's retreat instruction sequence into a long progressive course. Success is a sustained daily practice that deepens over months.
 
 ## Positioning
 

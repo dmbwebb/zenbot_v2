@@ -155,7 +155,7 @@ const Storage = {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         const stamp = new Date().toISOString().slice(0, 10);
-        a.download = `zenbot_journal_${stamp}.json`;
+        a.download = `aware_journal_${stamp}.json`;
         a.click();
         URL.revokeObjectURL(a.href);
     },
@@ -163,7 +163,7 @@ const Storage = {
     importJournal(jsonText) {
         const data = JSON.parse(jsonText);
         if (!data || !Array.isArray(data.sessions)) {
-            throw new Error('Not a valid ZenBot journal file');
+            throw new Error('Not a valid Aware journal file');
         }
         const normalized = this._normalizeJournal(data);
         this.saveJournal(normalized);
