@@ -167,6 +167,36 @@ ${exampleStructure}
         return { system: this.teacherSystem(), user };
     },
 
+    reflectionInterviewTurnGuide(session) {
+        const priorQuestions = (session.interview || [])
+            .filter(turn => turn.role === 'teacher')
+            .length;
+        if (priorQuestions >= CONFIG.interviewMaxQuestions) {
+            return `## Turn decision
+The question limit has been reached. Return exactly one <closing> section and nothing else.`;
+        }
+
+        const questionNumber = priorQuestions + 1;
+        const hasWrittenReflection = Boolean(String(session.reflection || '').trim());
+        let turnDirection;
+        if (priorQuestions > 0) {
+            turnDirection = `Follow-up question ${questionNumber} of up to ${CONFIG.interviewMaxQuestions}: begin from the practitioner's latest answer. Deepen the current thread when it contains an unresolved observation. Shift to a different supported lens only when that thread is clear, exhausted, or unproductive.`;
+        } else if (hasWrittenReflection) {
+            turnDirection = `First question (${questionNumber} of up to ${CONFIG.interviewMaxQuestions}): anchor it to the most specific practice event in the written reflection. Choose the detail whose clarification would matter most for practice.`;
+        } else {
+            turnDirection = `First question (${questionNumber} of up to ${CONFIG.interviewMaxQuestions}): No written reflection was provided. Ask for one concrete moment from the sit that the practitioner can describe from direct experience.`;
+        }
+
+        return `## Choosing this question
+${turnDirection}
+
+Before writing, silently identify the concrete practice evidence in the practitioner's latest message and review the observational purpose of every earlier question in the conversation. The next question must be supported by what the practitioner actually reported.
+
+Possible inquiry lenses include the object's sensory qualities or boundaries; movements of attention; arising, passing, or changing; reactivity to pleasant or unpleasant experience; the effects of effort or intention; and the direct experience of a hindrance. This is a menu, not a checklist. Never introduce a lens merely for variety.
+
+Diversity means changing the observational purpose and, where natural, the sentence shape — not synonym swaps or random topic changes. Do not repeat an earlier question's substantive purpose or opening phrase. Do not use a generic prompt such as "What did you notice?", "How did that feel?", or "Can you say more?" If the report is already clear enough for useful teaching, close instead of manufacturing another question.`;
+    },
+
     // ----- Post-sit interview (chat turns after the written reflection) -----
     reflectionInterview({ session }) {
         let system = this.teacherSystem();
@@ -179,6 +209,7 @@ Rules for every turn:
 - If they ask you something, answer it briefly inside your turn, then either ask your question or close.
 - Ask at most ${CONFIG.interviewMaxQuestions} questions across the whole interview — fewer when the picture is already clear.
 - <closing>: 2-4 sentences that end the interview. Receive what happened without judgment — restlessness, dullness and doubt are objects of practice, not failures. Point to the single most useful way of seeing what they described. No question.`;
+        system += `\n\n${this.reflectionInterviewTurnGuide(session)}`;
         system += `\n\n${this.practitionerContext()}`;
         system += `\n## The sit just completed
 Topic: "${session.topic}" · ${session.duration} min · guidance: ${session.guidance}${session.pathStage ? ' · path stage ' + session.pathStage : ''}`;
