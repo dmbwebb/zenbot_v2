@@ -14,6 +14,7 @@ const Journal = {
             ratings: null,              // { concentration, mindfulness, effort } 1-5
             reflection: '',
             interview: [],              // post-sit interview: [{role: 'teacher'|'user', text}]
+            interviewPlan: null,        // v3.14: {v, opener, alternates, pith} — see Prompts.planInterview
             teacherResponse: '',
             suggestion: '',
             completed: false,
@@ -41,10 +42,12 @@ const Journal = {
     },
 
     // Recent context for prompts: last few completed sessions with reflections.
-    recentContext(n = 3) {
+    // excludeId: leave out the sit in progress (it is saved as completed before its
+    // interview starts, and would otherwise show up as a "past" sit).
+    recentContext(n = 3, { excludeId = null } = {}) {
         const journal = Storage.getJournal();
         const recent = journal.sessions
-            .filter(s => s.completed && (s.reflection || s.ratings))
+            .filter(s => s.completed && (s.reflection || s.ratings) && s.id !== excludeId)
             .slice(-n);
         return {
             insights: journal.insights,
@@ -59,6 +62,51 @@ const Journal = {
             })),
             totalSits: journal.sessions.filter(s => s.completed).length,
         };
+    },
+
+    // ----- Interview history (v3.14) -----
+    // The post-sit interview must not repeat itself across days, so the prompt is
+    // fed what the teacher actually asked, closed with, and suggested recently.
+    // All lists are newest first and skip the sit in progress (excludeId).
+    _pastSessions(excludeId) {
+        return Storage.getJournal().sessions
+            .filter(s => s.id !== excludeId)
+            .slice()
+            .reverse();
+    },
+
+    recentTeacherQuestions({ limit = 12, excludeId = null } = {}) {
+        const out = [];
+        for (const s of this._pastSessions(excludeId)) {
+            if (out.length >= limit) break;
+            const asked = (s.interview || []).filter(m => m && m.role === 'teacher' && m.text);
+            for (let i = asked.length - 1; i >= 0 && out.length < limit; i--) {
+                out.push({ date: String(s.date || '').slice(0, 10), text: String(asked[i].text).trim() });
+            }
+        }
+        return out;
+    },
+
+    // Opening moves (Prompts.INTERVIEW_MOVES keys) used by recent interviews.
+    recentInterviewOpeners({ limit = 6, excludeId = null } = {}) {
+        return this._pastSessions(excludeId)
+            .filter(s => s.interviewPlan && s.interviewPlan.opener)
+            .slice(0, limit)
+            .map(s => s.interviewPlan.opener);
+    },
+
+    recentTeacherClosings({ limit = 3, excludeId = null } = {}) {
+        return this._pastSessions(excludeId)
+            .filter(s => s.teacherResponse)
+            .slice(0, limit)
+            .map(s => String(s.teacherResponse).trim());
+    },
+
+    recentSuggestions({ limit = 3, excludeId = null } = {}) {
+        return this._pastSessions(excludeId)
+            .filter(s => s.completed && s.suggestion)
+            .slice(0, limit)
+            .map(s => ({ date: String(s.date || '').slice(0, 10), text: String(s.suggestion).trim() }));
     },
 
     _localDay(d) {
