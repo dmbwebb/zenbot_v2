@@ -744,6 +744,9 @@ const UI = {
         session.ratings = this.readRatings();
         session.completed = true;
         session.interview = [];
+        // Fix the interview's opening move now, so every turn and retry works
+        // from the same plan and it persists with the first save below.
+        session.interviewPlan = Prompts.planInterview(session);
         const celebrateToday = session.mode !== 'talk' && !Journal.hasMeditatedToday();
 
         // The sit counts NOW — an abandoned interview must not lose the session
