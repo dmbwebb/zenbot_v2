@@ -14,7 +14,7 @@ const Journal = {
             ratings: null,              // { concentration, mindfulness, effort } 1-5
             reflection: '',
             interview: [],              // post-sit interview: [{role: 'teacher'|'user', text}]
-            interviewPlan: null,        // v3.14: {v, opener, alternates, pith} — see Prompts.planInterview
+            interviewPlan: null,        // v3.15: {v, opener, alternates, angles, pith} — see Prompts.planInterview
             teacherResponse: '',
             suggestion: '',
             completed: false,
@@ -93,6 +93,15 @@ const Journal = {
             .filter(s => s.interviewPlan && s.interviewPlan.opener)
             .slice(0, limit)
             .map(s => s.interviewPlan.opener);
+    },
+
+    // First-turn inquiry angles used by recent v3.15 interviews. Older plans
+    // have no angles and are simply absent from the rotation history.
+    recentInterviewAngles({ limit = 6, excludeId = null } = {}) {
+        return this._pastSessions(excludeId)
+            .filter(s => s.interviewPlan && Array.isArray(s.interviewPlan.angles) && s.interviewPlan.angles[0])
+            .slice(0, limit)
+            .map(s => s.interviewPlan.angles[0]);
     },
 
     recentTeacherClosings({ limit = 3, excludeId = null } = {}) {
