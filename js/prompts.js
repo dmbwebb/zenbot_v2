@@ -145,6 +145,58 @@ function interviewMove(key) {
     return INTERVIEW_MOVES.find(m => m.key === key) || null;
 }
 
+/* v3.15: the move chooses what the teacher investigates; the angle chooses how
+   the question makes the practitioner investigate it. Keeping these as
+   independent, rotated axes prevents a varied topic from collapsing back into
+   the same "what did you notice?" interview every day. These are instructions,
+   not sample questions, so the model has no fixed sentence to imitate. */
+const INTERVIEW_ANGLES = [
+    {
+        key: 'sequence',
+        name: 'Reconstruct the transition',
+        instruction: 'locate the hinge between two moments: the last instant before something changed and the first instant after. Ask about one side of that hinge, not the whole chronology.',
+    },
+    {
+        key: 'discriminate',
+        name: 'Make a distinction',
+        instruction: 'offer two concrete, plausible readings of one moment and ask which was closer, while leaving room for neither. The alternatives must come from their report, not from invention.',
+    },
+    {
+        key: 'exception',
+        name: 'Find the exception',
+        instruction: 'look for one moment when the pattern they described briefly did not hold. Ask what was different in that exception, without implying that it was better.',
+    },
+    {
+        key: 'agency',
+        name: 'Question agency',
+        instruction: 'ask whether a shift was deliberately done or simply happened: did they bring attention back, release effort, or notice the return already under way?',
+    },
+    {
+        key: 'without_label',
+        name: 'Remove the label',
+        instruction: 'take one summary word they used and temporarily set it aside. Ask what observable sensations, images, words, impulses, or changes remain without that label.',
+    },
+    {
+        key: 'absence',
+        name: 'Notice what was absent',
+        instruction: 'at one clearly reported moment, ask what expected feature was missing: strain without aversion, thought without a thinker, sound without resistance, or another distinction their report supports.',
+    },
+    {
+        key: 'surprise',
+        name: 'Test the surprise',
+        instruction: 'identify the part of the sit least explained by their overall account and ask what happened there. Do not ask vaguely what surprised them.',
+    },
+    {
+        key: 'object_relation',
+        name: 'Separate object and relationship',
+        instruction: 'distinguish what was experienced from how the mind met it. Ask which changed first, or whether one changed while the other stayed the same.',
+    },
+];
+
+function interviewAngle(key) {
+    return INTERVIEW_ANGLES.find(a => a.key === key) || null;
+}
+
 // Words in a reflection that point at a hindrance or a verdict about the sit.
 const HINDRANCE_WORDS = /\b(restless(?:ness)?|agitat\w*|fidget\w*|bored|boredom|dull(?:ness)?|sleepy|sleepiness|drows\w*|nodding|foggy|fog|doubt\w*|pointless|wanting|craving|desire|irritat\w*|annoy\w*|frustrat\w*|anger|angry|anxious|anxiety|worr\w+|planning|pain(?:ful)?|ache|aching|tight(?:ness)?|tense|tension)\b/gi;
 const VERDICT_WORDS = /\b(bad|poor|good|great|terrible|awful|nothing happened|useless|failed|failure|wasted|couldn't|could not|didn't work|hard|difficult|easy|better|worse|best|worst|struggled|struggle|frustrating|boring|calm sit|deep|shallow)\b/i;
@@ -362,6 +414,7 @@ ${exampleStructure}
             recentSessions: recent.recentSessions,
             lastSuggestion: Journal.recentSuggestions({ limit: 1, excludeId: session.id })[0] || null,
             recentOpeners: Journal.recentInterviewOpeners({ excludeId: session.id }),
+            recentAngles: Journal.recentInterviewAngles({ excludeId: session.id }),
             recentQuestions: Journal.recentTeacherQuestions({ excludeId: session.id }),
             recentClosings: Journal.recentTeacherClosings({ excludeId: session.id }),
         };
@@ -392,8 +445,9 @@ ${exampleStructure}
 
     // Choose the opening move for this sit's interview. Deterministic per sit
     // (seeded by the session id), restricted to moves that fit the report, and
-    // skipping the moves recent interviews opened with. The plan is stored on
-    // the session so every turn — and every retry — works from the same plan.
+    // skipping the moves and first-turn inquiry angles used recently. The plan
+    // is stored on the session so every turn — and every retry — works from the
+    // same three distinct angles.
     planInterview(session, ctx = this._interviewContext(session)) {
         const rand = seededRandom(`${session.id || ''}|${ctx.sits}`);
         const fitting = INTERVIEW_MOVES.filter(m => m.fits(ctx));
@@ -405,7 +459,14 @@ ${exampleStructure}
         const alternates = seededShuffle(usable.filter(m => m.key !== opener.key), rand)
             .slice(0, 2)
             .map(m => m.key);
-        return { v: 1, opener: opener.key, alternates, pith: this._pithLine(rand) };
+        const recentAngles = ctx.recentAngles || [];
+        let anglePool = INTERVIEW_ANGLES.filter(a => !recentAngles.slice(0, 4).includes(a.key));
+        if (anglePool.length < 3) {
+            anglePool = INTERVIEW_ANGLES.filter(a => !recentAngles.slice(0, 2).includes(a.key));
+        }
+        if (anglePool.length < 3) anglePool = INTERVIEW_ANGLES;
+        const angles = seededShuffle(anglePool, rand).slice(0, CONFIG.interviewMaxQuestions).map(a => a.key);
+        return { v: 2, opener: opener.key, alternates, angles, pith: this._pithLine(rand) };
     },
 
     sitContextBlock(session, ctx) {
@@ -456,13 +517,17 @@ The question limit has been reached. Return exactly one <closing> section and no
 
         const opener = interviewMove(plan.opener) || INTERVIEW_MOVES[0];
         const alternates = (plan.alternates || []).map(interviewMove).filter(Boolean);
+        const plannedAngles = Array.isArray(plan.angles) && plan.angles.length
+            ? plan.angles
+            : this.planInterview(session, ctx).angles;
+        const angle = interviewAngle(plannedAngles[priorQuestions]) || INTERVIEW_ANGLES[priorQuestions % INTERVIEW_ANGLES.length];
         const shortPurpose = m => m.purpose.split(/[—:]/)[0].trim();
         let guide = `## Choosing this question\n`;
         if (priorQuestions === 0) {
             guide += `First question (1 of up to ${max}). Today's opening move is **${opener.name}**: ${opener.purpose}
 Shape: ${opener.shape}
-In the right register: "${opener.good}"
-Not this: "${opener.bad}"\n`;
+Today's question angle is **${angle.name}**: ${angle.instruction}
+The opening move chooses the subject; the angle above chooses the inquiry. Honour both, but never invent evidence to make the angle fit.\n`;
             if (opener.key === 'pith' && plan.pith) {
                 guide += `The line to test today: "${plan.pith}" — quote it whole, then ask.\n`;
             }
@@ -475,14 +540,18 @@ Not this: "${opener.bad}"\n`;
             }
         } else {
             const fallback = alternates.length ? `**${alternates[0].name}** (${shortPurpose(alternates[0])})` : 'a different move';
-            guide += `Follow-up question ${priorQuestions + 1} of up to ${max}. Their last answer is the material. Pick up one concrete word or phrase they used and build on it — the question must be one you could not have asked before hearing their answer. Choose one move:
+            guide += `Follow-up question ${priorQuestions + 1} of up to ${max}. Their last answer is the material. Pick up one concrete word or phrase they used and build on it — the question must be one you could not have asked before hearing their answer.
+This turn's question angle is **${angle.name}**: ${angle.instruction}
+Choose one follow-up move:
 - zoom: one notch finer on what they just described — place, texture, timing, change;
 - turn: they revealed a reaction, a judgment, or an assumption — ask them to look at that moment itself;
 - test: offer one way of seeing what they described, in a single sentence, and ask them to check it against their memory of the moment.
 Do not move to a new topic while their answer still holds something unexamined. If the answer is a dead end ("nothing", "I don't know", "not sure"), do not press: switch to ${fallback}, or close if the picture is already clear enough to teach from.
 Do not repeat the observational purpose of your earlier question${priorQuestions > 1 ? 's' : ''} in this interview.`;
         }
-        guide += `\n\nSentence shape: vary it from question to question and from day to day — sometimes their words in quotes first, sometimes the question alone, sometimes a short plain observation and then the question. Never open with the same words as any question listed under "Questions you have asked this practitioner recently". No generic prompts ("What did you notice?", "How did that feel?", "Can you say more?", "What was that like?"). One question mark only.`;
+        guide += `\n\nBuild one real hypothesis or distinction into the question for them to test. Merely requesting more detail is not enough. Make it directly interrogative: do not disguise a request as "Tell me…" or "Describe…". The text inside <question> must end with a question mark and contain one question mark only.
+
+Vary sentence shape from question to question and from day to day — sometimes their words in quotes first, sometimes the question alone, sometimes a short plain observation and then the question. Never open with the same words as any question listed under "Questions you have asked this practitioner recently". No generic prompts ("What did you notice?", "How did that feel?", "Can you say more?", "What was that like?").`;
         return guide;
     },
 

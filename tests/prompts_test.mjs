@@ -1,6 +1,6 @@
-/* Post-sit interview prompt tests (v3.14): the real journal.js, kb.js and
-   prompts.js run over an in-memory Storage, so the interview plan, rotation,
-   do-not-repeat list, and context grounding are exercised end to end. */
+/* Post-sit interview prompt tests (v3.15): the real journal.js, kb.js and
+   prompts.js run over an in-memory Storage, so the two-axis interview plan,
+   rotation, do-not-repeat list, and context grounding are exercised end to end. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -31,9 +31,11 @@ const context = {
 };
 vm.createContext(context);
 vm.runInContext(`${read('../js/journal.js')}\n${read('../js/kb.js')}\n${read('../js/prompts.js')}\n` +
-    'globalThis.Journal = Journal; globalThis.KB = KB; globalThis.Prompts = Prompts; globalThis.INTERVIEW_MOVES = INTERVIEW_MOVES;', context);
-const { Journal, KB, Prompts, INTERVIEW_MOVES } = context;
+    'globalThis.Journal = Journal; globalThis.KB = KB; globalThis.Prompts = Prompts; ' +
+    'globalThis.INTERVIEW_MOVES = INTERVIEW_MOVES; globalThis.INTERVIEW_ANGLES = INTERVIEW_ANGLES;', context);
+const { Journal, KB, Prompts, INTERVIEW_MOVES, INTERVIEW_ANGLES } = context;
 const MOVE_KEYS = INTERVIEW_MOVES.map(m => m.key);
+const ANGLE_KEYS = INTERVIEW_ANGLES.map(a => a.key);
 // Arrays built inside the vm realm have a foreign Array.prototype, which strict
 // deep equality rejects; rebuild them in this realm before comparing.
 const arr = (a) => Array.from(a);
@@ -89,8 +91,13 @@ journal = emptyJournal();
     for (const re of CONTRACT) assert.match(first, re);
     assert.match(first, /First question \(1 of up to 3\)/);
     assert.match(first, /Today's opening move is \*\*/);
-    assert.match(first, /In the right register: "/);
-    assert.match(first, /Not this: "/);
+    assert.match(first, /Today's question angle is \*\*/);
+    assert.match(first, /Build one real hypothesis or distinction into the question/);
+    assert.match(first, /must end with a question mark/);
+    assert.doesNotMatch(first, /In the right register: "/,
+        'fixed exemplar wording gives the model a phrase to imitate across sits');
+    assert.doesNotMatch(first, /Not this: "/,
+        'anti-examples should be expressed as constraints, not reusable sentences');
     assert.match(first, /## The sit just completed/);
     assert.match(first, /"Breathing vipassana" · 20 min · guidance: medium/);
     assert.match(first, /## Questions you have asked this practitioner recently\nNone on record yet/);
@@ -98,40 +105,63 @@ journal = emptyJournal();
     assert.doesNotMatch(first, /Retreat Path waypoint/, 'no waypoint line without the KB');
     assert.match(first, /Self-ratings: concentration 2\/5, mindfulness 4\/5/);
     assert.match(first, /concentration and mindfulness rated far apart/);
+    assert.equal(session.interviewPlan.v, 2);
     assert.ok(session.interviewPlan && MOVE_KEYS.includes(session.interviewPlan.opener),
         'the builder fixes a plan on the session');
     assert.equal(session.interviewPlan.alternates.length, 2);
     assert.ok(session.interviewPlan.alternates.every(k => MOVE_KEYS.includes(k) && k !== session.interviewPlan.opener));
+    assert.equal(session.interviewPlan.angles.length, 3, 'each possible question gets a planned inquiry angle');
+    assert.equal(new Set(session.interviewPlan.angles).size, 3, 'angles do not repeat within one interview');
+    assert.ok(session.interviewPlan.angles.every(k => ANGLE_KEYS.includes(k)));
     assert.ok(typeof session.interviewPlan.pith === 'string' && session.interviewPlan.pith.length > 10,
         'a pith line is always available (paraphrased fallback without KB)');
     assert.equal(Prompts.reflectionInterview({ session }), first, 'same session → identical prompt across turns');
 }
 console.log('PASS first turn is planned, grounded in the sit, and stable across calls');
 
-// ---------- 2. Determinism per sit, diversity across sits ----------
+// A sit begun before v3.15 may already carry a v1 plan. Give it a stable angle
+// without discarding the move that was already shown to the practitioner.
+{
+    const legacy = makeSession({ interviewPlan: {
+        v: 1, opener: 'effort', alternates: ['resolution', 'attention_path'], pith: 'x',
+    } });
+    const prompt = Prompts.reflectionInterview({ session: legacy });
+    assert.match(prompt, /Today's opening move is \*\*Effort and ease\*\*/);
+    assert.match(prompt, /Today's question angle is \*\*/);
+    assert.equal(Prompts.reflectionInterview({ session: legacy }), prompt);
+}
+console.log('PASS an in-progress v1 plan keeps its move and gains a stable inquiry angle');
+
+// ---------- 2. Determinism per sit, diversity across both planning axes ----------
 {
     const openers = new Set();
+    const firstAngles = new Set();
     for (let i = 0; i < 40; i++) {
         const s = makeSession();
         const plan = Prompts.planInterview(s);
         const again = Prompts.planInterview({ ...s, interviewPlan: null });
         assert.equal(plan.opener, again.opener, 'the plan is a pure function of the sit');
         assert.deepEqual(plan.alternates, again.alternates);
+        assert.deepEqual(plan.angles, again.angles);
         openers.add(plan.opener);
+        firstAngles.add(plan.angles[0]);
     }
     assert.ok(openers.size >= 4, `different sits open with different moves (saw ${[...openers].join(', ')})`);
+    assert.ok(firstAngles.size >= 6,
+        `different sits use substantially different inquiry angles (saw ${[...firstAngles].join(', ')})`);
     assert.doesNotThrow(() => Prompts.planInterview(makeSession({ id: undefined })), 'id-less sessions still plan');
 }
-console.log('PASS plan is deterministic per sit and varies across sits');
+console.log('PASS two-axis plan is deterministic per sit and varies across sits');
 
-// ---------- 3. Rotation: recent openers are skipped ----------
+// ---------- 3. Rotation: recent openers and inquiry angles are skipped ----------
 {
     journal = emptyJournal();
     const recentOpeners = ['resolution', 'pith', 'attention_path', 'effort'];
+    const recentAngles = ['sequence', 'discriminate', 'exception', 'agency'];
     recentOpeners.forEach((opener, i) => {
         journal.sessions.push(makeSession({
             date: daysAgo(recentOpeners.length - i),
-            interviewPlan: { v: 1, opener, alternates: [], pith: 'x' },
+            interviewPlan: { v: 2, opener, alternates: [], angles: [recentAngles[i]], pith: 'x' },
             interview: [{ role: 'teacher', text: `Older question ${i}?` }, { role: 'user', text: 'Answer.' }],
             suggestion: 'Pick the breath up at the end of each out-breath.',
         }));
@@ -142,12 +172,15 @@ console.log('PASS plan is deterministic per sit and varies across sits');
         const plan = Prompts.planInterview(s);
         assert.ok(!recentOpeners.slice(0, 4).includes(plan.opener),
             `opener ${plan.opener} must not repeat the last four interviews' openers`);
+        assert.ok(!recentAngles.includes(plan.angles[0]),
+            `first angle ${plan.angles[0]} must not repeat the last four interviews' first angles`);
         seen.add(plan.opener);
     }
     assert.ok(seen.size >= 3, `rotation still varies among the remaining moves (saw ${[...seen].join(', ')})`);
     assert.deepEqual(arr(Journal.recentInterviewOpeners()), ['effort', 'attention_path', 'pith', 'resolution'], 'newest first');
+    assert.deepEqual(arr(Journal.recentInterviewAngles()), ['agency', 'exception', 'discriminate', 'sequence'], 'newest first');
 }
-console.log('PASS recently used opening moves are rotated out');
+console.log('PASS recently used opening moves and inquiry angles are rotated out');
 
 // ---------- 4. Do-not-repeat list and current-sit exclusion ----------
 {
@@ -276,7 +309,10 @@ console.log('PASS questions are grounded in the technique module, path waypoint,
     KB.readings = { passages: [], pith_quotes: [{ id: 'q1', text: 'Quote text here.' }] };
     assert.equal(Prompts._pithLine(() => 0), 'Quote text here.', 'pith quotes win when the readings are loaded');
     resetKB();
-    const session = makeSession({ interviewPlan: { v: 1, opener: 'pith', alternates: ['effort', 'feeling_tone'], pith: 'Test line.' } });
+    const session = makeSession({ interviewPlan: {
+        v: 2, opener: 'pith', alternates: ['effort', 'feeling_tone'],
+        angles: ['surprise', 'sequence', 'agency'], pith: 'Test line.',
+    } });
     const prompt = Prompts.reflectionInterview({ session });
     assert.match(prompt, /Today's opening move is \*\*A line to test\*\*/);
     assert.match(prompt, /The line to test today: "Test line\." — quote it whole, then ask\./);
@@ -288,13 +324,18 @@ console.log('PASS the pith move quotes a line from readings, principles, or the 
 {
     resetKB();
     journal = emptyJournal();
-    const base = makeSession({ interviewPlan: { v: 1, opener: 'resolution', alternates: ['attention_path', 'effort'], pith: 'x' } });
+    const base = makeSession({ interviewPlan: {
+        v: 2, opener: 'resolution', alternates: ['attention_path', 'effort'],
+        angles: ['discriminate', 'sequence', 'exception'], pith: 'x',
+    } });
     const first = Prompts.reflectionInterview({ session: base });
+    assert.match(first, /Today's question angle is \*\*Make a distinction\*\*/);
     const followUp = Prompts.reflectionInterview({ session: { ...base, interview: [
         { role: 'teacher', text: 'When the breath became subtle, what happened to the boundary of the body?' },
         { role: 'user', text: 'The face disappeared, but pressure at the nostrils stayed.' },
     ] } });
     assert.match(followUp, /Follow-up question 2 of up to 3/);
+    assert.match(followUp, /This turn's question angle is \*\*Reconstruct the transition\*\*/);
     assert.match(followUp, /Pick up one concrete word or phrase they used and build on it/);
     assert.match(followUp, /- zoom: /);
     assert.match(followUp, /- turn: /);
@@ -308,6 +349,7 @@ console.log('PASS the pith move quotes a line from readings, principles, or the 
         { role: 'teacher', text: 'Q2?' }, { role: 'user', text: 'A2.' },
     ] } });
     assert.match(third, /Follow-up question 3 of up to 3/);
+    assert.match(third, /This turn's question angle is \*\*Find the exception\*\*/);
     assert.match(third, /your earlier questions in this interview/);
     const finalTurn = Prompts.reflectionInterview({ session: { ...base, interview: [
         { role: 'teacher', text: 'Q1?' }, { role: 'user', text: 'A1.' },
