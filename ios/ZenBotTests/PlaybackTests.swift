@@ -135,7 +135,7 @@ final class PlaybackTests: XCTestCase {
             """
             localStorage.clear();
             Storage.saveSettings({
-                ttsProvider: 'auto',
+                ttsProvider: 'openai',
                 openaiKey: 'openai-test',
                 elevenlabsKey: 'eleven-test',
                 openaiVoice: 'onyx',

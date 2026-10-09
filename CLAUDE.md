@@ -3,7 +3,7 @@
 ## Project Overview
 Aware (formerly ZenBot — renamed in v3.12; only the user-facing name changed, while the repo, bundle ID `com.duncanwebb.zenbot`, xcodegen project/scheme/target names, `zenbot://` scheme, localStorage keys, and the `zenbot-cache-vN` prefix all keep `zenbot`) is a personal AI meditation guide grounded in Joseph Goldstein's *The Experience
 of Insight*. Browser-only (no backend): Claude generates vipassana-style guided meditations,
-GPT Audio 1.5 voices them by default (with ElevenLabs available), a cumulative practice journal feeds every prompt, and a curated
+ElevenLabs Eleven v3 (Theo Silk) voices them by default (with GPT Audio 1.5 available), a cumulative practice journal feeds every prompt, and a curated
 knowledge base distilled from the book grounds the teaching voice.
 
 ## Architecture
@@ -22,7 +22,7 @@ Post-sit reflection (v3.3) is a chat interview, not a one-shot: `Prompts.reflect
 
 Retreat Path v2 (v3.7): 31 waypoints in 7 arcs — `kb/path.json` stages carry `arc` + `short` (map mini-description) on top of the original fields. Journal path state is `{v: 2, stage, frontier, sitsAtStage}`: `frontier` is the furthest unlocked waypoint, `stage` the one selected for practice; revisiting an earlier stage never advances progress (`recordPathSit` counts only at the frontier). Pre-v2 journals migrate at read time via `PATH_V2_STAGE_MAP` in storage.js — old 13-stage numbers land on the waypoint where that teaching now begins. The Path screen trail (`UI.renderPath`/`_drawSpine`) is a Catmull-Rom spline through the waypoint dots, redrawn by a ResizeObserver; its controls sit on a hidden `<section>` until navigation, so Playwright `fill`/`click` needs `[data-nav="path"]` first (JS `.click()` works regardless).
 | `js/llm.js` | Anthropic browser client (always streams; SSE parse) + OpenAI fallback |
-| `js/tts.js` | GPT Audio 1.5 per-block voice with verbatim transcript checks; ElevenLabs alternative with `<break>` tags + previous/next_text |
+| `js/tts.js` | ElevenLabs per-block voice (plain text on v3; `<break>` tags + previous/next_text on older models); GPT Audio 1.5 alternative with verbatim transcript checks |
 | `js/audio.js` | builds sits as a mono 22.05kHz Int16 WAV timeline (silence = free zeros), plays via ONE `<audio>` element + Media Session — on iOS only `<audio>` survives screen lock (Web Audio gets "interrupted"); never regress to BufferSourceNode playback |
 | `js/ui.js` | screen router + flows (prepare/sit/reflect/journal/teacher/settings) |
 | `js/main.js` | boot, event wiring, keyboard shortcuts, SW registration |
@@ -31,8 +31,9 @@ Retreat Path v2 (v3.7): 31 waypoints in 7 arcs — `kb/path.json` stages carry `
 - Anthropic browser CORS opt-in header: `anthropic-dangerous-direct-browser-access: true`; `anthropic-version: 2023-06-01`.
 - `claude-fable-5` and `claude-opus-4-8` reject `temperature`/`top_p` — never send them. A `thinking` block may precede the text block; thinking tokens count toward `max_tokens`, so keep generous limits.
 - Always stream Anthropic calls (`LLM.complete` streams under the hood) — long non-streamed generations drop.
-- ElevenLabs: `POST /v1/text-to-speech/{voice_id}?output_format=mp3_44100_128`, header `xi-api-key`; `voice_settings.speed` exists (default 1.0); break tags `<break time="1.0s" />` max 3s, sparse use only; `previous_text`/`next_text` for prosody continuity. Default voice: George `JBFqnCBsd6RMkjVDRZzb` (Brian judged annoying in practice; storage.js migrates persisted Brian defaults).
-- GPT Audio 1.5: `POST /v1/chat/completions`, `modalities: ['text','audio']`, WAV output; Onyx is the default and Auto prefers OpenAI when both voice-provider keys exist. The returned transcript must match the script after removing non-spoken `[pause]` annotations; a mismatch can retry twice, then fails loudly.
+- ElevenLabs: `POST /v1/text-to-speech/{voice_id}?output_format=mp3_44100_128`, header `xi-api-key`; on older models `voice_settings.speed` exists (default 1.0); break tags `<break time="1.0s" />` max 3s, sparse use only; `previous_text`/`next_text` for prosody continuity. Default: Theo Silk `UmQN7jS1Ee8B1czsUtQh` on `eleven_v3`, picked by Duncan from a 93-clip listening test (Oct 2026) over Onyx and George; community-library voices work by ID without adding them to the account. Auto prefers ElevenLabs whenever its key exists; storage.js runs a one-time `theoSilkDefaultApplied` migration (George → Theo, explicit `openai` engine → `auto`).
+- Eleven v3 (verified Oct 2026): `previous_text`/`next_text` → 400 `unsupported_model`; `voice_settings.speed` and `<break>` tags are silently ignored; stability takes only 0, 0.5 or 1. So v3 gets plain text with no speed, and the Pace slider is hidden. `eleven_v4` is also accepted by the API but undocumented.
+- GPT Audio 1.5: `POST /v1/chat/completions`, `modalities: ['text','audio']`, WAV output; Onyx is its default voice. The API offers 13 voices (cedar, marin, ballad, verse, fable beyond the 8 in `openaiVoices`); ChatGPT-app voices like Spruce are not available. The returned transcript must match the script after removing non-spoken `[pause]` annotations; a mismatch can retry twice, then fails loudly.
 - No API keys live in this repo or on the Pages site — Duncan pastes them into Settings (localStorage).
 
 ## Knowledge base (kb/)

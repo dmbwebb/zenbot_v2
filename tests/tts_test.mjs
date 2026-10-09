@@ -22,9 +22,9 @@ const context = vm.createContext({
         },
         elevenlabs: {
             baseUrl: 'https://api.elevenlabs.io/v1',
-            defaultModelId: 'eleven_multilingual_v2',
+            defaultModelId: 'eleven_v3',
             outputFormat: 'mp3_44100_128',
-            voiceSettings: { speed: 0.85 },
+            voiceSettings: { stability: 0.5, similarity_boost: 0.8, style: 0.0, use_speaker_boost: true, speed: 0.85 },
         },
     },
     fetch: async () => { throw new Error('unexpected fetch'); },
@@ -75,16 +75,55 @@ function makeAudioContext() {
     };
 }
 
-// Auto should activate the new bundled OpenAI voice when both keys exist,
-// while preserving explicit choices and ElevenLabs-only installations.
+// Auto prefers ElevenLabs (Theo Silk) whenever its key exists, falls back to
+// OpenAI when it is the only key, and explicit choices are preserved.
 settings = { ttsProvider: 'auto', openaiKey: 'openai-test', elevenlabsKey: 'eleven-test' };
-assert.equal(TTS.effectiveProvider(), 'openai');
-settings = { ttsProvider: 'auto', openaiKey: '', elevenlabsKey: 'eleven-test' };
 assert.equal(TTS.effectiveProvider(), 'elevenlabs');
+settings = { ttsProvider: 'auto', openaiKey: 'openai-test', elevenlabsKey: '' };
+assert.equal(TTS.effectiveProvider(), 'openai');
 settings = { ttsProvider: 'auto', openaiKey: '', elevenlabsKey: '' };
 assert.equal(TTS.effectiveProvider(), 'openai');
-settings = { ttsProvider: 'elevenlabs', openaiKey: 'openai-test', elevenlabsKey: 'eleven-test' };
-assert.equal(TTS.effectiveProvider(), 'elevenlabs');
+settings = { ttsProvider: 'openai', openaiKey: 'openai-test', elevenlabsKey: 'eleven-test' };
+assert.equal(TTS.effectiveProvider(), 'openai');
+
+// Eleven v3 rejects previous_text/next_text (400) and ignores speed and <break>
+// tags, so it gets plain text, no context fields, and no speed setting.
+{
+    const elevenRequests = [];
+    context.fetch = async (url, init) => {
+        elevenRequests.push({ url, init });
+        return { ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(8) };
+    };
+    settings = { ttsProvider: 'auto', elevenlabsKey: 'eleven-test', elevenVoiceId: 'UmQN7jS1Ee8B1czsUtQh', elevenSpeed: 0.85 };
+    const v3Text = 'Breathe in. Breathe out. Rest here.';
+    const v3Buffers = await TTS.synthesizeBlock(` ${v3Text} `, {
+        previousText: 'Sit comfortably.', nextText: 'Notice sounds.', audioContext: makeAudioContext(),
+    });
+    assert.equal(v3Buffers.length, 1);
+    assert.equal(elevenRequests.length, 1);
+    assert.equal(elevenRequests[0].url,
+        'https://api.elevenlabs.io/v1/text-to-speech/UmQN7jS1Ee8B1czsUtQh?output_format=mp3_44100_128');
+    assert.equal(elevenRequests[0].init.headers['xi-api-key'], 'eleven-test');
+    const v3Body = JSON.parse(elevenRequests[0].init.body);
+    assert.deepEqual(v3Body, {
+        model_id: 'eleven_v3',
+        text: v3Text,
+        voice_settings: { stability: 0.5, similarity_boost: 0.8, style: 0, use_speaker_boost: true },
+    });
+
+    // Older models keep their break tags, pace and prosody context.
+    context.CONFIG.elevenlabs.defaultModelId = 'eleven_multilingual_v2';
+    elevenRequests.length = 0;
+    await TTS.synthesizeBlock(v3Text, {
+        previousText: 'Sit comfortably.', nextText: 'Notice sounds.', audioContext: makeAudioContext(),
+    });
+    const v2Body = JSON.parse(elevenRequests[0].init.body);
+    assert.equal(v2Body.text, 'Breathe in. <break time="1.0s" /> Breathe out. <break time="1.0s" /> Rest here.');
+    assert.equal(v2Body.voice_settings.speed, 0.85);
+    assert.equal(v2Body.previous_text, 'Sit comfortably.');
+    assert.equal(v2Body.next_text, 'Notice sounds.');
+    context.CONFIG.elevenlabs.defaultModelId = 'eleven_v3';
+}
 
 // The selected sample's transcript may contain non-spoken [pause] annotations.
 // Those are allowed, but any added or omitted spoken words are not.

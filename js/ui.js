@@ -1258,7 +1258,8 @@ const UI = {
         select.innerHTML = '';
         const provider = TTS.effectiveProvider();
         document.getElementById('refreshVoicesBtn').style.display = provider === 'elevenlabs' ? '' : 'none';
-        document.getElementById('elevenPaceGroup').style.display = provider === 'elevenlabs' ? '' : 'none';
+        document.getElementById('elevenPaceGroup').style.display =
+            provider === 'elevenlabs' && !TTS.elevenIsV3() ? '' : 'none';
         if (provider === 'elevenlabs') {
             const seen = new Set();
             const voices = [...CONFIG.elevenlabs.suggestedVoices, ...(s.cachedVoices || [])];
