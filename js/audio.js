@@ -16,6 +16,7 @@ class AudioManager {
         this.onProgress = null;   // (percentage, message) during build
         this.onComplete = null;   // fired when playback reaches the end
         this.onPlayState = null;  // (isPlaying) for UI sync
+        this.onTick = null;       // every time/position update (mini player)
         this._blobUrl = null;
 
         this.timeDisplay = document.getElementById('timeDisplay');
@@ -49,11 +50,30 @@ class AudioManager {
             }
         });
 
+        // Scrubber: tap or drag to seek; arrow keys step 15 s.
         if (this.progressBar) {
-            this.progressBar.addEventListener('click', (e) => {
+            const seekToPointer = (e) => {
                 const rect = this.progressBar.getBoundingClientRect();
                 const frac = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
                 this.seekTo(frac * this.totalDuration);
+            };
+            this.progressBar.addEventListener('pointerdown', (e) => {
+                this.progressBar.setPointerCapture(e.pointerId);
+                this.progressBar.classList.add('is-dragging');
+                seekToPointer(e);
+            });
+            this.progressBar.addEventListener('pointermove', (e) => {
+                if (this.progressBar.hasPointerCapture(e.pointerId)) seekToPointer(e);
+            });
+            const release = () => this.progressBar.classList.remove('is-dragging');
+            this.progressBar.addEventListener('pointerup', release);
+            this.progressBar.addEventListener('pointercancel', release);
+            this.progressBar.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    this.skip(e.key === 'ArrowLeft' ? -15 : 15);
+                }
             });
         }
     }
@@ -313,6 +333,7 @@ class AudioManager {
         const t = this.player.currentTime || 0;
         this.updateTimeDisplay(t);
         this.updateAudioProgressBar(this.totalDuration ? Math.min((t / this.totalDuration) * 100, 100) : 0);
+        if (this.onTick) this.onTick(t);
     }
 
     formatTime(seconds) {
@@ -321,8 +342,16 @@ class AudioManager {
         return `${minutes}:${secs.toString().padStart(2, '0')}`;
     }
 
+    // Elapsed on the left, time remaining on the right, as in a native player.
     updateTimeDisplay(currentSeconds) {
-        if (this.timeDisplay) {
+        if (!this.timeDisplay) return;
+        const elapsed = this.timeDisplay.querySelector('.time-elapsed');
+        const remaining = this.timeDisplay.querySelector('.time-remaining');
+        const left = Math.max(0, (this.totalDuration || 0) - currentSeconds);
+        if (elapsed && remaining) {
+            elapsed.textContent = this.formatTime(currentSeconds);
+            remaining.textContent = `−${this.formatTime(left)}`;
+        } else {
             this.timeDisplay.textContent =
                 `${this.formatTime(currentSeconds)} / ${this.formatTime(this.totalDuration)}`;
         }
@@ -331,6 +360,11 @@ class AudioManager {
     updateAudioProgressBar(percentage) {
         if (this.progressFill) {
             this.progressFill.style.width = `${percentage}%`;
+        }
+        if (this.progressBar) {
+            this.progressBar.setAttribute('aria-valuenow', String(Math.round(percentage)));
+            this.progressBar.setAttribute('aria-valuetext',
+                `${this.formatTime(this.player.currentTime || 0)} of ${this.formatTime(this.totalDuration || 0)}`);
         }
     }
 
