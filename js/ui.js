@@ -854,7 +854,7 @@ const UI = {
             if (error.cancelled || isCancelled()) return;
             console.error('Generation failed:', error);
             const retryArgs = { topic, duration, guidance, mode, pathStage, customGuidance };
-            this.showScreen(this._lastTab || 'home');
+            this.showScreen(this._lastTab);
             this.showError(`Could not prepare the sit: ${error.message}`, {
                 action: { label: 'Try again', run: () => this.beginSession(retryArgs) },
             });
@@ -865,7 +865,7 @@ const UI = {
         this._genToken++;
         audioManager.stopPlayback();
         this.activeSession = null;
-        this.showScreen(this._lastTab || 'home');
+        this.showScreen(this._lastTab);
     },
 
     resetScriptPanel() {
@@ -982,12 +982,12 @@ const UI = {
 
     // Leave the sit screen while the sit keeps playing; the mini player brings it back.
     minimizeSit() {
-        this.showScreen(this._lastTab || 'home');
+        this.showScreen(this._lastTab);
     },
 
     finishSit() {
         audioManager.stopPlayback();
-        if (!this.activeSession) { this.showScreen(this._lastTab || 'home'); return; }
+        if (!this.activeSession) { this.showScreen(this._lastTab); return; }
         if (this.activeSession.mode === 'talk') {
             this.activeSession.completed = true;
             Journal.saveSession(this.activeSession);
@@ -1305,7 +1305,7 @@ const UI = {
         const iv = this._interview;
         iv.busy = true;
         iv.done = true;
-        document.activeElement && document.activeElement.blur();
+        document.activeElement?.blur();
         this._setInterviewInput(false);
         this._setInterviewStatus('Saving your conversation…', { busy: true });
         this._showClosing('The teacher is writing up their notes…');
@@ -1442,7 +1442,7 @@ const UI = {
             startBtn.focus({ preventScroll: true });
         } catch (error) {
             if (error.cancelled || isCancelled()) return;
-            this.showScreen(this._lastTab || 'home');
+            this.showScreen(this._lastTab);
             this.showError(`Could not prepare the talk: ${error.message}`, {
                 action: { label: 'Try again', run: () => this.beginTalk() },
             });
@@ -1505,11 +1505,12 @@ const UI = {
         const firstBody = firstHeading ? firstHeading.nextElementSibling : box.firstElementChild;
         document.getElementById('notebookPreviewLabel').textContent =
             firstHeading ? firstHeading.textContent : 'Notes';
-        const preview = firstBody
-            ? (firstBody.tagName === 'UL'
-                ? [...firstBody.querySelectorAll('li')].map(li => li.textContent).join(' · ')
-                : firstBody.textContent)
-            : '';
+        let preview = '';
+        if (firstBody && firstBody.tagName === 'UL') {
+            preview = [...firstBody.querySelectorAll('li')].map(li => li.textContent).join(' · ');
+        } else if (firstBody) {
+            preview = firstBody.textContent;
+        }
         document.getElementById('notebookPreviewText').textContent = preview;
         document.getElementById('notebookUpdated').textContent = journal.insightsUpdated
             ? `Updated ${new Date(journal.insightsUpdated).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}`

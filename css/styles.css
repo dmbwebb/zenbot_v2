@@ -517,29 +517,6 @@ body.sheet-open .tab-bar {
   color: inherit;
 }
 
-.group-header-action {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.group-header-action h2 {
-  font: inherit;
-  letter-spacing: inherit;
-}
-
-.header-action {
-  margin: -12px -6px -6px 0;
-  min-height: 40px;
-  padding: 0 6px;
-  color: var(--accent-sage-dark);
-  font-size: 0.95rem;
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
 .group-footer {
   margin: 8px 0 0;
   padding: 0 4px;
@@ -846,19 +823,16 @@ button.row:active, .row-action:active, label.row.file-btn:active {
 }
 
 /* ===== Form controls ===== */
-.field-input, .field-textarea {
+.field-textarea {
   display: block;
   width: 100%;
+  min-height: 120px;
   padding: 14px 16px;
   border: 0;
   background: transparent;
   font-size: 1.06rem;
   line-height: 1.45;
   outline: none;
-}
-
-.field-textarea {
-  min-height: 120px;
   resize: none;
 }
 
@@ -1288,8 +1262,7 @@ input[type="range"] {
   transition: opacity 180ms ease;
 }
 
-.flow-bar.is-scrolled .flow-bar-title,
-.flow-bar-title.is-pinned {
+.flow-bar.is-scrolled .flow-bar-title {
   opacity: 1;
 }
 
@@ -1334,17 +1307,6 @@ input[type="range"] {
   height: 28px;
   background: linear-gradient(to bottom, rgba(246, 244, 240, 0), var(--bg-primary));
   pointer-events: none;
-}
-
-.dock-static {
-  position: static;
-  margin: 28px 0 0;
-  padding: 0;
-  background: none;
-}
-
-.dock-static::before {
-  display: none;
 }
 
 /* Prepare */
@@ -2432,10 +2394,6 @@ body[data-current="teacher"] .mini-player {
   line-height: 1.6;
 }
 
-.notebook .empty-note {
-  padding: 0;
-}
-
 .notebook h4 {
   margin: 16px 0 4px;
   color: var(--accent-sage-dark);
@@ -2468,7 +2426,6 @@ body[data-current="teacher"] .mini-player {
 
 /* Notebook preview row on the Journal; the full notebook is its own page. */
 .notebook-preview {
-  align-items: center;
   padding-top: 14px;
   padding-bottom: 14px;
 }
@@ -2492,11 +2449,6 @@ body[data-current="teacher"] .mini-player {
   -webkit-line-clamp: 3;
 }
 
-.session-row {
-  padding-top: 11px;
-  padding-bottom: 11px;
-}
-
 .session-row .row-title {
   overflow: hidden;
   white-space: nowrap;
@@ -2510,10 +2462,6 @@ body[data-current="teacher"] .mini-player {
   color: var(--text-muted);
   font-size: 0.84rem;
   font-variant-numeric: tabular-nums;
-}
-
-.session-row .row-chevron {
-  align-self: center;
 }
 
 #sessionList:not(:empty) + .row::before {
@@ -2590,13 +2538,6 @@ body[data-current="teacher"] .mini-player {
 
 .detail-section {
   margin-top: 26px;
-}
-
-.detail-text {
-  color: var(--text-primary);
-  font-size: 1.02rem;
-  line-height: 1.65;
-  white-space: pre-wrap;
 }
 
 .detail-ratings .row {
@@ -2689,7 +2630,7 @@ body[data-current="teacher"] .mini-player {
   padding-bottom: max(var(--safe-bottom), var(--kb));
 }
 
-.sheet-tall .sheet-panel, .sheet-panel.sheet-tall {
+.sheet-panel.sheet-tall {
   height: calc(100% - var(--safe-top) - 10px);
 }
 
@@ -2914,7 +2855,7 @@ body[data-current="teacher"] .mini-player {
     background: rgba(60, 50, 40, 0.035);
   }
 
-  .bar-btn:hover, .btn-plain:hover, .header-action:hover {
+  .bar-btn:hover, .btn-plain:hover {
     opacity: 0.75;
   }
 
