@@ -1,27 +1,41 @@
 /* config.js — constants, defaults, model & voice registries */
 
-const VERSION = '3.17';
+const VERSION = '3.18';
 const DEBUG = false;
 
 const CONFIG = {
     // LLM providers. Anthropic preferred; OpenAI is the fallback if only an OpenAI key is set.
     models: {
         anthropic: [
-            { id: 'claude-fable-5', label: 'Fable 5 (best)' },
-            { id: 'claude-opus-4-8', label: 'Opus 4.8' },
-            { id: 'claude-sonnet-4-6', label: 'Sonnet 4.6 (faster)' },
+            { id: 'claude-fable-5-1', label: 'Fable 5.1 (best)' },
+            { id: 'claude-opus-5-5', label: 'Opus 5.5' },
+            { id: 'claude-sonnet-5-5', label: 'Sonnet 5.5 (faster)' },
         ],
         openai: [
-            { id: 'gpt-5.5', label: 'GPT-5.5' },
+            { id: 'gpt-6.1-sol', label: 'GPT-6.1 Sol' },
+            { id: 'gpt-6-astra', label: 'GPT-6 Astra' },
+            { id: 'gpt-6-luna', label: 'GPT-6 Luna' },
         ],
     },
-    defaultModel: 'claude-fable-5',
-    // Cheaper/faster model for small calls (pep talk, reflection processing).
-    quickModel: 'claude-sonnet-4-6',
+    // Retired model IDs → successors, so a model saved in Settings follows the upgrade.
+    modelUpgrades: {
+        'claude-fable-5': 'claude-fable-5-1',
+        'claude-opus-4-8': 'claude-opus-5-5',
+        'claude-sonnet-4-6': 'claude-sonnet-5-5',
+        'gpt-5.5': 'gpt-6.1-sol',
+    },
+    defaultModel: 'claude-fable-5-1',
+    // Cheaper/faster model for small calls (pep talk). Sonnet 5.5 always thinks and
+    // thinking counts toward max_tokens, so these calls run at low effort.
+    quickModel: 'claude-sonnet-5-5',
+    quickEffort: 'low',
 
     anthropic: {
         url: 'https://api.anthropic.com/v1/messages',
         version: '2023-06-01',
+        // Server-side refusal fallback (`fallbacks: 'default'`): a declined request is
+        // re-run on Anthropic's recommended model inside the same call.
+        fallbackBeta: 'server-side-fallback-2026-07-01',
     },
     openai: {
         chatUrl: 'https://api.openai.com/v1/chat/completions',

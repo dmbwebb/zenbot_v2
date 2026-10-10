@@ -803,6 +803,7 @@ const UI = {
                     system: pep.system,
                     user: pep.user,
                     model: LLM.quickModel(),
+                    effort: CONFIG.quickEffort,
                     maxTokens: 600,
                     onDelta: (text) => {
                         if (isCancelled()) return;
@@ -1230,7 +1231,8 @@ const UI = {
                 system: Prompts.reflectionInterview({ session: iv.session }),
                 messages: msgs,
                 model: Storage.getSettings().model,
-                maxTokens: 1000,
+                // Thinking counts toward this cap on every current model; a cap is not a cost.
+                maxTokens: 4000,
             });
             iv.messages.push({ role: 'assistant', content: raw });
             const parsed = this.parseTagged(raw, ['question', 'closing']);
@@ -1666,7 +1668,7 @@ const UI = {
                 system: Prompts.teacherChat(),
                 messages: this.chatMessages,
                 model: Storage.getSettings().model,
-                maxTokens: 2000,
+                maxTokens: 4000,
                 onDelta: (text) => {
                     if (!started) {
                         started = true;
