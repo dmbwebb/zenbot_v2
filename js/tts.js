@@ -1,9 +1,11 @@
-/* tts.js — text-to-speech. GPT Audio 1.5 Onyx is the automatic first choice;
-   explicit ElevenLabs selections and ElevenLabs-only installations remain supported.
+/* tts.js — text-to-speech. ElevenLabs (Theo Silk on Eleven v3) is the automatic
+   first choice; GPT Audio 1.5 is used when it is the only key or explicitly chosen.
    ElevenLabs: POST /v1/text-to-speech/{voice_id}?output_format=mp3_44100_128
    headers: xi-api-key. Body: text, model_id, voice_settings{stability, similarity_boost,
    style, use_speaker_boost, speed}, previous_text, next_text.
-   Pauses: <break time="1.0s" /> (max 3s; too many per request causes instability).
+   Eleven v3 rejects previous_text/next_text with a 400 and ignores speed and
+   <break> tags (verified Oct 2026), so v3 gets plain text and no pacing controls.
+   Older models: <break time="1.0s" /> pauses (max 3s; too many causes instability).
    OpenAI: POST /v1/chat/completions with one whole block, audio output, and a strict
    verbatim meditation-style system prompt. */
 
@@ -13,8 +15,13 @@ const TTS = {
         if (s.ttsProvider === 'elevenlabs') return 'elevenlabs';
         if (s.ttsProvider === 'openai') return 'openai';
         // Keep the no-key state on OpenAI so the settings screen can show its
-        // built-in voices, but fall back to ElevenLabs when it is the only key.
-        return s.openaiKey || !s.elevenlabsKey ? 'openai' : 'elevenlabs';
+        // built-in voices, but prefer ElevenLabs whenever its key is set.
+        return s.elevenlabsKey ? 'elevenlabs' : 'openai';
+    },
+
+    // Eleven v3 has no pace control, previous/next_text or <break> support.
+    elevenIsV3() {
+        return CONFIG.elevenlabs.defaultModelId.startsWith('eleven_v3');
     },
 
     available() {
@@ -38,23 +45,25 @@ const TTS = {
 
     async _elevenLabs(text, { previousText, nextText, audioContext }) {
         const s = Storage.getSettings();
-        // Gentle pause between sentences within the block — kept sparse: ElevenLabs
-        // warns too many break tags per request causes instability, so long blocks
-        // (talk paragraphs) go through unmodified and natural prosody paces them.
-        const sentences = this.splitSentences(text);
-        const spoken = sentences.length <= 4
-            ? sentences.join(' <break time="1.0s" /> ')
-            : text;
-
-        const body = {
-            text: spoken,
-            model_id: CONFIG.elevenlabs.defaultModelId,
-            voice_settings: Object.assign({}, CONFIG.elevenlabs.voiceSettings, {
+        const body = { model_id: CONFIG.elevenlabs.defaultModelId };
+        if (this.elevenIsV3()) {
+            const { speed, ...voiceSettings } = CONFIG.elevenlabs.voiceSettings;
+            body.text = text.trim();
+            body.voice_settings = voiceSettings;
+        } else {
+            // Gentle pause between sentences within the block — kept sparse: ElevenLabs
+            // warns too many break tags per request causes instability, so long blocks
+            // (talk paragraphs) go through unmodified and natural prosody paces them.
+            const sentences = this.splitSentences(text);
+            body.text = sentences.length <= 4
+                ? sentences.join(' <break time="1.0s" /> ')
+                : text;
+            body.voice_settings = Object.assign({}, CONFIG.elevenlabs.voiceSettings, {
                 speed: s.elevenSpeed || CONFIG.elevenlabs.voiceSettings.speed,
-            }),
-        };
-        if (previousText) body.previous_text = previousText;
-        if (nextText) body.next_text = nextText;
+            });
+            if (previousText) body.previous_text = previousText;
+            if (nextText) body.next_text = nextText;
+        }
 
         const url = `${CONFIG.elevenlabs.baseUrl}/text-to-speech/${s.elevenVoiceId}` +
                     `?output_format=${CONFIG.elevenlabs.outputFormat}`;

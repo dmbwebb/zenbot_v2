@@ -45,7 +45,7 @@ js/kb.js        knowledge-base loading + reading/technique/path pickers
 js/journal.js   sessions, stats, streaks, path progress
 js/prompts.js   all prompt builders (grounded in the Goldstein KB)
 js/llm.js       Anthropic browser client (SSE streaming) + OpenAI fallback
-js/tts.js       GPT Audio 1.5 voice (+ ElevenLabs alternative), voice listing
+js/tts.js       ElevenLabs v3 voice (Theo Silk) + GPT Audio 1.5 alternative, voice listing
 js/audio.js     Web Audio engine: merged buffer, bells, pause/seek/skip
 js/ui.js        screens & flows (home/prepare/sit/reflect/journal/teacher/settings)
 js/main.js      boot + event wiring

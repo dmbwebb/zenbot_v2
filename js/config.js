@@ -1,6 +1,6 @@
 /* config.js — constants, defaults, model & voice registries */
 
-const VERSION = '3.15';
+const VERSION = '3.16';
 const DEBUG = false;
 
 const CONFIG = {
@@ -33,18 +33,23 @@ const CONFIG = {
     },
     elevenlabs: {
         baseUrl: 'https://api.elevenlabs.io/v1',
-        defaultVoiceId: 'JBFqnCBsd6RMkjVDRZzb', // George — warm British storyteller (Brian judged annoying in practice)
-        defaultModelId: 'eleven_multilingual_v2',
+        // Theo Silk (community library voice) on Eleven v3 — chosen from the Oct 2026
+        // listening test over Onyx and George. Library voices work by ID without adding.
+        defaultVoiceId: 'UmQN7jS1Ee8B1czsUtQh',
+        defaultVoiceName: 'Theo Silk (deep, British, meditative)',
+        defaultModelId: 'eleven_v3',
         outputFormat: 'mp3_44100_128',
         voiceSettings: {
-            stability: 0.65,
+            stability: 0.5, // eleven_v3 takes only 0, 0.5 or 1
+
             similarity_boost: 0.8,
             style: 0.0,
             use_speaker_boost: true,
             speed: 0.85,
         },
-        // Premade voices that suit meditation (IDs verified against GET /v1/voices, Jun 2026).
+        // Voices that suit meditation (premade IDs verified against GET /v1/voices, Jun 2026).
         suggestedVoices: [
+            { id: 'UmQN7jS1Ee8B1czsUtQh', name: 'Theo Silk (deep, British, meditative)' },
             { id: 'JBFqnCBsd6RMkjVDRZzb', name: 'George (warm storyteller)' },
             { id: 'nPczCjzI2devNBz1zQrb', name: 'Brian (deep, resonant)' },
             { id: 'onwK4e9ZLuTAKqWW03F9', name: 'Daniel (steady)' },

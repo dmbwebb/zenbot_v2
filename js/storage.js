@@ -38,7 +38,7 @@ const Storage = {
             model: CONFIG.defaultModel,
             ttsProvider: 'auto',            // 'auto' | 'elevenlabs' | 'openai'
             elevenVoiceId: CONFIG.elevenlabs.defaultVoiceId,
-            elevenVoiceName: 'George (warm storyteller)',
+            elevenVoiceName: CONFIG.elevenlabs.defaultVoiceName,
             elevenSpeed: CONFIG.elevenlabs.voiceSettings.speed,
             openaiVoice: 'onyx',
             userName: 'Duncan',
@@ -61,8 +61,21 @@ const Storage = {
         // ('Brian (deep, resonant)'), which doesn't match, so it is left alone.
         if (settings.elevenVoiceId === 'nPczCjzI2devNBz1zQrb' &&
             settings.elevenVoiceName === 'Brian (deep, resonant, comforting)') {
-            settings.elevenVoiceId = CONFIG.elevenlabs.defaultVoiceId;
+            settings.elevenVoiceId = 'JBFqnCBsd6RMkjVDRZzb';
             settings.elevenVoiceName = 'George (warm storyteller)';
+            this._set(CONFIG.settingsKey, settings);
+        }
+        // v3.16 migration (one-time): Duncan picked Theo Silk on Eleven v3 as the
+        // default over Onyx and George, so move every install onto it once — the
+        // old George voice and an explicit OpenAI engine choice both predate the
+        // pick. Later re-choices in Settings stick because the flag is persisted.
+        if (!settings.theoSilkDefaultApplied) {
+            if (settings.elevenVoiceId === 'JBFqnCBsd6RMkjVDRZzb') {
+                settings.elevenVoiceId = CONFIG.elevenlabs.defaultVoiceId;
+                settings.elevenVoiceName = CONFIG.elevenlabs.defaultVoiceName;
+            }
+            if (settings.ttsProvider === 'openai') settings.ttsProvider = 'auto';
+            settings.theoSilkDefaultApplied = true;
             this._set(CONFIG.settingsKey, settings);
         }
         // env.local.js (gitignored, local/iOS-bundle only) seeds keys not set in the UI.
