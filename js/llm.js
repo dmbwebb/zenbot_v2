@@ -2,8 +2,10 @@
    Anthropic notes (verified 2026-06):
    - CORS opt-in header: anthropic-dangerous-direct-browser-access: true
    - content is an ARRAY of blocks; a thinking block may precede text — filter type === "text"
-   - fable-5 / opus-4-8 reject temperature/top_p — never send them
-   - stream long generations: idle connections drop on big non-streamed max_tokens */
+   - fable-5-1 / opus-5-5 / sonnet-5-5 reject temperature/top_p and explicit thinking
+     configs — never send them; they always think, and thinking counts toward max_tokens
+   - stream long generations: idle connections drop on big non-streamed max_tokens
+   - a safety decline is stop_reason "refusal"; `fallbacks: 'default'` retries it server-side */
 
 const LLM = {
     provider() {
@@ -28,35 +30,39 @@ const LLM = {
     },
 
     // One-shot completion. Streams under the hood for robustness; returns full text.
-    async complete({ system, user, messages, model, maxTokens }) {
-        return this.stream({ system, user, messages, model, maxTokens, onDelta: null });
+    async complete({ system, user, messages, model, maxTokens, effort }) {
+        return this.stream({ system, user, messages, model, maxTokens, effort, onDelta: null });
     },
 
     // Streaming completion. onDelta(text) fires per chunk; resolves to the full text.
-    async stream({ system, user, messages, model, maxTokens, onDelta }) {
+    // `effort` (Anthropic only) sets output_config.effort; omitted = the model's default.
+    async stream({ system, user, messages, model, maxTokens, effort, onDelta }) {
         const { provider, model: resolved } = this.resolveModel(model);
         const msgs = messages || [{ role: 'user', content: user }];
         if (provider === 'anthropic') {
-            return this._anthropicStream({ system, messages: msgs, model: resolved, maxTokens, onDelta });
+            return this._anthropicStream({ system, messages: msgs, model: resolved, maxTokens, effort, onDelta });
         }
         return this._openaiComplete({ system, messages: msgs, model: resolved, maxTokens, onDelta });
     },
 
-    async _anthropicStream({ system, messages, model, maxTokens, onDelta }) {
+    async _anthropicStream({ system, messages, model, maxTokens, effort, onDelta }) {
         const s = Storage.getSettings();
         const body = {
             model,
             max_tokens: maxTokens || 4096,
             messages,
             stream: true,
+            fallbacks: 'default',
         };
         if (system) body.system = system;
+        if (effort) body.output_config = { effort };
 
         const resp = await fetch(CONFIG.anthropic.url, {
             method: 'POST',
             headers: {
                 'x-api-key': s.anthropicKey,
                 'anthropic-version': CONFIG.anthropic.version,
+                'anthropic-beta': CONFIG.anthropic.fallbackBeta,
                 'content-type': 'application/json',
                 'anthropic-dangerous-direct-browser-access': 'true',
             },
@@ -75,6 +81,10 @@ const LLM = {
         const finish = () => {
             if (stopReason === 'max_tokens') {
                 throw new Error('The response hit its length limit before finishing — try again.');
+            }
+            // The whole fallback chain declined; any partial text is not a usable answer.
+            if (stopReason === 'refusal') {
+                throw new Error('Claude declined this request — try again, or pick another model in Settings.');
             }
             return full;
         };

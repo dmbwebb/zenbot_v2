@@ -78,6 +78,13 @@ const Storage = {
             settings.theoSilkDefaultApplied = true;
             this._set(CONFIG.settingsKey, settings);
         }
+        // v3.18 migration: a model saved in Settings that has been retired moves to
+        // its successor, per CONFIG.modelUpgrades.
+        const upgradedModel = CONFIG.modelUpgrades[settings.model];
+        if (upgradedModel) {
+            settings.model = upgradedModel;
+            this._set(CONFIG.settingsKey, settings);
+        }
         // env.local.js (gitignored, local/iOS-bundle only) seeds keys not set in the UI.
         // Overlay at read time — never persisted, so removing the file removes the keys.
         const env = window.ZENBOT_ENV || {};
