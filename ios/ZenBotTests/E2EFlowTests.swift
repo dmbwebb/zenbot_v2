@@ -434,7 +434,7 @@ final class E2EFlowTests: XCTestCase {
         XCTAssertEqual(keyboard["enterPrevented"] as? Bool, true,
                        "Enter should send without inserting another line")
         try await waitUntil("document.getElementById('reflectChatLog').innerText.includes('recognition is enough')")
-        try await waitUntil("document.getElementById('reflectChatStatus').textContent === 'Saved to your journal'")
+        try await waitUntil("document.getElementById('reflectChatStatus').textContent === 'Finished'")
 
         let finished = try await js("""
             return {

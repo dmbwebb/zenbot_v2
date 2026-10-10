@@ -10,411 +10,663 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Aware">
-  <!-- Typography: DM Serif Display + Outfit — loaded non-render-blocking (media-swap trick):
-       a print stylesheet never blocks first paint; onload flips it live once fetched. The iOS
-       wrapper has no SW to cap a stalled fetch, and styles.css ships Georgia/-apple-system fallbacks. -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <!-- DM Serif Display + Outfit are bundled in assets/fonts (no network font fetch,
+       no fallback-font flash on launch); see @font-face in styles.css. -->
+  <link rel="preload" href="assets/fonts/outfit-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/dm-serif-display.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <header>
-    <h1>Aware</h1>
-    <p class="version" id="versionDisplay"></p>
-    <nav class="main-nav">
-      <button class="nav-link active" data-nav="home">Sit</button>
-      <button class="nav-link" data-nav="path">Path</button>
-      <button class="nav-link" data-nav="journal">Journal</button>
-      <button class="nav-link" data-nav="teacher">Teacher</button>
-      <button class="nav-link" data-nav="settings">Settings</button>
-    </nav>
-    <div class="practice-week" id="practiceWeek" aria-labelledby="practiceWeekTitle">
-      <div class="practice-week-heading">
-        <span id="practiceWeekTitle">Practice rhythm</span>
-        <span id="practiceWeekSummary"></span>
+  <!-- ============ TOP BAR (tab screens) ============
+       The screen title sits on the left and shrinks as the page scrolls under a
+       blurred bar; the seven-day practice rhythm stays on the right of every tab. -->
+  <header class="top-bar" id="topBar">
+    <div class="top-bar-row">
+      <h1 class="top-bar-title" id="topBarTitle">Aware</h1>
+      <div class="practice-week" id="practiceWeek" aria-labelledby="practiceWeekTitle">
+        <span class="visually-hidden" id="practiceWeekTitle">Practice rhythm</span>
+        <span class="visually-hidden" id="practiceWeekSummary"></span>
+        <div class="practice-days" id="practiceDays" role="list"></div>
+        <span class="visually-hidden" id="practiceWeekAnnouncement" aria-live="polite"></span>
       </div>
-      <div class="practice-days" id="practiceDays" role="list"></div>
-      <span class="visually-hidden" id="practiceWeekAnnouncement" aria-live="polite"></span>
     </div>
   </header>
 
-  <div class="error-message" id="errorMessage"></div>
+  <div class="toast" id="errorMessage" role="alert" hidden></div>
 
-  <!-- ============ HOME ============ -->
-  <section class="screen" data-screen="home">
-    <div class="container">
-      <p class="stats-line" id="statsLine"></p>
+  <main class="screens">
+  <!-- ============ HOME (Sit tab) ============ -->
+  <section class="screen tab-screen" data-screen="home" data-title="Aware">
+    <p class="screen-subtitle" id="statsLine"></p>
 
-      <!-- Compact entry point — the path itself lives on its own screen. -->
-      <button type="button" class="path-entry" id="pathCard" style="display: none;"
-              aria-label="Open the Retreat Path">
-        <span class="path-entry-text">
-          <span class="path-label">Retreat Path</span>
-          <span class="path-stage" id="pathStageTitle"></span>
-          <span class="path-progress" id="pathProgress"></span>
-        </span>
-        <svg class="path-entry-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor"
-                stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Retreat Path: the next sit, one tap away. -->
+    <section class="hero" id="pathCard" style="display: none;" aria-labelledby="pathStageTitle">
+      <button type="button" class="hero-head" id="pathCardOpen" aria-label="Open the Retreat Path">
+        <span class="eyebrow">Retreat Path</span>
+        <span class="hero-title" id="pathStageTitle"></span>
+        <span class="hero-short" id="pathStageShort"></span>
+        <span class="hero-progress" id="pathProgress"></span>
+        <svg class="row-chevron hero-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="m9 5.5 6.5 6.5L9 18.5"/>
         </svg>
       </button>
+      <button type="button" class="btn-primary" id="pathBeginBtn">Begin</button>
+    </section>
 
-      <div class="presets-section">
-        <label class="presets-label">Quick start</label>
-        <div class="preset-buttons">
-          <button type="button" class="preset-btn" data-topic="Detailed focus on breathing" data-duration="8">
-            Breathing Focus <span class="preset-duration">8 min</span>
-          </button>
-          <button type="button" class="preset-btn" data-topic="Breathing vipassana" data-duration="10">
-            Vipassana <span class="preset-duration">10 min</span>
-          </button>
-          <button type="button" class="preset-btn" data-topic="Open awareness meditation" data-duration="15">
-            Open Awareness <span class="preset-duration">15 min</span>
-          </button>
-        </div>
-      </div>
+    <h2 class="group-header">Guided sits</h2>
+    <div class="group">
+      <button type="button" class="row preset-btn" data-topic="Detailed focus on breathing" data-duration="8">
+        <span class="row-text"><span class="row-title">Breathing Focus</span></span>
+        <span class="row-value preset-duration">8 min</span>
+        <svg class="row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5.5 6.5 6.5L9 18.5"/></svg>
+      </button>
+      <button type="button" class="row preset-btn" data-topic="Breathing vipassana" data-duration="10">
+        <span class="row-text"><span class="row-title">Vipassana</span></span>
+        <span class="row-value preset-duration">10 min</span>
+        <svg class="row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5.5 6.5 6.5L9 18.5"/></svg>
+      </button>
+      <button type="button" class="row preset-btn" data-topic="Open awareness meditation" data-duration="15">
+        <span class="row-text"><span class="row-title">Open Awareness</span></span>
+        <span class="row-value preset-duration">15 min</span>
+        <svg class="row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5.5 6.5 6.5L9 18.5"/></svg>
+      </button>
+      <button type="button" class="row" id="customSitBtn">
+        <span class="row-text"><span class="row-title row-title-accent">Your own topic…</span></span>
+        <svg class="row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5.5 6.5 6.5L9 18.5"/></svg>
+      </button>
+    </div>
 
-      <section class="saved-section" aria-labelledby="savedMeditationsTitle">
-        <div class="saved-heading">
-          <h2 id="savedMeditationsTitle">Saved for offline</h2>
-          <span>Ready without Wi-Fi</span>
-        </div>
-        <div class="saved-list" id="savedMeditationList"></div>
-      </section>
+    <h2 class="group-header" id="savedMeditationsTitle">Saved for offline</h2>
+    <div class="group" id="savedMeditationList" aria-labelledby="savedMeditationsTitle"></div>
+    <p class="group-footer">Recorded sits that play without a connection.</p>
 
-      <form id="meditationForm">
-        <div class="form-group">
-          <label for="prompt">Topic</label>
-          <!-- No `required`: bells-only sits are topicless; the submit handler validates. -->
-          <input type="text" id="prompt" name="prompt" placeholder="the breath, restlessness, gratitude…">
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="duration">Minutes</label>
-            <input type="number" id="duration" name="duration" min="1" max="90" value="10" required>
-          </div>
-          <div class="form-group">
-            <label for="guidance">Guidance</label>
-            <select id="guidance" name="guidance">
-              <option value="less" selected>Less</option>
-              <option value="medium">Medium</option>
-              <option value="more">More</option>
-              <option value="bells-only">Bells only</option>
-            </select>
-          </div>
-        </div>
-        <div class="form-group" id="intervalBellGroup" style="display: none;">
-          <label for="intervalBell">Interval bell</label>
-          <select id="intervalBell">
-            <option value="0">None</option>
-            <option value="5">Every 5 min</option>
-            <option value="10">Every 10 min</option>
-            <option value="15">Every 15 min</option>
-          </select>
-        </div>
-        <button type="submit" id="beginBtn">Begin</button>
-      </form>
-
-      <div class="secondary-actions">
-        <button type="button" class="text-btn" id="talkBtn">Evening talk · 3 min</button>
-        <button type="button" class="text-btn" id="readBtn">Just read something</button>
-      </div>
-
-      <div class="reading-card" id="homeReadingCard" style="display: none;">
-        <p class="reading-intro" id="homeReadingIntro"></p>
-        <blockquote class="reading-text" id="homeReadingText"></blockquote>
-        <p class="reading-attribution">— Joseph Goldstein, <em>The Experience of Insight</em></p>
-      </div>
+    <h2 class="group-header">Something else</h2>
+    <div class="group">
+      <button type="button" class="row" id="talkBtn">
+        <span class="row-text"><span class="row-title">Evening talk</span>
+          <span class="row-subtitle">A short dharma talk to listen to</span></span>
+        <span class="row-value">3 min</span>
+        <svg class="row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5.5 6.5 6.5L9 18.5"/></svg>
+      </button>
+      <button type="button" class="row" id="readBtn">
+        <span class="row-text"><span class="row-title">A reading</span>
+          <span class="row-subtitle">A passage from the book, nothing more</span></span>
+        <svg class="row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5.5 6.5 6.5L9 18.5"/></svg>
+      </button>
     </div>
   </section>
 
   <!-- ============ PATH ============ -->
-  <section class="screen" data-screen="path" style="display: none;">
-    <div class="container path-container">
-      <div class="path-heading">
-        <h2 class="path-screen-title">The Retreat Path</h2>
-        <p class="path-screen-sub" id="pathSummaryLine"></p>
-      </div>
-      <div class="path-map" id="pathMap">
-        <svg class="path-spine" id="pathSpine" aria-hidden="true" focusable="false"></svg>
-        <div class="path-waypoints" id="pathWaypoints"></div>
-      </div>
-      <div class="path-practice-bar" id="pathPracticeBar" style="display: none;">
-        <div class="path-practice-summary">
-          <div class="path-practice-text">
-            <span class="path-practice-stage" id="pathPracticeStage"></span>
-            <span class="path-practice-title" id="pathPracticeTitle"></span>
-          </div>
-          <button type="button" class="text-btn path-guidance-toggle" id="pathCustomGuidanceToggle"
-                  aria-expanded="false" aria-controls="pathCustomGuidancePanel">Add guidance</button>
-        </div>
-        <div class="path-practice-controls">
-          <div class="path-duration-stepper" role="group" aria-label="Retreat sit length">
-            <button type="button" id="pathDurationDecrease" class="path-duration-step"
-                    aria-label="Decrease retreat sit by one minute">−</button>
-            <label class="visually-hidden" for="pathDurationInput">Retreat sit length in minutes</label>
-            <input id="pathDurationInput" class="path-duration-input" type="number"
-                   min="1" max="90" step="1" inputmode="numeric" value="10"
-                   aria-describedby="pathDurationUnit">
-            <span id="pathDurationUnit" class="path-duration-unit">min</span>
-            <button type="button" id="pathDurationIncrease" class="path-duration-step"
-                    aria-label="Increase retreat sit by one minute">+</button>
-          </div>
-          <button type="button" id="continuePathBtn" class="path-btn">Begin</button>
-        </div>
-        <div class="path-guidance-panel" id="pathCustomGuidancePanel" hidden>
-          <label for="pathCustomGuidance">Custom guidance <span class="label-soft">optional</span></label>
-          <p class="path-guidance-help" id="pathCustomGuidanceHelp">
-            Add an emphasis, instruction, or pacing preference for this sit.
-          </p>
-          <textarea id="pathCustomGuidance" rows="3" maxlength="500"
-                    aria-describedby="pathCustomGuidanceHelp"
-                    placeholder="Stay with body sensations; leave more silence between instructions."></textarea>
-        </div>
-      </div>
+  <section class="screen tab-screen" data-screen="path" data-title="Retreat Path" style="display: none;">
+    <p class="screen-subtitle" id="pathSummaryLine"></p>
+    <div class="path-map" id="pathMap">
+      <svg class="path-spine" id="pathSpine" aria-hidden="true" focusable="false"></svg>
+      <div class="path-waypoints" id="pathWaypoints"></div>
     </div>
   </section>
 
-  <!-- ============ PREPARE ============ -->
-  <section class="screen" data-screen="prepare" style="display: none;">
-    <div class="container prepare-container">
-      <p class="prepare-heading" id="prepareHeading">Before you sit</p>
+  <!-- ============ PREPARE (flow) ============ -->
+  <section class="screen flow-screen" data-screen="prepare" style="display: none;">
+    <header class="flow-bar">
+      <button type="button" class="bar-btn" id="cancelPrepareBtn">Cancel</button>
+      <span class="flow-bar-title" aria-hidden="true"></span>
+      <span class="bar-btn-spacer"></span>
+    </header>
+    <div class="flow-content prepare-content">
+      <p class="eyebrow" id="prepareEyebrow"></p>
+      <h2 class="flow-heading" id="prepareHeading">Before you sit</h2>
 
-      <div class="reading-card" id="prepareReadingCard" style="display: none;">
+      <article class="reading" id="prepareReadingCard" style="display: none;">
         <p class="reading-intro" id="readingIntro"></p>
         <blockquote class="reading-text" id="readingText"></blockquote>
-        <p class="reading-attribution">— Joseph Goldstein, <em>The Experience of Insight</em></p>
-      </div>
+        <p class="reading-attribution">Joseph Goldstein, <em>The Experience of Insight</em></p>
+      </article>
 
-      <div class="peptalk" id="pepTalk" style="display: none;"></div>
-
+      <aside class="teacher-word" id="pepTalk" style="display: none;"></aside>
+    </div>
+    <div class="dock">
       <div class="build-status">
         <div class="progress-bar"><div class="progress-fill" id="buildProgressFill"></div></div>
-        <p class="progress-text" id="buildStatusText">Composing your meditation…</p>
+        <p class="progress-text" id="buildStatusText" role="status">Composing your meditation…</p>
       </div>
-
-      <button type="button" id="startSitBtn" disabled>Preparing…</button>
-      <button type="button" class="text-btn" id="stillReadingBtn" style="display: none;">I'm still reading — don't start yet</button>
-      <button type="button" class="text-btn" id="cancelPrepareBtn">Cancel</button>
+      <button type="button" class="btn-primary" id="startSitBtn" disabled>Preparing…</button>
+      <button type="button" class="btn-plain" id="stillReadingBtn" style="display: none;">Wait, I'm still reading</button>
     </div>
   </section>
 
-  <!-- ============ SIT ============ -->
-  <section class="screen" data-screen="sit" style="display: none;">
-    <div class="container sit-container">
-      <div class="breath-circle" id="breathCircle"></div>
-      <div class="time-display" id="timeDisplay">0:00 / 0:00</div>
-      <div class="audio-progress-bar" id="audioProgressBar">
-        <div class="audio-progress-fill" id="audioProgressFill"></div>
+  <!-- ============ SIT (flow) ============ -->
+  <section class="screen flow-screen sit-screen" data-screen="sit" style="display: none;">
+    <header class="flow-bar">
+      <button type="button" class="bar-btn bar-icon-btn" id="minimizeSitBtn" aria-label="Keep playing and return to the app">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg>
+      </button>
+      <span class="flow-bar-title"></span>
+      <button type="button" class="bar-btn bar-btn-strong" id="finishSitBtn">Finish</button>
+    </header>
+    <div class="sit-stage">
+      <div class="breath-circle" id="breathCircle" aria-hidden="true"></div>
+      <h2 class="sit-title" id="sitTitle"></h2>
+      <p class="sit-subtitle" id="sitSubtitle"></p>
+    </div>
+    <div class="sit-controls">
+      <div class="scrubber" id="audioProgressBar" role="slider" aria-label="Position in the sit"
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+        <div class="scrubber-track"><div class="audio-progress-fill" id="audioProgressFill"></div></div>
+      </div>
+      <div class="time-row" id="timeDisplay" aria-live="off">
+        <span class="time-elapsed">0:00</span><span class="time-remaining">−0:00</span>
       </div>
       <div class="audio-controls">
         <button id="skipBackBtn" class="icon-button skip-button" aria-label="Back 15 seconds">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-            <path d="M3 3v5h5"></path>
-            <text x="12" y="16" text-anchor="middle" font-size="8" fill="currentColor" stroke="none">15</text>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.4"/><path d="M3.5 3.5v4.9h4.9"/>
+            <text x="12.4" y="15.6" text-anchor="middle">15</text>
           </svg>
         </button>
         <button id="playPauseBtn" class="icon-button play-pause-button" aria-label="Play or pause">
-          <svg xmlns="http://www.w3.org/2000/svg" class="play-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="5 3 19 12 5 21 5 3"></polygon>
-          </svg>
-          <svg xmlns="http://www.w3.org/2000/svg" class="pause-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
-            <rect x="6" y="4" width="4" height="16"></rect>
-            <rect x="14" y="4" width="4" height="16"></rect>
-          </svg>
+          <svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2Z"/></svg>
+          <svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true" style="display: none;"><rect x="6.5" y="5" width="3.6" height="14" rx="1"/><rect x="13.9" y="5" width="3.6" height="14" rx="1"/></svg>
         </button>
         <button id="skipForwardBtn" class="icon-button skip-button" aria-label="Forward 15 seconds">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
-            <path d="M21 3v5h-5"></path>
-            <text x="12" y="16" text-anchor="middle" font-size="8" fill="currentColor" stroke="none">15</text>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1l2.6 2.5"/><path d="M20.5 3.5v4.9h-4.9"/>
+            <text x="11.6" y="15.6" text-anchor="middle">15</text>
           </svg>
         </button>
       </div>
-      <button type="button" class="text-btn" id="backToReadingBtn" style="display: none;">Back to the reading</button>
-      <button type="button" class="text-btn" id="finishSitBtn">Finish</button>
-      <div class="script-debug-container">
-        <button id="toggleScriptBtn" class="debug-toggle-btn">Show script</button>
-        <div id="scriptDisplay" class="script-display" style="display: none;">
-          <pre id="meditationScript"></pre>
-        </div>
+      <div class="sit-links">
+        <button type="button" class="btn-plain" id="backToReadingBtn" style="display: none;">Back to the reading</button>
+        <button type="button" class="btn-plain" id="toggleScriptBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7.5L19 8v12.5H7zM14.5 3.5V8H19M10 12h6M10 15.5h6"/></svg>Script
+        </button>
       </div>
     </div>
   </section>
 
-  <!-- ============ REFLECT ============ -->
-  <section class="screen" data-screen="reflect" style="display: none;">
-    <div class="container">
-      <p class="prepare-heading">How was your sit?</p>
-      <div id="reflectForm">
-        <div class="form-group">
-          <textarea id="reflectionText" rows="5" placeholder="What did you notice? Where did the mind go? What was difficult, what was clear?"></textarea>
-        </div>
-        <div class="rating-row" data-rating="concentration">
-          <span class="rating-label">Concentration</span>
-          <div class="rating-dots"></div>
-        </div>
-        <div class="rating-row" data-rating="mindfulness">
-          <span class="rating-label">Mindfulness</span>
-          <div class="rating-dots"></div>
-        </div>
-        <div class="rating-row" data-rating="effort">
-          <span class="rating-label">Energy</span>
-          <div class="rating-dots"></div>
-        </div>
-        <button type="button" id="saveReflectionBtn">Save reflection</button>
-        <button type="button" class="text-btn" id="skipReflectionBtn">Skip</button>
+  <!-- ============ REFLECT (flow) ============ -->
+  <section class="screen flow-screen" data-screen="reflect" style="display: none;">
+    <header class="flow-bar" id="reflectBar">
+      <span class="bar-btn-spacer"></span>
+      <span class="flow-bar-title" id="reflectBarTitle"></span>
+      <span class="bar-trailing">
+        <button type="button" class="bar-btn" id="skipReflectionBtn">Skip</button>
+        <button type="button" class="bar-btn bar-btn-strong" id="endInterviewBtn" style="display: none;">Finish</button>
+      </span>
+    </header>
+
+    <div id="reflectForm" class="flow-content">
+      <h2 class="flow-heading">How was your sit?</h2>
+      <div class="group">
+        <label class="visually-hidden" for="reflectionText">Your reflection</label>
+        <textarea id="reflectionText" class="field-textarea" rows="5"
+                  placeholder="What did you notice? Where did the mind go? What was difficult, what was clear?"></textarea>
       </div>
-      <div id="reflectInterview" class="reflect-interview" style="display: none;">
-        <section id="reflectChatPanel" class="reflect-chat-panel" aria-labelledby="reflectChatTitle" aria-busy="false">
-          <div id="reflectChatHeader" class="reflect-chat-header">
-            <span class="teacher-avatar" aria-hidden="true">T</span>
-            <div>
-              <h2 id="reflectChatTitle">Teacher</h2>
-              <p id="reflectChatStatus" role="status" aria-live="polite">Listening to your reflection</p>
-            </div>
+      <div class="group rating-group">
+        <div class="row rating-row" data-rating="concentration">
+          <span class="row-title rating-label">Concentration</span>
+          <div class="rating-dots" role="radiogroup" aria-label="Concentration"></div>
+        </div>
+        <div class="row rating-row" data-rating="mindfulness">
+          <span class="row-title rating-label">Mindfulness</span>
+          <div class="rating-dots" role="radiogroup" aria-label="Mindfulness"></div>
+        </div>
+        <div class="row rating-row" data-rating="effort">
+          <span class="row-title rating-label">Energy</span>
+          <div class="rating-dots" role="radiogroup" aria-label="Energy"></div>
+        </div>
+      </div>
+      <p class="group-footer">Optional. Left is low, right is high; tap a dot again to clear it.</p>
+    </div>
+    <div class="dock" id="reflectFormDock">
+      <button type="button" class="btn-primary" id="saveReflectionBtn">Save reflection</button>
+    </div>
+
+    <div id="reflectInterview" class="reflect-interview" style="display: none;">
+      <section id="reflectChatPanel" class="chat-panel" aria-labelledby="reflectChatTitle" aria-busy="false">
+        <div id="reflectChatHeader" class="chat-intro">
+          <span class="teacher-avatar" aria-hidden="true">T</span>
+          <div>
+            <h2 id="reflectChatTitle">Teacher</h2>
+            <p id="reflectChatStatus" role="status" aria-live="polite">Listening to your reflection</p>
           </div>
-          <div class="chat-log reflect-chat-log" id="reflectChatLog" role="log"
-               aria-live="polite" aria-relevant="additions text" aria-label="Post-sit conversation"></div>
-          <form id="reflectChatForm" class="reflect-chat-form">
-            <label class="visually-hidden" for="reflectChatInput">Reply to the teacher</label>
-            <div class="reflect-composer-row">
-              <textarea id="reflectChatInput" rows="1" maxlength="2000"
-                        placeholder="Reply to the teacher…" autocomplete="off"
-                        aria-describedby="reflectChatHint"></textarea>
-              <button type="submit" id="reflectChatSendBtn">Send</button>
-            </div>
-            <p class="reflect-chat-hint" id="reflectChatHint">Enter to send · Shift+Enter for a new line</p>
-          </form>
-        </section>
-        <button type="button" class="text-btn" id="endInterviewBtn">Finish conversation and save</button>
+        </div>
+        <div class="chat-log" id="reflectChatLog" role="log"
+             aria-live="polite" aria-relevant="additions text" aria-label="Post-sit conversation"></div>
+      </section>
+      <div id="teacherClosing" class="closing" style="display: none;">
+        <div class="closing-week practice-days" id="closingWeek" aria-hidden="true"></div>
+        <p class="closing-note" id="teacherClosingText"></p>
       </div>
-      <div id="teacherClosing" style="display: none;">
-        <div class="peptalk" id="teacherClosingText"></div>
-        <button type="button" id="reflectDoneBtn">Done</button>
+      <div class="composer-dock" id="reflectComposerDock">
+        <form id="reflectChatForm" class="composer">
+          <label class="visually-hidden" for="reflectChatInput">Reply to the teacher</label>
+          <textarea id="reflectChatInput" rows="1" maxlength="2000"
+                    placeholder="Reply to the teacher" autocomplete="off"
+                    aria-describedby="reflectChatHint"></textarea>
+          <button type="submit" class="send-btn" id="reflectChatSendBtn" aria-label="Send">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5.5M6 11l6-6 6 6"/></svg>
+          </button>
+          <p class="visually-hidden" id="reflectChatHint">Return sends · Shift+Return for a new line</p>
+        </form>
+        <button type="button" class="btn-primary" id="reflectDoneBtn" style="display: none;">Done</button>
       </div>
     </div>
   </section>
 
   <!-- ============ JOURNAL ============ -->
-  <section class="screen" data-screen="journal" style="display: none;">
-    <div class="container">
-      <p class="stats-line" id="journalStatsLine"></p>
-      <div class="journal-section">
-        <h2 class="section-heading">Teacher's notebook</h2>
-        <div class="insights-box" id="insightsBox"><em>No notes yet — your teacher's notebook builds as you reflect after each sit.</em></div>
+  <section class="screen tab-screen" data-screen="journal" data-title="Journal" style="display: none;">
+    <p class="screen-subtitle" id="journalStatsLine"></p>
+
+    <!-- The notebook previews its "Working on now" here and opens in full as a page. -->
+    <section id="notebookSection" aria-labelledby="notebookHeader">
+      <h2 class="group-header" id="notebookHeader">Teacher's notebook</h2>
+      <div class="group">
+        <button type="button" class="row notebook-preview" id="notebookOpen">
+          <span class="row-text">
+            <span class="notebook-preview-label" id="notebookPreviewLabel">Working on now</span>
+            <span class="notebook-preview-text" id="notebookPreviewText"></span>
+          </span>
+          <svg class="row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5.5 6.5 6.5L9 18.5"/></svg>
+        </button>
       </div>
-      <div class="journal-section">
-        <div class="session-heading-row">
-          <h2 class="section-heading">Sessions</h2>
-          <button type="button" class="text-btn offline-practice-toggle" id="offlinePracticeToggle"
-                  aria-expanded="false" aria-controls="offlinePracticeForm">Log offline sit</button>
-        </div>
-        <form class="offline-practice-form" id="offlinePracticeForm" hidden>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="offlinePracticeDate">Date</label>
-              <input type="date" id="offlinePracticeDate" required>
-            </div>
-            <div class="form-group">
-              <label for="offlinePracticeDuration">Minutes</label>
-              <input type="number" id="offlinePracticeDuration" min="1" max="90" value="10" required>
-            </div>
-          </div>
-          <div class="form-group">
-            <label for="offlinePracticeTopic">Practice <span class="label-soft">optional</span></label>
-            <input type="text" id="offlinePracticeTopic" maxlength="120"
-                   placeholder="Silent sitting, group sit…">
-          </div>
-          <button type="submit">Add to journal</button>
-          <button type="button" class="text-btn offline-practice-cancel" id="offlinePracticeCancel">Cancel</button>
-        </form>
-        <p class="offline-practice-status" id="offlinePracticeStatus" role="status" aria-live="polite"></p>
-        <div id="sessionList"></div>
-      </div>
-      <div class="journal-actions">
-        <button type="button" class="text-btn" id="exportJournalBtn">Export journal</button>
-        <label class="text-btn file-btn">Import journal<input type="file" id="importJournalInput" accept=".json" hidden></label>
-      </div>
+    </section>
+
+    <h2 class="group-header">Sessions</h2>
+    <p class="offline-practice-status" id="offlinePracticeStatus" role="status" aria-live="polite"></p>
+    <div class="group">
+      <div id="sessionList"></div>
+      <button type="button" class="row row-action add-sit-row" id="offlinePracticeToggle"
+              aria-expanded="false" aria-controls="offlineSheet">
+        <svg class="row-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>
+        Add a sit done without the app
+      </button>
     </div>
   </section>
 
   <!-- ============ TEACHER ============ -->
-  <section class="screen" data-screen="teacher" style="display: none;">
-    <div class="container teacher-container">
-      <p class="prepare-heading">Ask the teacher</p>
-      <div class="chat-log" id="chatLog">
-        <div class="chat-empty" id="chatEmpty">Questions about your practice — noting, hindrances, what to do with a restless mind. Answered from the teaching.</div>
+  <section class="screen tab-screen teacher-screen" data-screen="teacher" data-title="Teacher" style="display: none;">
+    <div class="chat-log teacher-log" id="chatLog">
+      <div class="chat-empty" id="chatEmpty">
+        <p>Questions about your practice: noting, hindrances, what to do with a restless mind. Answered from the teaching.</p>
+        <div class="group suggestion-group">
+          <button type="button" class="row suggestion" data-question="What do I do when the mind is very restless?">
+            <span class="row-title">What do I do when the mind is very restless?</span></button>
+          <button type="button" class="row suggestion" data-question="How precise should my noting be?">
+            <span class="row-title">How precise should my noting be?</span></button>
+          <button type="button" class="row suggestion" data-question="I keep getting sleepy when I sit. What helps?">
+            <span class="row-title">I keep getting sleepy when I sit. What helps?</span></button>
+        </div>
       </div>
-      <form id="chatForm" class="chat-input-row">
-        <input type="text" id="chatInput" placeholder="Ask about your practice…" autocomplete="off">
-        <button type="submit" id="chatSendBtn">Ask</button>
+    </div>
+    <button type="button" class="btn-plain new-chat-btn" id="newChatBtn" hidden>New conversation</button>
+    <div class="composer-dock teacher-dock">
+      <form id="chatForm" class="composer">
+        <label class="visually-hidden" for="chatInput">Ask the teacher</label>
+        <textarea id="chatInput" rows="1" maxlength="2000" placeholder="Ask about your practice" autocomplete="off"></textarea>
+        <button type="submit" class="send-btn" id="chatSendBtn" aria-label="Ask">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5.5M6 11l6-6 6 6"/></svg>
+        </button>
       </form>
     </div>
   </section>
 
   <!-- ============ SETTINGS ============ -->
-  <section class="screen" data-screen="settings" style="display: none;">
-    <div class="container">
-      <h2 class="section-heading">Keys</h2>
-      <div class="form-group">
-        <label for="anthropicKey">Anthropic API key</label>
-        <input type="password" id="anthropicKey" placeholder="sk-ant-…" autocomplete="off">
-      </div>
-      <div class="form-group">
-        <label for="elevenlabsKey">ElevenLabs API key</label>
-        <input type="password" id="elevenlabsKey" placeholder="for the voice" autocomplete="off">
-      </div>
-      <div class="form-group">
-        <label for="openaiKey">OpenAI API key</label>
-        <input type="password" id="openaiKey" placeholder="sk-…" autocomplete="off">
+  <section class="screen tab-screen" data-screen="settings" data-title="Settings" style="display: none;">
+    <form class="settings-form" id="settingsForm" autocomplete="off" onsubmit="return false;">
+      <h2 class="group-header">Practice</h2>
+      <div class="group">
+        <label class="row field-row" for="userName">
+          <span class="row-title">Your name</span>
+          <input type="text" id="userName" class="row-input" autocomplete="off" autocapitalize="words">
+        </label>
+        <label class="row field-row switch-row" for="pathEnabled">
+          <span class="row-title">Show Retreat Path</span>
+          <input type="checkbox" id="pathEnabled" class="switch" role="switch">
+        </label>
       </div>
 
-      <h2 class="section-heading">Mind</h2>
-      <div class="form-group">
-        <label for="modelSelect">Model</label>
-        <select id="modelSelect"></select>
+      <h2 class="group-header">Teacher</h2>
+      <div class="group">
+        <!-- Picker rows: the whole row is the (invisible) native select; the value
+             shown is the option's short name, as in iOS Settings. -->
+        <label class="row field-row select-row" for="modelSelect">
+          <span class="row-title">Model</span>
+          <span class="row-value select-value" aria-hidden="true"></span>
+          <svg class="updown" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 9.5 4-4 4 4M8 14.5l4 4 4-4"/></svg>
+          <select id="modelSelect" class="row-select"></select>
+        </label>
       </div>
 
-      <h2 class="section-heading">Voice</h2>
-      <div class="form-group">
-        <label for="ttsProviderSelect">Voice engine</label>
-        <select id="ttsProviderSelect">
-          <option value="auto">Auto (ElevenLabs if key set)</option>
-          <option value="elevenlabs">ElevenLabs</option>
-          <option value="openai">OpenAI (GPT Audio 1.5)</option>
-        </select>
+      <h2 class="group-header">Voice</h2>
+      <div class="group">
+        <label class="row field-row select-row" for="ttsProviderSelect">
+          <span class="row-title">Engine</span>
+          <span class="row-value select-value" aria-hidden="true"></span>
+          <svg class="updown" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 9.5 4-4 4 4M8 14.5l4 4 4-4"/></svg>
+          <select id="ttsProviderSelect" class="row-select">
+            <option value="auto">Auto</option>
+            <option value="elevenlabs">ElevenLabs</option>
+            <option value="openai">OpenAI</option>
+          </select>
+        </label>
+        <label class="row field-row select-row" for="voiceSelect">
+          <span class="row-title">Voice</span>
+          <span class="row-value select-value" aria-hidden="true"></span>
+          <svg class="updown" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 9.5 4-4 4 4M8 14.5l4 4 4-4"/></svg>
+          <select id="voiceSelect" class="row-select"></select>
+        </label>
+        <div class="row field-row" id="elevenPaceGroup">
+          <label class="row-title" for="speedRange">Pace</label>
+          <input type="range" id="speedRange" min="0.7" max="1.1" step="0.05">
+          <span class="row-value" id="speedValue"></span>
+        </div>
+        <button type="button" class="row row-action" id="refreshVoicesBtn">Fetch my ElevenLabs voices</button>
       </div>
-      <div class="form-group">
-        <label for="voiceSelect">Voice</label>
-        <select id="voiceSelect"></select>
-        <button type="button" class="text-btn" id="refreshVoicesBtn">Fetch my ElevenLabs voices</button>
+      <p class="group-footer">Auto uses ElevenLabs whenever its key is set.</p>
+
+      <h2 class="group-header">API keys</h2>
+      <div class="group">
+        <label class="row field-row" for="anthropicKey">
+          <span class="row-title">Anthropic</span>
+          <input type="password" id="anthropicKey" class="row-input" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="row field-row" for="elevenlabsKey">
+          <span class="row-title">ElevenLabs</span>
+          <input type="password" id="elevenlabsKey" class="row-input" placeholder="for the voice" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="row field-row" for="openaiKey">
+          <span class="row-title">OpenAI</span>
+          <input type="password" id="openaiKey" class="row-input" placeholder="sk-…" autocomplete="off" spellcheck="false">
+        </label>
       </div>
-      <div class="form-group" id="elevenPaceGroup">
-        <label for="speedRange">Pace <span class="label-soft" id="speedValue"></span></label>
-        <input type="range" id="speedRange" min="0.7" max="1.1" step="0.05">
+      <p class="group-footer">Tap a key to paste a new one. Keys are stored only on this device and sent only to their own providers.</p>
+
+      <h2 class="group-header">Readings</h2>
+      <div class="group">
+        <label class="row row-action file-btn">Import readings file…<input type="file" id="importReadingsInput" accept=".json" hidden></label>
+      </div>
+      <p class="group-footer" id="readingsStatus"></p>
+
+      <h2 class="group-header">Journal data</h2>
+      <div class="group">
+        <button type="button" class="row row-action" id="exportJournalBtn">Export journal</button>
+        <label class="row row-action file-btn">Import journal…<input type="file" id="importJournalInput" accept=".json" hidden></label>
       </div>
 
-      <h2 class="section-heading">Practice</h2>
-      <div class="form-group">
-        <label for="userName">Your name</label>
-        <input type="text" id="userName">
-      </div>
-      <div class="form-group checkbox-group">
-        <label><input type="checkbox" id="pathEnabled"> Show Retreat Path</label>
-        <button type="button" class="text-btn" id="resetPathBtn">Reset path to stage 1</button>
+      <div class="group group-standalone">
+        <button type="button" class="row row-action row-destructive" id="resetPathBtn">Reset Retreat Path to stage 1</button>
       </div>
 
-      <h2 class="section-heading">Readings</h2>
-      <p class="settings-note" id="readingsStatus"></p>
-      <label class="text-btn file-btn">Import readings file<input type="file" id="importReadingsInput" accept=".json" hidden></label>
+      <p class="app-version">Aware <span id="versionDisplay"></span></p>
+    </form>
+  </section>
+  </main>
 
-      <button type="button" id="saveSettingsBtn">Save settings</button>
-      <p class="settings-note">Keys are stored only in this browser's local storage and sent only to their own providers.</p>
+  <!-- ============ MINI PLAYER (a sit continuing behind the tabs) ============ -->
+  <div class="mini-player" id="miniPlayer" hidden>
+    <button type="button" class="mini-player-open" id="miniPlayerOpen" aria-label="Return to the sit">
+      <span class="mini-player-dot" aria-hidden="true"></span>
+      <span class="mini-player-text">
+        <span class="mini-player-title" id="miniPlayerTitle"></span>
+        <span class="mini-player-time" id="miniPlayerTime"></span>
+      </span>
+    </button>
+    <button type="button" class="mini-player-toggle" id="miniPlayerToggle" aria-label="Pause">
+      <svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2Z"/></svg>
+      <svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1"/><rect x="13.9" y="5" width="3.6" height="14" rx="1"/></svg>
+    </button>
+  </div>
+
+  <!-- ============ PATH PRACTICE BAR (docked above the tab bar on the Path tab) ============ -->
+  <div class="practice-bar" id="pathPracticeBar">
+    <div class="practice-bar-text">
+      <span class="practice-bar-stage" id="pathPracticeStage"></span>
+      <span class="practice-bar-title" id="pathPracticeTitle"></span>
+    </div>
+    <button type="button" class="chip" id="pathCustomGuidanceToggle"
+            aria-expanded="false" aria-controls="pathOptionsSheet" aria-label="Sit length and guidance">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+      <span id="pathDurationChip">10 min</span>
+    </button>
+    <button type="button" class="btn-primary btn-compact" id="continuePathBtn">Begin</button>
+  </div>
+
+  <!-- ============ TAB BAR ============ -->
+  <nav class="tab-bar" id="tabBar" aria-label="Sections">
+    <button class="tab active" data-nav="home" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.6 9.3A8 8 0 1 1 15 4.6"/><circle cx="12" cy="12" r="2.2" class="tab-fill"/></svg>
+      <span>Sit</span>
+    </button>
+    <button class="tab" data-nav="path">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="6" r="2.2" class="tab-fill"/><path d="M7.2 19H15a3.25 3.25 0 0 0 0-6.5H9A3.25 3.25 0 0 1 9 6h7.8"/></svg>
+      <span>Path</span>
+    </button>
+    <button class="tab" data-nav="journal">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H18v15H6.5A1.5 1.5 0 0 0 5 19.5Zm0 15A1.5 1.5 0 0 0 6.5 21H18v-3"/><path d="M9 7.5h5.5"/></svg>
+      <span>Journal</span>
+    </button>
+    <button class="tab" data-nav="teacher">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5c0 4.1-3.6 7.5-8 7.5a8.6 8.6 0 0 1-3.4-.7L4 20l1.3-3.9A7.2 7.2 0 0 1 4 11.5C4 7.4 7.6 4 12 4s8 3.4 8 7.5Z"/></svg>
+      <span>Teacher</span>
+    </button>
+    <button class="tab" data-nav="settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>
+      <span>Settings</span>
+    </button>
+  </nav>
+
+  <!-- ============ SESSION DETAIL (pushed over the Journal) ============ -->
+  <section class="push-page" id="sessionDetail" hidden aria-labelledby="sessionDetailTitle">
+    <header class="flow-bar push-bar">
+      <button type="button" class="bar-btn bar-back" id="sessionDetailBack">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5.5-6.5 6.5 6.5 6.5"/></svg>Journal
+      </button>
+      <span class="flow-bar-title" id="sessionDetailBarTitle"></span>
+      <span class="bar-btn-spacer"></span>
+    </header>
+    <div class="push-content" id="sessionDetailContent">
+      <p class="eyebrow" id="sessionDetailDate"></p>
+      <h2 class="flow-heading" id="sessionDetailTitle"></h2>
+      <p class="screen-subtitle detail-meta" id="sessionDetailMeta"></p>
+      <div id="sessionDetailBody"></div>
     </div>
   </section>
+
+  <!-- ============ NOTEBOOK (pushed over the Journal) ============ -->
+  <section class="push-page" id="notebookPage" hidden aria-labelledby="notebookPageTitle">
+    <header class="flow-bar push-bar">
+      <button type="button" class="bar-btn bar-back" data-push-back="notebookPage">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5.5-6.5 6.5 6.5 6.5"/></svg>Journal
+      </button>
+      <span class="flow-bar-title">Notebook</span>
+      <span class="bar-btn-spacer"></span>
+    </header>
+    <div class="push-content">
+      <h2 class="flow-heading" id="notebookPageTitle">Teacher's notebook</h2>
+      <p class="screen-subtitle detail-meta" id="notebookUpdated"></p>
+      <div class="notebook" id="insightsBox"></div>
+    </div>
+  </section>
+
+  <!-- ============ SHEETS ============ -->
+  <div class="sheet" id="composerSheet" role="dialog" aria-modal="true" aria-labelledby="composerTitle" hidden>
+    <div class="sheet-backdrop" data-sheet-dismiss></div>
+    <div class="sheet-panel">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <header class="sheet-header">
+        <button type="button" class="bar-btn" data-sheet-dismiss>Cancel</button>
+        <h2 id="composerTitle">New sit</h2>
+        <span class="bar-btn-spacer"></span>
+      </header>
+      <form id="meditationForm" class="sheet-body">
+        <div class="group">
+          <label class="row field-row topic-row" for="prompt">
+            <span class="row-title">Topic</span>
+            <!-- No `required`: bells-only sits are topicless; the submit handler validates. -->
+            <input type="text" id="prompt" name="prompt" class="row-input row-input-wide" autocomplete="off"
+                   placeholder="the breath, restlessness…">
+          </label>
+          <div class="row field-row">
+            <span class="row-title" id="durationLabel">Length</span>
+            <div class="stepper" role="group" aria-labelledby="durationLabel">
+              <button type="button" class="stepper-btn" data-step-target="duration" data-step="-1" aria-label="One minute less">−</button>
+              <span class="stepper-value"><input type="number" id="duration" name="duration" min="1" max="90" value="10"
+                     inputmode="numeric" required aria-labelledby="durationLabel"><span class="stepper-unit">min</span></span>
+              <button type="button" class="stepper-btn" data-step-target="duration" data-step="1" aria-label="One minute more">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="group group-spaced">
+          <label class="row field-row switch-row" for="voiceGuidance">
+            <span class="row-title">Spoken guidance</span>
+            <input type="checkbox" id="voiceGuidance" class="switch" role="switch" checked>
+          </label>
+        </div>
+        <div id="guidanceGroup">
+          <h3 class="group-header">How much the teacher speaks</h3>
+          <div class="segmented" id="guidance" role="radiogroup" aria-label="How much the teacher speaks">
+            <label><input type="radio" name="guidance" value="less" checked><span>Less</span></label>
+            <label><input type="radio" name="guidance" value="medium"><span>Medium</span></label>
+            <label><input type="radio" name="guidance" value="more"><span>More</span></label>
+          </div>
+        </div>
+        <div id="intervalBellGroup" style="display: none;">
+          <h3 class="group-header">Interval bell</h3>
+          <div class="segmented" id="intervalBell" role="radiogroup" aria-label="Interval bell">
+            <label><input type="radio" name="intervalBell" value="0" checked><span>None</span></label>
+            <label><input type="radio" name="intervalBell" value="5"><span>5 min</span></label>
+            <label><input type="radio" name="intervalBell" value="10"><span>10 min</span></label>
+            <label><input type="radio" name="intervalBell" value="15"><span>15 min</span></label>
+          </div>
+          <p class="group-footer">Silent sitting with an opening and closing bell.</p>
+        </div>
+        <button type="submit" class="btn-primary" id="beginBtn">Begin</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="sheet" id="pathOptionsSheet" role="dialog" aria-modal="true" aria-labelledby="pathOptionsTitle" hidden>
+    <div class="sheet-backdrop" data-sheet-dismiss></div>
+    <div class="sheet-panel">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <header class="sheet-header">
+        <span class="bar-btn-spacer"></span>
+        <h2 id="pathOptionsTitle">Next sit</h2>
+        <button type="button" class="bar-btn bar-btn-strong" data-sheet-dismiss>Done</button>
+      </header>
+      <div class="sheet-body">
+        <div class="group">
+          <div class="row field-row">
+            <span class="row-title" id="pathDurationLabel">Length</span>
+            <div class="stepper" role="group" aria-label="Retreat sit length">
+              <button type="button" id="pathDurationDecrease" class="stepper-btn"
+                      aria-label="Decrease retreat sit by one minute">−</button>
+              <span class="stepper-value"><input id="pathDurationInput" type="number"
+                     min="1" max="90" step="1" inputmode="numeric" value="10"
+                     aria-label="Retreat sit length in minutes"><span class="stepper-unit">min</span></span>
+              <button type="button" id="pathDurationIncrease" class="stepper-btn"
+                      aria-label="Increase retreat sit by one minute">+</button>
+            </div>
+          </div>
+        </div>
+        <div id="pathCustomGuidancePanel">
+          <h3 class="group-header"><label for="pathCustomGuidance">Guidance for this sit</label></h3>
+          <div class="group">
+            <textarea id="pathCustomGuidance" class="field-textarea" rows="3" maxlength="500"
+                      aria-describedby="pathCustomGuidanceHelp"
+                      placeholder="Stay with body sensations; leave more silence between instructions."></textarea>
+          </div>
+          <p class="group-footer" id="pathCustomGuidanceHelp">Optional. An emphasis, instruction, or pacing preference for the next sit.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet" id="readingSheet" role="dialog" aria-modal="true" aria-labelledby="readingSheetTitle" hidden>
+    <div class="sheet-backdrop" data-sheet-dismiss></div>
+    <div class="sheet-panel sheet-tall">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <header class="sheet-header">
+        <span class="bar-btn-spacer"></span>
+        <h2 id="readingSheetTitle">A reading</h2>
+        <button type="button" class="bar-btn bar-btn-strong" data-sheet-dismiss>Done</button>
+      </header>
+      <div class="sheet-body">
+        <article class="reading" id="homeReadingCard">
+          <p class="reading-intro" id="homeReadingIntro"></p>
+          <blockquote class="reading-text" id="homeReadingText"></blockquote>
+          <p class="reading-attribution">Joseph Goldstein, <em>The Experience of Insight</em></p>
+        </article>
+        <button type="button" class="btn-secondary" id="anotherReadingBtn">Another reading</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet" id="offlineSheet" role="dialog" aria-modal="true" aria-labelledby="offlineSheetTitle" hidden>
+    <div class="sheet-backdrop" data-sheet-dismiss></div>
+    <div class="sheet-panel">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <header class="sheet-header">
+        <button type="button" class="bar-btn" id="offlinePracticeCancel">Cancel</button>
+        <h2 id="offlineSheetTitle">Add a sit</h2>
+        <span class="bar-btn-spacer"></span>
+      </header>
+      <form class="sheet-body offline-practice-form" id="offlinePracticeForm" hidden>
+        <div class="group">
+          <label class="row field-row" for="offlinePracticeDate">
+            <span class="row-title">Date</span>
+            <input type="date" id="offlinePracticeDate" class="row-input" required>
+          </label>
+          <div class="row field-row">
+            <span class="row-title" id="offlineDurationLabel">Length</span>
+            <div class="stepper" role="group" aria-labelledby="offlineDurationLabel">
+              <button type="button" class="stepper-btn" data-step-target="offlinePracticeDuration" data-step="-1" aria-label="One minute less">−</button>
+              <span class="stepper-value"><input type="number" id="offlinePracticeDuration" min="1" max="90" value="10"
+                     inputmode="numeric" required aria-labelledby="offlineDurationLabel"><span class="stepper-unit">min</span></span>
+              <button type="button" class="stepper-btn" data-step-target="offlinePracticeDuration" data-step="1" aria-label="One minute more">+</button>
+            </div>
+          </div>
+          <label class="row field-row" for="offlinePracticeTopic">
+            <span class="row-title">Practice</span>
+            <input type="text" id="offlinePracticeTopic" class="row-input" maxlength="120"
+                   placeholder="Optional" autocomplete="off">
+          </label>
+        </div>
+        <p class="group-footer">For a sit done without the app: a group sit, a retreat, a quiet half hour. It counts toward your practice rhythm.</p>
+        <button type="submit" class="btn-primary">Add to journal</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="sheet" id="scriptSheet" role="dialog" aria-modal="true" aria-labelledby="scriptSheetTitle" hidden>
+    <div class="sheet-backdrop" data-sheet-dismiss></div>
+    <div class="sheet-panel sheet-tall">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <header class="sheet-header">
+        <span class="bar-btn-spacer"></span>
+        <h2 id="scriptSheetTitle">Script</h2>
+        <button type="button" class="bar-btn bar-btn-strong" data-sheet-dismiss>Done</button>
+      </header>
+      <div class="sheet-body" id="scriptDisplay">
+        <pre class="script-text" id="meditationScript"></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet action-sheet" id="confirmSheet" role="alertdialog" aria-modal="true"
+       aria-labelledby="confirmTitle" aria-describedby="confirmMessage" hidden>
+    <div class="sheet-backdrop" data-sheet-dismiss></div>
+    <div class="action-sheet-panel">
+      <div class="action-group">
+        <div class="action-heading">
+          <p class="action-title" id="confirmTitle"></p>
+          <p class="action-message" id="confirmMessage"></p>
+        </div>
+        <button type="button" class="action-btn" id="confirmOk"></button>
+      </div>
+      <button type="button" class="action-btn action-cancel" data-sheet-dismiss>Cancel</button>
+    </div>
+  </div>
 
   <!-- JavaScript -->
   <!-- Optional local secrets (gitignored; 404s harmlessly when absent) -->
@@ -428,6 +680,7 @@
   <script src="js/llm.js"></script>
   <script src="js/tts.js"></script>
   <script src="js/audio.js"></script>
+  <script src="js/native.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/main.js"></script>
 </body>

@@ -1,6 +1,6 @@
 /* config.js — constants, defaults, model & voice registries */
 
-const VERSION = '3.16';
+const VERSION = '3.17';
 const DEBUG = false;
 
 const CONFIG = {

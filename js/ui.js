@@ -1,43 +1,143 @@
 /* ui.js — screens, flows, and rendering. One UI object orchestrates everything. */
 
+const TAB_SCREENS = ['home', 'path', 'journal', 'teacher', 'settings'];
+const FLOW_SCREENS = ['prepare', 'sit', 'reflect'];
+const CHEVRON_SVG = '<svg class="row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5.5 6.5 6.5L9 18.5"/></svg>';
+
 const UI = {
     activeSession: null,
     activeScript: null,
     chatMessages: [],
     _genToken: 0,
     _lastBeginAt: 0,
+    _currentScreen: null,
+    _lastTab: 'home',
+    _scrollPositions: {},
+    _pathFrontierShown: null,
+    _pendingCelebration: false,
 
     // ---------- utilities ----------
     showScreen(name) {
         // Leaving the prepare screen by any route kills a pending auto-start —
         // startSit() must never fire under a different screen.
         if (name !== 'prepare') this._clearAutoStart();
+        const prev = this._currentScreen;
+        if (prev && TAB_SCREENS.includes(prev)) this._scrollPositions[prev] = window.scrollY;
+        if (TAB_SCREENS.includes(name)) this._lastTab = name;
+        Sheets.closeAll({ instant: true });
+        if (name !== 'journal') {
+            PushPage.close('sessionDetail', { instant: true });
+            PushPage.close('notebookPage', { instant: true });
+        }
+
         document.querySelectorAll('.screen').forEach(s => {
-            s.style.display = s.dataset.screen === name ? 'block' : 'none';
+            const show = s.dataset.screen === name;
+            s.style.display = show ? '' : 'none';
+            if (show && prev !== name && !reduceMotion()) {
+                s.classList.remove('is-entering');
+                void s.offsetWidth;
+                s.classList.add('is-entering');
+            }
         });
-        document.querySelectorAll('.nav-link').forEach(b => {
-            b.classList.toggle('active', b.dataset.nav === name);
+        document.querySelectorAll('.tab').forEach(b => {
+            const active = b.dataset.nav === name;
+            b.classList.toggle('active', active);
+            if (active) b.setAttribute('aria-current', 'page');
+            else b.removeAttribute('aria-current');
         });
+        document.body.dataset.current = name; // not data-screen: that selects the sections
+        document.body.classList.toggle('in-flow', FLOW_SCREENS.includes(name));
+        const section = document.querySelector(`.screen[data-screen="${name}"]`);
+        if (section && section.dataset.title) document.getElementById('topBarTitle').textContent = section.dataset.title;
+        this._currentScreen = name;
+
         this.renderPracticeWeek();
         if (name === 'home') this.renderHome();
-        if (name === 'path') this.renderPath({ scrollToCurrent: true });
         if (name === 'journal') this.renderJournal();
         if (name === 'settings') this.renderSettings();
-        window.scrollTo(0, 0);
+
+        let scrollY = 0;
+        if (TAB_SCREENS.includes(name) && prev !== name) scrollY = this._scrollPositions[name] || 0;
+        if (name === 'path') {
+            const frontier = Journal.pathState().frontier;
+            const firstLook = this._pathFrontierShown !== frontier;
+            this._pathFrontierShown = frontier;
+            this.renderPath({ scrollToCurrent: firstLook });
+            if (firstLook) scrollY = null;
+        }
+        if (scrollY !== null) window.scrollTo(0, scrollY);
+        this.updateAccessories();
+        this.onScroll();
+
+        // A sit finished inside a flow is celebrated once the rhythm is back in view.
+        if (this._pendingCelebration && TAB_SCREENS.includes(name)) {
+            this._pendingCelebration = false;
+            setTimeout(() => {
+                this.renderPracticeWeek({ celebrateToday: true });
+                Haptics.success();
+            }, 350);
+        }
+    },
+
+    // Bars react to scrolling: the tab title shrinks under a blurred bar; flow bars
+    // gain a hairline and their title.
+    onScroll() {
+        const y = Math.max(0, window.scrollY);
+        const top = document.getElementById('topBar');
+        top.classList.toggle('is-scrolled', y > 2);
+        const t = Math.min(1, y / 44);
+        top.style.setProperty('--title-scale', (1 - 0.4 * t).toFixed(3));
+        const section = document.querySelector(`.screen[data-screen="${this._currentScreen}"]`);
+        const bar = section && section.querySelector('.flow-bar');
+        if (bar) bar.classList.toggle('is-scrolled', y > 24);
     },
 
     _errorTimer: null,
-    showError(message) {
+    // A banner from the top; `action` ({label, run}) adds a button such as "Try again".
+    showError(message, { action = null } = {}) {
         const el = document.getElementById('errorMessage');
         if (this._errorTimer) clearTimeout(this._errorTimer);
-        if (!message) { el.style.display = 'none'; return; }
-        el.textContent = message;
-        el.style.display = 'block';
-        this._errorTimer = setTimeout(() => { el.style.display = 'none'; }, 8000);
+        if (!message) {
+            el.hidden = true;
+            el.classList.remove('is-leaving');
+            return;
+        }
+        el.textContent = '';
+        const text = document.createElement('span');
+        text.className = 'toast-text';
+        text.textContent = message;
+        el.appendChild(text);
+        if (action) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'toast-action';
+            btn.textContent = action.label;
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.dismissError();
+                action.run();
+            }, { once: true });
+            el.appendChild(btn);
+        }
+        el.classList.toggle('has-action', !!action);
+        el.classList.remove('is-leaving');
+        el.hidden = false;
+        this._errorTimer = setTimeout(() => this.dismissError(), action ? 12000 : 7000);
+    },
+
+    dismissError() {
+        const el = document.getElementById('errorMessage');
+        if (el.hidden) return;
+        clearTimeout(this._errorTimer);
+        el.classList.add('is-leaving');
+        this._errorTimer = setTimeout(() => {
+            el.hidden = true;
+            el.classList.remove('is-leaving');
+        }, 260);
     },
 
     escapeHtml(s) {
-        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     },
 
     renderPracticeWeek({ celebrateToday = false } = {}) {
@@ -46,8 +146,26 @@ const UI = {
         const week = Journal.practiceWeek();
         const stats = Journal.stats();
         const completed = week.filter(day => day.practiced).length;
-        daysEl.innerHTML = '';
+        this._renderWeekDays(daysEl, week, { celebrateToday });
 
+        let summary;
+        if (stats.streak > 0) {
+            summary = `${stats.streak}-day streak · ${completed} of 7`;
+        } else if (completed > 0) {
+            summary = `${completed} of the last 7 days`;
+        } else {
+            summary = 'Begin with one sit today';
+        }
+        document.getElementById('practiceWeekSummary').textContent = summary;
+        const announcement = document.getElementById('practiceWeekAnnouncement');
+        announcement.textContent = celebrateToday
+            ? `Today's meditation added. ${stats.streak}-day streak.`
+            : '';
+    },
+
+    // The seven day ticks, into the top bar or the reflection's closing.
+    _renderWeekDays(daysEl, week, { celebrateToday = false } = {}) {
+        daysEl.innerHTML = '';
         for (const day of week) {
             const item = document.createElement('div');
             item.className = 'practice-day';
@@ -70,20 +188,6 @@ const UI = {
             item.append(label, tick);
             daysEl.appendChild(item);
         }
-
-        let summary;
-        if (stats.streak > 0) {
-            summary = `${stats.streak}-day streak · ${completed} of 7`;
-        } else if (completed > 0) {
-            summary = `${completed} of the last 7 days`;
-        } else {
-            summary = 'Begin with one sit today';
-        }
-        document.getElementById('practiceWeekSummary').textContent = summary;
-        const announcement = document.getElementById('practiceWeekAnnouncement');
-        announcement.textContent = celebrateToday
-            ? `Today's meditation added. ${stats.streak}-day streak.`
-            : '';
     },
 
     // Minimal markdown: headings, bold, italics, lists, paragraphs.
@@ -96,6 +200,10 @@ const UI = {
             if (/^#{1,4}\s/.test(t)) {
                 if (inList) { html += '</ul>'; inList = false; }
                 html += `<h4>${t.replace(/^#{1,4}\s*/, '')}</h4>`;
+            } else if (/^\*\*[^*]+\*\*:?$/.test(t)) {
+                // A line that is only bold text works as a heading in the notebook.
+                if (inList) { html += '</ul>'; inList = false; }
+                html += `<h4>${t.replace(/^\*\*|\*\*:?$/g, '')}</h4>`;
             } else if (/^[-*]\s/.test(t)) {
                 if (!inList) { html += '<ul>'; inList = true; }
                 html += `<li>${t.replace(/^[-*]\s*/, '')}</li>`;
@@ -122,35 +230,62 @@ const UI = {
         return true;
     },
 
+    formatMinutes(total) {
+        const h = Math.floor(total / 60);
+        const m = total % 60;
+        return h ? `${h}h ${m}m` : `${m} min`;
+    },
+
     // ---------- home ----------
     renderHome() {
         const stats = Journal.stats();
-        const line = stats.sits === 0
-            ? 'Your practice begins here.'
-            : `${stats.sits} sits · ${Math.floor(stats.totalMinutes / 60)}h ${stats.totalMinutes % 60}m` +
-              (stats.streak > 1 ? ` · ${stats.streak}-day streak` : '');
-        document.getElementById('statsLine').textContent = line;
+        const parts = [`${stats.sits} ${stats.sits === 1 ? 'sit' : 'sits'}`, this.formatMinutes(stats.totalMinutes)];
+        if (stats.streak > 1) parts.push(`${stats.streak} days in a row`);
+        document.getElementById('statsLine').textContent =
+            stats.sits === 0 ? 'Your practice begins here.' : parts.join(' · ');
 
         const settings = Storage.getSettings();
         const card = document.getElementById('pathCard');
         const stage = KB.currentPathStage();
-        const navPath = document.querySelector('.nav-link[data-nav="path"]');
-        if (navPath) navPath.style.display = settings.pathEnabled && stage ? '' : 'none';
-        if (settings.pathEnabled && stage) {
-            card.style.display = 'flex';
+        const pathOn = !!(settings.pathEnabled && stage);
+        const navPath = document.querySelector('.tab[data-nav="path"]');
+        if (navPath) navPath.style.display = pathOn ? '' : 'none';
+        document.getElementById('tabBar').style.setProperty('--tab-count', pathOn ? 5 : 4);
+        if (pathOn) {
+            card.style.display = '';
             const state = Journal.pathState();
             const total = KB.path.stages.length;
-            document.getElementById('pathStageTitle').textContent =
-                `Stage ${stage.stage} of ${total} · ${stage.title}`;
             const revisit = state.stage < state.frontier;
-            document.getElementById('pathProgress').textContent = revisit
-                ? 'revisiting'
-                : `sit ${Math.min(state.sitsAtStage + 1, stage.suggested_sits)} of ${stage.suggested_sits}`;
+            card.querySelector('.eyebrow').textContent = `Retreat Path · Stage ${stage.stage} of ${total}`;
+            document.getElementById('pathStageTitle').textContent = stage.title;
+            document.getElementById('pathStageShort').textContent = stage.short || '';
+            const progress = document.getElementById('pathProgress');
+            progress.innerHTML = '';
+            if (revisit) {
+                progress.textContent = 'Revisiting an earlier stage';
+            } else {
+                const sits = stage.suggested_sits || 3;
+                const done = Math.min(state.sitsAtStage || 0, sits);
+                const dots = document.createElement('span');
+                dots.className = 'progress-dots';
+                dots.setAttribute('aria-hidden', 'true');
+                for (let i = 0; i < sits; i++) {
+                    const dot = document.createElement('i');
+                    if (i < done) dot.className = 'on';
+                    dots.appendChild(dot);
+                }
+                const label = document.createElement('span');
+                label.textContent = `Sit ${Math.min(done + 1, sits)} of ${sits}`;
+                progress.append(dots, label);
+            }
+            // While a sit is under way, the one action is to go back to it.
+            document.getElementById('pathBeginBtn').textContent = this.sitResumable()
+                ? 'Return to your sit'
+                : `Begin · ${settings.pathDuration || 10} min`;
         } else {
             card.style.display = 'none';
         }
         this.renderSavedMeditations();
-        document.getElementById('homeReadingCard').style.display = 'none';
     },
 
     renderSavedMeditations() {
@@ -159,29 +294,25 @@ const UI = {
         for (const meditation of SAVED_MEDITATIONS) {
             const button = document.createElement('button');
             button.type = 'button';
-            button.className = 'saved-meditation';
+            button.className = 'row saved-meditation';
             button.dataset.savedMeditation = meditation.id;
             button.setAttribute('aria-label', `${meditation.title}, ${meditation.duration} minutes, available offline`);
 
             const text = document.createElement('span');
-            text.className = 'saved-meditation-text';
+            text.className = 'row-text';
             const title = document.createElement('span');
-            title.className = 'saved-meditation-title';
+            title.className = 'row-title saved-meditation-title';
             title.textContent = meditation.title;
             const focus = document.createElement('span');
-            focus.className = 'saved-meditation-focus';
+            focus.className = 'row-subtitle saved-meditation-focus';
             focus.textContent = meditation.focus;
             text.append(title, focus);
 
             const duration = document.createElement('span');
-            duration.className = 'saved-meditation-duration';
+            duration.className = 'row-value saved-meditation-duration';
             duration.textContent = `${meditation.duration} min`;
-            const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-            chevron.classList.add('saved-meditation-chevron');
-            chevron.setAttribute('viewBox', '0 0 24 24');
-            chevron.setAttribute('aria-hidden', 'true');
-            chevron.innerHTML = '<path d="m9 5.5 6.5 6.5L9 18.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
-            button.append(text, duration, chevron);
+            button.append(text, duration);
+            button.insertAdjacentHTML('beforeend', CHEVRON_SVG);
             list.appendChild(button);
         }
     },
@@ -208,6 +339,57 @@ const UI = {
         this.startSit();
     },
 
+    // The custom-sit sheet; presets open it pre-filled so length and guidance can still change.
+    openComposer({ topic = '', duration = null } = {}) {
+        const prompt = document.getElementById('prompt');
+        prompt.value = topic;
+        if (duration) document.getElementById('duration').value = String(duration);
+        if (topic && this.getGuidance() === 'bells-only') this.setGuidance('medium');
+        this.syncGuidance();
+        document.getElementById('composerTitle').textContent = topic ? 'Ready to sit' : 'New sit';
+        Sheets.open('composerSheet');
+    },
+
+    // Spoken guidance on → less/medium/more; off → a silent, bells-only sit.
+    getGuidance() {
+        if (!document.getElementById('voiceGuidance').checked) return 'bells-only';
+        const checked = document.querySelector('input[name="guidance"]:checked');
+        return checked ? checked.value : 'less';
+    },
+
+    setGuidance(value) {
+        const voice = value !== 'bells-only';
+        document.getElementById('voiceGuidance').checked = voice;
+        const input = voice && document.querySelector(`input[name="guidance"][value="${value}"]`);
+        if (input) input.checked = true;
+        this.syncGuidance();
+    },
+
+    syncGuidance() {
+        const bells = this.getGuidance() === 'bells-only';
+        document.getElementById('guidanceGroup').style.display = bells ? 'none' : '';
+        document.getElementById('intervalBellGroup').style.display = bells ? '' : 'none';
+        this.syncIntervalOptions();
+    },
+
+    // An interval bell only makes sense if it rings at least once inside the sit.
+    syncIntervalOptions() {
+        const duration = parseInt(document.getElementById('duration').value, 10) || 0;
+        const radios = [...document.querySelectorAll('input[name="intervalBell"]')];
+        for (const radio of radios) {
+            const minutes = Number(radio.value);
+            radio.disabled = minutes > 0 && minutes >= duration;
+            radio.closest('label').classList.toggle('is-disabled', radio.disabled);
+        }
+        const checked = radios.find(r => r.checked);
+        if (!checked || checked.disabled) radios[0].checked = true;
+    },
+
+    getIntervalBell() {
+        const checked = document.querySelector('input[name="intervalBell"]:checked');
+        return parseInt(checked ? checked.value : '0', 10);
+    },
+
     setPathDuration(value, { save = true } = {}) {
         const parsed = Number(value);
         const duration = Number.isFinite(parsed)
@@ -215,6 +397,7 @@ const UI = {
             : 10;
         const input = document.getElementById('pathDurationInput');
         input.value = String(duration);
+        document.getElementById('pathDurationChip').textContent = `${duration} min`;
         if (save) Storage.saveSettings({ pathDuration: duration });
         return duration;
     },
@@ -225,13 +408,30 @@ const UI = {
         return this.setPathDuration(current + delta);
     },
 
+    // Length and custom guidance for the next path sit live in a sheet.
     setPathGuidanceOpen(open) {
-        const panel = document.getElementById('pathCustomGuidancePanel');
         const toggle = document.getElementById('pathCustomGuidanceToggle');
-        panel.hidden = !open;
         toggle.setAttribute('aria-expanded', String(open));
-        toggle.textContent = open ? 'Hide guidance' : 'Add guidance';
-        if (open) document.getElementById('pathCustomGuidance').focus();
+        if (open) {
+            Sheets.open('pathOptionsSheet', {
+                onClose: () => {
+                    toggle.setAttribute('aria-expanded', 'false');
+                    this._syncGuidanceNote();
+                },
+            });
+        } else {
+            Sheets.close('pathOptionsSheet');
+        }
+    },
+
+    _syncGuidanceNote() {
+        const note = document.getElementById('pathCustomGuidance').value.trim();
+        document.getElementById('pathCustomGuidanceToggle').classList.toggle('has-note', !!note);
+    },
+
+    // A reading's framing line, as a quiet sentence-case caption ("On …", no trailing colon).
+    introLine(passage) {
+        return String((passage && passage.intro_line) || '').trim().replace(/[:：]\s*$/, '');
     },
 
     showHomeReading() {
@@ -240,12 +440,49 @@ const UI = {
             this.showError('No readings available — import kb/readings.json in Settings.');
             return;
         }
-        document.getElementById('homeReadingIntro').textContent = passage.intro_line || '';
+        document.getElementById('homeReadingIntro').textContent = this.introLine(passage);
         document.getElementById('homeReadingText').textContent = passage.text;
-        const card = document.getElementById('homeReadingCard');
-        card.style.display = 'block';
-        // The card sits below the fold — without this, clicking the button looks like a no-op.
-        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        if (Sheets.isOpen('readingSheet')) {
+            document.querySelector('#readingSheet .sheet-body').scrollTop = 0;
+        } else {
+            Sheets.open('readingSheet');
+        }
+    },
+
+    // ---------- floating accessories: path practice bar, mini player ----------
+    sitResumable() {
+        const p = audioManager.player;
+        return !!(this.activeSession && p.src && !p.ended &&
+            (audioManager.isPlaying || p.currentTime > 0));
+    },
+
+    updateAccessories() {
+        const screen = this._currentScreen;
+        const bar = document.getElementById('pathPracticeBar');
+        const barOn = screen === 'path' && bar.classList.contains('is-available');
+        const mini = document.getElementById('miniPlayer');
+        const miniOn = TAB_SCREENS.includes(screen) && this.sitResumable();
+        // One accessory slot above the tab bar: a sit in progress takes it over.
+        const practiceOn = barOn && !miniOn;
+        bar.classList.toggle('is-suppressed', !practiceOn);
+        mini.hidden = !miniOn;
+        if (miniOn) this.updateMiniPlayer();
+        document.body.classList.toggle('has-practice-bar', practiceOn);
+        document.body.classList.toggle('has-mini-player', miniOn);
+        const teacherDock = screen === 'teacher' ? 62 : 0;
+        const height = (practiceOn ? 72 : 0) + (miniOn ? 64 : 0) + teacherDock;
+        document.documentElement.style.setProperty('--accessory-h', `${height}px`);
+    },
+
+    updateMiniPlayer() {
+        const mini = document.getElementById('miniPlayer');
+        if (mini.hidden) return;
+        document.getElementById('miniPlayerTitle').textContent = this.sitTitle(this.activeSession);
+        const left = Math.max(0, (audioManager.totalDuration || 0) - (audioManager.player.currentTime || 0));
+        document.getElementById('miniPlayerTime').textContent =
+            `${audioManager.formatTime(left)} left${audioManager.isPlaying ? '' : ' · paused'}`;
+        mini.classList.toggle('is-playing', audioManager.isPlaying);
+        document.getElementById('miniPlayerToggle').setAttribute('aria-label', audioManager.isPlaying ? 'Pause' : 'Play');
     },
 
     // ---------- Retreat Path screen ----------
@@ -268,15 +505,16 @@ const UI = {
                 : 'The path could not be loaded.';
             wrap.appendChild(empty);
             summary.textContent = '';
-            bar.style.display = 'none';
+            bar.classList.remove('is-available');
             this._drawSpine();
+            this.updateAccessories();
             return;
         }
 
         const state = Journal.pathState();
         const pathSits = Journal.completedMeditations().filter(s => s.mode === 'path').length;
         summary.textContent = `Stage ${state.frontier} of ${stages.length}` +
-            (pathSits ? ` · ${pathSits} sits walked` : '');
+            (pathSits ? ` · ${pathSits} ${pathSits === 1 ? 'sit' : 'sits'} walked` : '');
 
         wrap.innerHTML = '';
         let lastArc = null;
@@ -297,12 +535,12 @@ const UI = {
         this._syncPracticeBar();
         this._ensureSpineObserver();
         this._drawSpine();
+        this.updateAccessories();
         if (scrollToCurrent) {
             requestAnimationFrame(() => {
                 const cur = wrap.querySelector('.wp.is-current');
                 if (!cur) return;
-                const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                cur.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+                cur.scrollIntoView({ block: 'center', behavior: 'auto' });
             });
         }
     },
@@ -317,7 +555,7 @@ const UI = {
             (st.stage === this._expandedStage ? ' is-expanded' : '');
         el.dataset.stage = String(st.stage);
         // A gentle left-right meander for the trail — the spine follows the dots.
-        el.style.setProperty('--wander', `${Math.round(20 * Math.sin(index * 0.85))}px`);
+        el.style.setProperty('--wander', `${Math.round(18 * Math.sin(index * 0.85))}px`);
 
         const marker = document.createElement('div');
         marker.className = 'wp-marker';
@@ -341,7 +579,10 @@ const UI = {
         head.setAttribute('aria-expanded', st.stage === this._expandedStage ? 'true' : 'false');
         const title = document.createElement('span');
         title.className = 'wp-title';
-        title.textContent = `${st.stage} · ${st.title}`;
+        const num = document.createElement('span');
+        num.className = 'wp-num';
+        num.textContent = String(st.stage);
+        title.append(num, st.title);
         const short = document.createElement('span');
         short.className = 'wp-short';
         short.textContent = st.short || st.instruction_focus || '';
@@ -360,7 +601,7 @@ const UI = {
         const meta = document.createElement('p');
         meta.className = 'wp-meta';
         if (current) {
-            meta.textContent = `sit ${Math.min((state.sitsAtStage || 0) + 1, st.suggested_sits)} of ${st.suggested_sits}`;
+            meta.textContent = `Sit ${Math.min((state.sitsAtStage || 0) + 1, st.suggested_sits)} of ${st.suggested_sits}`;
         } else if (done) {
             meta.textContent = `${st.suggested_sits} sits · walked`;
         } else {
@@ -396,21 +637,24 @@ const UI = {
 
     selectPathStage(stageNum) {
         Journal.selectPathStage(stageNum);
+        const y = window.scrollY;
         this.renderPath(); // keeps the tapped waypoint expanded via _expandedStage
+        window.scrollTo(0, y);
     },
 
     _syncPracticeBar() {
         const bar = document.getElementById('pathPracticeBar');
         const stage = KB.currentPathStage();
-        if (!stage) { bar.style.display = 'none'; return; }
+        if (!stage) { bar.classList.remove('is-available'); return; }
         const state = Journal.pathState();
-        bar.style.display = '';
+        bar.classList.add('is-available');
         document.getElementById('pathPracticeStage').textContent =
             state.stage < state.frontier
                 ? `Stage ${stage.stage} · revisit`
                 : `Stage ${stage.stage} · sit ${Math.min((state.sitsAtStage || 0) + 1, stage.suggested_sits)} of ${stage.suggested_sits}`;
         document.getElementById('pathPracticeTitle').textContent = stage.title;
         this.setPathDuration(Storage.getSettings().pathDuration, { save: false });
+        this._syncGuidanceNote();
     },
 
     // The spine redraws whenever the waypoint list changes height (expansion,
@@ -461,7 +705,46 @@ const UI = {
         return d;
     },
 
+    // Begin the selected Retreat Path stage with its own length and guidance.
+    beginPathSit() {
+        const stage = KB.currentPathStage();
+        if (!stage) return;
+        const duration = this.setPathDuration(document.getElementById('pathDurationInput').value);
+        this.beginSession({
+            topic: stage.instruction_focus,
+            duration,
+            guidance: 'medium',
+            pathStage: stage,
+            customGuidance: document.getElementById('pathCustomGuidance').value.trim(),
+        });
+    },
+
     // ---------- prepare & generate ----------
+    // The Begin button waits, disabled, under the progress line (no second "Preparing" label).
+    _resetPrepare({ eyebrow = '', heading = 'Before you sit', status = 'Composing your meditation…', action = 'Begin sitting' } = {}) {
+        document.getElementById('prepareEyebrow').textContent = eyebrow;
+        document.getElementById('prepareHeading').textContent = heading;
+        document.querySelector('[data-screen="prepare"] .flow-bar-title').textContent = heading;
+        const pepEl = document.getElementById('pepTalk');
+        pepEl.style.display = 'none';
+        pepEl.textContent = '';
+        const startBtn = document.getElementById('startSitBtn');
+        startBtn.disabled = true;
+        startBtn.textContent = action;
+        document.querySelector('[data-screen="prepare"] .build-status').classList.remove('is-ready');
+        document.getElementById('buildStatusText').textContent = status;
+        document.getElementById('buildProgressFill').style.width = '0%';
+        this.resetScriptPanel();
+    },
+
+    _prepareReady(label) {
+        document.querySelector('[data-screen="prepare"] .build-status').classList.add('is-ready');
+        const startBtn = document.getElementById('startSitBtn');
+        startBtn.disabled = false;
+        startBtn.textContent = label;
+        Haptics.light();
+    },
+
     async beginSession({ topic, duration, guidance, mode, pathStage, customGuidance }) {
         // Debounce accidental double-clicks — each call kicks off paid LLM work
         // (the _genToken guard discards the first result but not its cost).
@@ -479,6 +762,7 @@ const UI = {
 
         // A previous sit may still be playing or mid-build.
         audioManager.stopPlayback();
+        Haptics.medium();
 
         this.activeSession = Journal.newSession({
             topic, duration, guidance,
@@ -489,24 +773,20 @@ const UI = {
 
         // Prepare screen
         this.showScreen('prepare');
-        document.getElementById('prepareHeading').textContent = 'Before you sit';
+        const eyebrow = pathStage
+            ? `Retreat Path · Stage ${pathStage.stage} · ${duration} min`
+            : `${isBells ? 'Bells only' : topic} · ${duration} min`;
+        this._resetPrepare({ eyebrow });
         const readingCard = document.getElementById('prepareReadingCard');
         const pepEl = document.getElementById('pepTalk');
-        const startBtn = document.getElementById('startSitBtn');
         const statusText = document.getElementById('buildStatusText');
         const progressFill = document.getElementById('buildProgressFill');
-        pepEl.style.display = 'none';
-        pepEl.textContent = '';
-        startBtn.disabled = true;
-        startBtn.textContent = 'Preparing…';
-        progressFill.style.width = '0%';
-        this.resetScriptPanel();
 
         try {
             // 1. Reading — instant, local.
             const passage = KB.pickReading(topic);
             if (passage) {
-                document.getElementById('readingIntro').textContent = passage.intro_line || '';
+                document.getElementById('readingIntro').textContent = this.introLine(passage);
                 document.getElementById('readingText').textContent = passage.text;
                 readingCard.style.display = 'block';
             } else {
@@ -536,7 +816,7 @@ const UI = {
             await audioManager.ensureAudioContext();
             const meta = { title: topic || 'Meditation' };
             if (isBells) {
-                const interval = parseInt(document.getElementById('intervalBell').value || '0', 10);
+                const interval = this.getIntervalBell();
                 statusText.textContent = 'Preparing bells…';
                 await audioManager.createBellsOnlyMeditation(duration, interval, meta, isCancelled);
                 progressFill.style.width = '100%';
@@ -566,23 +846,30 @@ const UI = {
             }
             if (isCancelled()) return;
             statusText.textContent = 'Ready when you are.';
-            startBtn.disabled = false;
-            startBtn.textContent = 'Begin sitting';
+            this._prepareReady('Begin sitting');
             // Retreat Path sits start themselves once the reading has had time
             // to be read — the countdown is visible and cancellable.
             if (pathStage) this._scheduleAutoStart();
         } catch (error) {
             if (error.cancelled || isCancelled()) return;
             console.error('Generation failed:', error);
-            this.showError(`Could not prepare the sit: ${error.message}`);
-            this.showScreen('home');
+            const retryArgs = { topic, duration, guidance, mode, pathStage, customGuidance };
+            this.showScreen(this._lastTab);
+            this.showError(`Could not prepare the sit: ${error.message}`, {
+                action: { label: 'Try again', run: () => this.beginSession(retryArgs) },
+            });
         }
     },
 
+    cancelPrepare() {
+        this._genToken++;
+        audioManager.stopPlayback();
+        this.activeSession = null;
+        this.showScreen(this._lastTab);
+    },
+
     resetScriptPanel() {
-        const display = document.getElementById('scriptDisplay');
-        display.style.display = 'none';
-        document.getElementById('toggleScriptBtn').textContent = 'Show script';
+        Sheets.close('scriptSheet', { instant: true });
         document.getElementById('meditationScript').textContent = '';
     },
 
@@ -645,14 +932,41 @@ const UI = {
         if (startBtn && startBtn.textContent.includes('·')) startBtn.textContent = 'Begin sitting';
     },
 
+    // The name a sit goes by on the sit screen, mini player and journal.
+    sitTitle(session) {
+        if (!session) return '';
+        if (session.mode === 'path' && session.pathStage && KB.path) {
+            const st = KB.path.stages.find(s => s.stage === session.pathStage);
+            if (st) return st.title;
+        }
+        return session.topic || 'Meditation';
+    },
+
+    sitDescription(session) {
+        if (!session) return '';
+        const labels = {
+            path: `Retreat Path · Stage ${session.pathStage}`,
+            saved: 'Saved meditation',
+            bells: 'Bells only',
+            talk: 'Evening talk',
+            offline: 'Offline sit',
+        };
+        return labels[session.mode] || `${session.duration} min · ${session.guidance} guidance`;
+    },
+
     startSit() {
         this._clearAutoStart();
         this.showScreen('sit');
+        const session = this.activeSession;
+        document.getElementById('sitTitle').textContent = this.sitTitle(session);
+        const saved = session && session.mode === 'saved' &&
+            SAVED_MEDITATIONS.find(m => m.title === session.topic);
+        document.getElementById('sitSubtitle').textContent = saved ? saved.focus : this.sitDescription(session);
         document.getElementById('toggleScriptBtn').style.display =
-            this.activeSession && this.activeSession.mode !== 'bells' ? 'block' : 'none';
+            session && session.mode !== 'bells' ? '' : 'none';
         // Path sits opened from a reading can step back to it mid-sit.
         document.getElementById('backToReadingBtn').style.display =
-            this.activeSession && this.activeSession.mode === 'path' &&
+            session && session.mode === 'path' &&
             document.getElementById('prepareReadingCard').style.display !== 'none'
                 ? 'block' : 'none';
         audioManager.startPlayback();
@@ -666,9 +980,14 @@ const UI = {
         startBtn.textContent = 'Resume sitting';
     },
 
+    // Leave the sit screen while the sit keeps playing; the mini player brings it back.
+    minimizeSit() {
+        this.showScreen(this._lastTab);
+    },
+
     finishSit() {
         audioManager.stopPlayback();
-        if (!this.activeSession) { this.showScreen('home'); return; }
+        if (!this.activeSession) { this.showScreen(this._lastTab); return; }
         if (this.activeSession.mode === 'talk') {
             this.activeSession.completed = true;
             Journal.saveSession(this.activeSession);
@@ -682,15 +1001,23 @@ const UI = {
     // ---------- reflect ----------
     openReflect() {
         this.showScreen('reflect');
-        document.getElementById('reflectForm').style.display = 'block';
+        document.getElementById('reflectForm').style.display = '';
+        document.getElementById('reflectFormDock').style.display = '';
         document.getElementById('teacherClosing').style.display = 'none';
         document.getElementById('reflectInterview').style.display = 'none';
+        document.getElementById('reflectChatPanel').style.display = '';
         document.getElementById('reflectChatLog').innerHTML = '';
         document.getElementById('reflectChatForm').style.display = '';
-        document.getElementById('endInterviewBtn').style.display = 'block';
+        document.getElementById('reflectDoneBtn').style.display = 'none';
+        document.getElementById('skipReflectionBtn').style.display = '';
+        const endBtn = document.getElementById('endInterviewBtn');
+        endBtn.style.display = 'none';
+        endBtn.disabled = false;
+        document.getElementById('reflectBarTitle').textContent = 'Reflection';
         const chatInput = document.getElementById('reflectChatInput');
         chatInput.value = '';
         chatInput.style.height = '';
+        this._syncSendButton(chatInput, document.getElementById('reflectChatSendBtn'));
         document.getElementById('reflectChatPanel').setAttribute('aria-busy', 'false');
         document.getElementById('reflectChatStatus').textContent = 'Listening to your reflection';
         document.getElementById('reflectionText').value = '';
@@ -703,17 +1030,26 @@ const UI = {
 
     buildRatingDots(row) {
         const dots = row.querySelector('.rating-dots');
+        const name = row.querySelector('.rating-label').textContent;
         dots.innerHTML = '';
         for (let i = 1; i <= 5; i++) {
             const dot = document.createElement('button');
             dot.type = 'button';
             dot.className = 'rating-dot';
             dot.dataset.v = i;
+            dot.setAttribute('role', 'radio');
+            dot.setAttribute('aria-checked', 'false');
+            dot.setAttribute('aria-label', `${name} ${i} of 5`);
             dot.addEventListener('click', () => {
-                row.dataset.value = i;
+                // Tapping the chosen value again clears the rating.
+                const same = Number(row.dataset.value) === i;
+                row.dataset.value = same ? '' : i;
                 dots.querySelectorAll('.rating-dot').forEach(d => {
-                    d.classList.toggle('filled', Number(d.dataset.v) <= i);
+                    const filled = !same && Number(d.dataset.v) <= i;
+                    d.classList.toggle('filled', filled);
+                    d.setAttribute('aria-checked', String(!same && Number(d.dataset.v) === i));
                 });
+                Haptics.selection();
             });
             dots.appendChild(dot);
         }
@@ -737,6 +1073,34 @@ const UI = {
     // Stage-advance note, carried from saveReflection to the closing screen.
     _pathNote: '',
 
+    _showInterview() {
+        document.getElementById('reflectForm').style.display = 'none';
+        document.getElementById('reflectFormDock').style.display = 'none';
+        document.getElementById('reflectInterview').style.display = '';
+        document.getElementById('skipReflectionBtn').style.display = 'none';
+        document.getElementById('reflectBarTitle').textContent = 'Teacher';
+        window.scrollTo(0, 0);
+    },
+
+    // The conversation's end: the week's ticks (today's fills in now, if this was
+    // the day's first sit), any path news, and Done.
+    _showClosing(note) {
+        document.getElementById('teacherClosingText').textContent = note;
+        const celebrate = this._pendingCelebration;
+        this._pendingCelebration = false;
+        this._renderWeekDays(document.getElementById('closingWeek'), Journal.practiceWeek(),
+            { celebrateToday: celebrate });
+        if (celebrate) {
+            this.renderPracticeWeek({ celebrateToday: true }); // announces it; top bar is hidden here
+            Haptics.success();
+        }
+        document.getElementById('teacherClosing').style.display = 'block';
+        document.getElementById('reflectChatForm').style.display = 'none';
+        document.getElementById('endInterviewBtn').style.display = 'none';
+        document.getElementById('reflectDoneBtn').style.display = '';
+        this._scrollChatToEnd();
+    },
+
     async saveReflection() {
         if (!this.activeSession) { this.showScreen('home'); return; }
         const session = this.activeSession;
@@ -752,27 +1116,26 @@ const UI = {
         // The sit counts NOW — an abandoned interview must not lose the session
         // or stall the path.
         Journal.saveSession(session);
-        this.renderPracticeWeek({ celebrateToday });
+        this.renderPracticeWeek();
+        this._pendingCelebration = celebrateToday;
         this._pathNote = '';
         if (session.mode === 'path') {
             const next = this._recordPathSit();
             if (next) this._pathNote = `You've completed this stage of the path — next sit begins stage ${next}.`;
         }
 
-        document.getElementById('reflectForm').style.display = 'none';
+        this._showInterview();
 
         // No LLM key (possible on bells-only installs): save and close out quietly.
         const keys = Storage.getSettings();
         if (!keys.anthropicKey && !keys.openaiKey) {
-            const closingEl = document.getElementById('teacherClosing');
-            document.getElementById('teacherClosingText').textContent =
-                [this._pathNote, 'Reflection saved.'].filter(Boolean).join('\n\n');
-            closingEl.style.display = 'block';
+            document.getElementById('reflectChatPanel').style.display = 'none';
+            this._showClosing([this._pathNote, 'Reflection saved.'].filter(Boolean).join('\n\n'));
             this.activeSession = null;
             return;
         }
 
-        document.getElementById('reflectInterview').style.display = 'block';
+        document.getElementById('endInterviewBtn').style.display = '';
         this._interview = { session, messages: [], questions: 0, busy: false, done: false };
         if (session.reflection) this._appendInterviewMsg('user', session.reflection);
         this._interview.messages.push({
@@ -783,8 +1146,8 @@ const UI = {
         await this._interviewTurn();
     },
 
-    _appendInterviewMsg(role, text, { typing = false } = {}) {
-        const log = document.getElementById('reflectChatLog');
+    // One chat turn (author for screen readers + bubble), shared by both chats.
+    _chatTurn(role, text, { typing = false } = {}) {
         const turn = document.createElement('div');
         turn.className = 'chat-turn ' + (role === 'user' ? 'chat-user' : 'chat-teacher');
         const author = document.createElement('span');
@@ -801,8 +1164,20 @@ const UI = {
             bubble.textContent = text;
         }
         turn.append(author, bubble);
+        return { turn, bubble };
+    },
+
+    _scrollChatToEnd() {
+        requestAnimationFrame(() => {
+            window.scrollTo({ top: document.documentElement.scrollHeight, behavior: reduceMotion() ? 'auto' : 'smooth' });
+        });
+    },
+
+    _appendInterviewMsg(role, text, { typing = false } = {}) {
+        const log = document.getElementById('reflectChatLog');
+        const { turn, bubble } = this._chatTurn(role, text, { typing });
         log.appendChild(turn);
-        log.scrollTop = log.scrollHeight;
+        this._scrollChatToEnd();
         return bubble;
     },
 
@@ -811,6 +1186,7 @@ const UI = {
         bubble.removeAttribute('aria-label');
         bubble.textContent = text;
         bubble.classList.add('chat-resolved');
+        this._scrollChatToEnd();
     },
 
     _setInterviewStatus(text, { busy = false } = {}) {
@@ -819,15 +1195,23 @@ const UI = {
     },
 
     _setInterviewInput(enabled) {
-        document.getElementById('reflectChatInput').disabled = !enabled;
+        const input = document.getElementById('reflectChatInput');
+        input.disabled = !enabled;
         document.getElementById('reflectChatSendBtn').disabled = !enabled;
         document.getElementById('endInterviewBtn').disabled = !enabled;
+        if (enabled) this._syncSendButton(input, document.getElementById('reflectChatSendBtn'));
+    },
+
+    // Send buttons look inactive until there is something to send (empty sends are
+    // ignored by the submit handlers; `disabled` is reserved for a turn in flight).
+    _syncSendButton(input, button) {
+        button.classList.toggle('is-empty', !input.value.trim());
     },
 
     resizeInterviewComposer() {
         const input = document.getElementById('reflectChatInput');
-        input.style.height = 'auto';
-        input.style.height = `${Math.min(input.scrollHeight, 120)}px`;
+        autoGrow(input);
+        this._syncSendButton(input, document.getElementById('reflectChatSendBtn'));
     },
 
     async _interviewTurn() {
@@ -866,7 +1250,7 @@ const UI = {
             this._setInterviewInput(true);
             iv.busy = false;
             this._setInterviewStatus('Your turn');
-            document.getElementById('reflectChatInput').focus();
+            Haptics.light();
         } catch (error) {
             console.error('Interview turn failed:', error);
             bubble.classList.remove('chat-typing');
@@ -896,6 +1280,7 @@ const UI = {
         if (!text) return;
         input.value = '';
         input.style.height = '';
+        Haptics.light();
         this._appendInterviewMsg('user', text);
         iv.session.interview.push({ role: 'user', text });
         // Anthropic requires alternating roles — after a failed teacher turn the
@@ -920,15 +1305,14 @@ const UI = {
         const iv = this._interview;
         iv.busy = true;
         iv.done = true;
+        document.activeElement?.blur();
         this._setInterviewInput(false);
         this._setInterviewStatus('Saving your conversation…', { busy: true });
-        document.getElementById('reflectChatForm').style.display = 'none';
-        document.getElementById('endInterviewBtn').style.display = 'none';
-        const closingEl = document.getElementById('teacherClosing');
-        const closingText = document.getElementById('teacherClosingText');
-        closingText.textContent = 'The teacher is writing up their notes…';
-        closingEl.style.display = 'block';
+        this._showClosing('The teacher is writing up their notes…');
+        const doneBtn = document.getElementById('reflectDoneBtn');
+        doneBtn.disabled = true;
 
+        // The save confirmation sits by Done, where the eye ends up; the header just says Finished.
         let note = 'Saved to your journal.';
         try {
             const p = Prompts.reflection({ session: iv.session, includeResponse: needClosing });
@@ -956,8 +1340,11 @@ const UI = {
         }
 
         Journal.saveSession(iv.session);
-        closingText.textContent = [this._pathNote, note].filter(Boolean).join('\n\n');
-        this._setInterviewStatus('Saved to your journal');
+        document.getElementById('teacherClosingText').textContent =
+            [this._pathNote, note].filter(Boolean).join('\n\n');
+        doneBtn.disabled = false;
+        this._setInterviewStatus('Finished');
+        this._scrollChatToEnd();
         this.activeSession = null;
     },
 
@@ -970,8 +1357,12 @@ const UI = {
             if (this.activeSession.mode === 'path') this._recordPathSit();
             this.activeSession = null;
         }
+        this._pendingCelebration = false;
         this.showScreen('home');
-        if (celebrateToday) this.renderPracticeWeek({ celebrateToday: true });
+        if (celebrateToday) {
+            this.renderPracticeWeek({ celebrateToday: true });
+            Haptics.success();
+        }
     },
 
     // Count a path sit and advance the stage when the suggested sits are done —
@@ -1017,23 +1408,17 @@ const UI = {
         const token = ++this._genToken;
         const isCancelled = () => token !== this._genToken;
         audioManager.stopPlayback();
+        Haptics.medium();
         this.activeSession = Journal.newSession({
             topic: `Evening talk: ${theme.theme}`, duration: 3, guidance: 'talk', mode: 'talk',
         });
 
         this.showScreen('prepare');
-        document.getElementById('prepareHeading').textContent = theme.theme;
+        this._resetPrepare({ eyebrow: 'Evening talk · 3 min', heading: theme.theme, status: 'Preparing a short talk…', action: 'Listen' });
         document.getElementById('prepareReadingCard').style.display = 'none';
-        const pepEl = document.getElementById('pepTalk');
-        pepEl.style.display = 'none';
-        pepEl.textContent = '';
         const startBtn = document.getElementById('startSitBtn');
-        startBtn.disabled = true;
-        startBtn.textContent = 'Preparing…';
         const statusText = document.getElementById('buildStatusText');
-        statusText.textContent = 'Preparing a short talk…';
         document.getElementById('buildProgressFill').style.width = '10%';
-        this.resetScriptPanel();
 
         try {
             await audioManager.ensureAudioContext();
@@ -1053,12 +1438,14 @@ const UI = {
             await audioManager.processTalk(talk, { title: theme.theme }, isCancelled);
             if (isCancelled()) return;
             statusText.textContent = 'Ready.';
-            startBtn.disabled = false;
-            startBtn.textContent = 'Listen';
+            this._prepareReady('Listen');
+            startBtn.focus({ preventScroll: true });
         } catch (error) {
             if (error.cancelled || isCancelled()) return;
-            this.showError(`Could not prepare the talk: ${error.message}`);
-            this.showScreen('home');
+            this.showScreen(this._lastTab);
+            this.showError(`Could not prepare the talk: ${error.message}`, {
+                action: { label: 'Try again', run: () => this.beginTalk() },
+            });
         }
     },
 
@@ -1068,60 +1455,132 @@ const UI = {
         document.getElementById('journalStatsLine').textContent =
             stats.sits === 0 ? 'No sits recorded yet.' :
             `${stats.sits} sits · ${Math.floor(stats.totalMinutes / 60)}h ${stats.totalMinutes % 60}m total` +
-            (stats.streak > 1 ? ` · ${stats.streak}-day streak` : '');
+            (stats.streak > 1 ? ` · ${stats.streak} days in a row` : '');
 
         const journal = Storage.getJournal();
-        const box = document.getElementById('insightsBox');
-        // Unconditional: an import can clear insights, and the box must reset too.
-        box.innerHTML = journal.insights
-            ? this.mdToHtml(journal.insights)
-            : '<em>No notes yet — your teacher\'s notebook builds as you reflect after each sit.</em>';
+        // Unconditional: an import can clear insights, and the notebook must reset too.
+        this.renderNotebook(journal);
 
         const list = document.getElementById('sessionList');
         list.innerHTML = '';
         const sessions = journal.sessions.filter(s => s.completed).slice().reverse();
         if (!sessions.length) {
-            list.innerHTML = '<p class="settings-note">Completed sits will appear here.</p>';
+            list.innerHTML = '<p class="empty-note">Your sits will appear here, each with its reflection and the teacher\'s reply.</p>';
             return;
         }
         for (const s of sessions.slice(0, 60)) {
-            const item = document.createElement('div');
-            item.className = 'session-item';
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'row session-row session-head';
+            row.dataset.sessionId = s.id;
             const date = new Date(s.date);
             const dateStr = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-            // Only the dimensions actually rated (readRatings omits the rest); initials
-            // match the reflect-screen labels Concentration/Mindfulness/Energy.
-            let ratings = '';
-            if (s.ratings) {
-                const parts = ['concentration', 'mindfulness', 'effort']
-                    .filter(k => s.ratings[k] >= 1)
-                    .map(k => k[0].toUpperCase() + s.ratings[k]);
-                if (parts.length) ratings = ' · ' + parts.join(' ');
-            }
-            const offline = s.mode === 'offline' ? '<span class="session-offline"> · offline</span>' : '';
-            item.innerHTML = `
-                <div class="session-head">
-                    <span class="session-date">${dateStr}</span>
-                    <span class="session-topic">${this.escapeHtml(s.topic || '')}</span>
-                    <span class="session-meta">${s.duration} min${ratings}${offline}</span>
-                </div>
-                <div class="session-body" style="display:none;"></div>`;
-            const body = item.querySelector('.session-body');
-            let detail = '';
-            if (s.reflection) detail += `<p class="session-reflection">${this.escapeHtml(s.reflection)}</p>`;
-            for (const m of s.interview || []) {
-                detail += m.role === 'teacher'
-                    ? `<p class="session-response">${this.escapeHtml(m.text)}</p>`
-                    : `<p class="session-reflection">${this.escapeHtml(m.text)}</p>`;
-            }
-            if (s.teacherResponse) detail += `<p class="session-response">${this.escapeHtml(s.teacherResponse)}</p>`;
-            if (s.suggestion) detail += `<p class="session-suggestion">Next: ${this.escapeHtml(s.suggestion)}</p>`;
-            body.innerHTML = detail || '<p class="settings-note">No reflection recorded.</p>';
-            item.querySelector('.session-head').addEventListener('click', () => {
-                body.style.display = body.style.display === 'none' ? 'block' : 'none';
-            });
-            list.appendChild(item);
+            const firstLine = (s.reflection || '').split('\n')[0];
+            const detail = s.mode === 'offline'
+                ? '<span class="session-offline">Without the app</span>'
+                : this.escapeHtml(firstLine || this.sitDescription(s).replace(/^\d+ min · /, ''));
+            row.innerHTML = `
+                <span class="row-text">
+                    <span class="row-title session-topic">${this.escapeHtml(this.sitTitle(s))}</span>
+                    <span class="row-subtitle">${s.duration} min · ${detail}</span>
+                </span>
+                <span class="session-date">${dateStr}</span>
+                ${CHEVRON_SVG}`;
+            list.appendChild(row);
         }
+    },
+
+    // The Journal shows the notebook's "Working on now"; the whole notebook is a page.
+    renderNotebook(journal = Storage.getJournal()) {
+        const section = document.getElementById('notebookSection');
+        const box = document.getElementById('insightsBox');
+        if (!journal.insights) {
+            section.hidden = true;
+            box.innerHTML = '';
+            return;
+        }
+        section.hidden = false;
+        box.innerHTML = this.mdToHtml(journal.insights);
+        const firstHeading = box.querySelector('h4');
+        const firstBody = firstHeading ? firstHeading.nextElementSibling : box.firstElementChild;
+        document.getElementById('notebookPreviewLabel').textContent =
+            firstHeading ? firstHeading.textContent : 'Notes';
+        let preview = '';
+        if (firstBody && firstBody.tagName === 'UL') {
+            preview = [...firstBody.querySelectorAll('li')].map(li => li.textContent).join(' · ');
+        } else if (firstBody) {
+            preview = firstBody.textContent;
+        }
+        document.getElementById('notebookPreviewText').textContent = preview;
+        document.getElementById('notebookUpdated').textContent = journal.insightsUpdated
+            ? `Updated ${new Date(journal.insightsUpdated).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}`
+            : '';
+    },
+
+    openSessionDetail(id) {
+        const s = Storage.getJournal().sessions.find(x => x.id === id);
+        if (!s) return;
+        const date = new Date(s.date);
+        document.getElementById('sessionDetailDate').textContent = date.toLocaleDateString(undefined, {
+            weekday: 'long', month: 'long', day: 'numeric',
+        });
+        const title = this.sitTitle(s);
+        document.getElementById('sessionDetailTitle').textContent = title;
+        document.getElementById('sessionDetailBarTitle').textContent = title;
+        document.getElementById('sessionDetailMeta').textContent =
+            `${s.duration} min · ${this.sitDescription(s).replace(/^\d+ min · /, '')}`;
+
+        const body = document.getElementById('sessionDetailBody');
+        body.innerHTML = '';
+        const section = (heading, el) => {
+            const wrap = document.createElement('section');
+            wrap.className = 'detail-section';
+            const h = document.createElement('h3');
+            h.className = 'group-header';
+            h.textContent = heading;
+            wrap.append(h, el);
+            body.appendChild(wrap);
+        };
+
+        if (s.ratings) {
+            const group = document.createElement('div');
+            group.className = 'group detail-ratings';
+            for (const [key, label] of [['concentration', 'Concentration'], ['mindfulness', 'Mindfulness'], ['effort', 'Energy']]) {
+                const v = s.ratings[key];
+                if (!(v >= 1)) continue;
+                const row = document.createElement('div');
+                row.className = 'row';
+                row.setAttribute('aria-label', `${label}: ${v} of 5`);
+                row.innerHTML = `<span class="row-title">${label}</span><span class="detail-dots" aria-hidden="true">` +
+                    [1, 2, 3, 4, 5].map(i => `<i class="${i <= v ? 'on' : ''}"></i>`).join('') + '</span>';
+                group.appendChild(row);
+            }
+            if (group.childElementCount) section('How it felt', group);
+        }
+
+        const conversation = [];
+        if (s.reflection) conversation.push({ role: 'user', text: s.reflection });
+        for (const m of s.interview || []) conversation.push({ role: m.role === 'teacher' ? 'teacher' : 'user', text: m.text });
+        if (s.teacherResponse) conversation.push({ role: 'teacher', text: s.teacherResponse });
+        if (conversation.length) {
+            const log = document.createElement('div');
+            log.className = 'chat-log';
+            for (const m of conversation) log.appendChild(this._chatTurn(m.role, m.text).turn);
+            section(conversation.length > 1 ? 'Reflection and conversation' : 'Reflection', log);
+        }
+        if (s.suggestion) {
+            const p = document.createElement('p');
+            p.className = 'detail-suggestion';
+            p.textContent = s.suggestion;
+            section('Next time', p);
+        }
+        if (!body.childElementCount) {
+            const p = document.createElement('p');
+            p.className = 'empty-note';
+            p.textContent = 'No reflection recorded.';
+            body.appendChild(p);
+        }
+        PushPage.open('sessionDetail');
     },
 
     prepareOfflinePracticeForm() {
@@ -1135,13 +1594,20 @@ const UI = {
     setOfflinePracticeFormOpen(open) {
         const form = document.getElementById('offlinePracticeForm');
         const toggle = document.getElementById('offlinePracticeToggle');
-        form.hidden = !open;
         toggle.setAttribute('aria-expanded', String(open));
-        toggle.textContent = open ? 'Close' : 'Log offline sit';
         document.getElementById('offlinePracticeStatus').textContent = '';
         if (open) {
             this.prepareOfflinePracticeForm();
-            document.getElementById('offlinePracticeDate').focus();
+            form.hidden = false;
+            Sheets.open('offlineSheet', {
+                onClose: () => {
+                    toggle.setAttribute('aria-expanded', 'false');
+                    form.hidden = true;
+                },
+            });
+        } else {
+            Sheets.close('offlineSheet');
+            form.hidden = true;
         }
     },
 
@@ -1159,11 +1625,12 @@ const UI = {
             document.getElementById('offlinePracticeDuration').value = '10';
             document.getElementById('offlinePracticeTopic').value = '';
             this.renderJournal();
-            this.renderPracticeWeek({
-                celebrateToday: !hadPracticeToday && Journal._localDay(session.date) === today,
-            });
+            const celebrate = !hadPracticeToday && Journal._localDay(session.date) === today;
+            this.renderPracticeWeek({ celebrateToday: celebrate });
+            Haptics.success();
             document.getElementById('offlinePracticeStatus').textContent = 'Added to your practice history.';
         } catch (error) {
+            this.showError(error.message);
             document.getElementById('offlinePracticeStatus').textContent = error.message;
         }
     },
@@ -1181,20 +1648,19 @@ const UI = {
         const sendBtn = document.getElementById('chatSendBtn');
         sendBtn.disabled = true;
         input.value = '';
-        document.getElementById('chatEmpty')?.remove();
+        input.style.height = '';
+        Haptics.light();
+        document.getElementById('chatEmpty').hidden = true;
+        document.getElementById('newChatBtn').hidden = false;
 
         const logEl = document.getElementById('chatLog');
-        const userMsg = document.createElement('div');
-        userMsg.className = 'chat-msg chat-user';
-        userMsg.textContent = question;
-        logEl.appendChild(userMsg);
-
-        const replyMsg = document.createElement('div');
-        replyMsg.className = 'chat-msg chat-teacher';
-        logEl.appendChild(replyMsg);
-        logEl.scrollTop = logEl.scrollHeight;
+        logEl.appendChild(this._chatTurn('user', question).turn);
+        const { turn, bubble: replyMsg } = this._chatTurn('teacher', '', { typing: true });
+        logEl.appendChild(turn);
+        this._scrollChatToEnd();
 
         this.chatMessages.push({ role: 'user', content: question });
+        let started = false;
         try {
             const reply = await LLM.stream({
                 system: Prompts.teacherChat(),
@@ -1202,10 +1668,20 @@ const UI = {
                 model: Storage.getSettings().model,
                 maxTokens: 2000,
                 onDelta: (text) => {
+                    if (!started) {
+                        started = true;
+                        replyMsg.classList.remove('chat-typing');
+                        replyMsg.removeAttribute('aria-label');
+                        replyMsg.textContent = '';
+                    }
                     replyMsg.textContent += text;
-                    logEl.scrollTop = logEl.scrollHeight;
+                    window.scrollTo(0, document.documentElement.scrollHeight);
                 },
             });
+            // Once complete, render the teacher's light markdown (lists, emphasis).
+            replyMsg.classList.remove('chat-typing');
+            replyMsg.classList.add('chat-md');
+            replyMsg.innerHTML = this.mdToHtml(reply);
             this.chatMessages.push({ role: 'assistant', content: reply });
             // Trim history pairwise so it always starts with a user turn.
             if (this.chatMessages.length > 20) this.chatMessages = this.chatMessages.slice(-12);
@@ -1214,11 +1690,25 @@ const UI = {
             }
         } catch (error) {
             this.chatMessages.pop(); // don't silently re-ask the failed turn next time
+            replyMsg.classList.remove('chat-typing');
+            replyMsg.classList.add('chat-error-bubble');
             replyMsg.textContent = 'Could not reach the teacher: ' + error.message;
         } finally {
             this._chatBusy = false;
             sendBtn.disabled = false;
+            this._syncSendButton(input, sendBtn);
+            this._scrollChatToEnd();
         }
+    },
+
+    // Clear the conversation back to the suggestions (the teacher forgets it too).
+    newChat() {
+        if (this._chatBusy) return;
+        this.chatMessages = [];
+        document.querySelectorAll('#chatLog .chat-turn').forEach(turn => turn.remove());
+        document.getElementById('chatEmpty').hidden = false;
+        document.getElementById('newChatBtn').hidden = true;
+        window.scrollTo(0, 0);
     },
 
     // ---------- settings ----------
@@ -1248,8 +1738,8 @@ const UI = {
         this.populateVoiceSelect();
 
         document.getElementById('readingsStatus').textContent = KB.hasReadings()
-            ? `${KB.readings.passages.length} readings loaded.`
-            : 'No readings loaded. On the hosted version, import the local kb/readings.json file here.';
+            ? `${KB.readings.passages.length} readings loaded`
+            : 'No readings loaded. On the hosted version, import the local kb/readings.json file.';
     },
 
     populateVoiceSelect() {
@@ -1284,8 +1774,20 @@ const UI = {
             }
             select.value = s.openaiVoice;
         }
+        this.syncSelectValues();
     },
 
+    // Picker rows show the chosen option's short name ("Theo Silk", not its description).
+    syncSelectValues() {
+        document.querySelectorAll('.select-row').forEach(row => {
+            const select = row.querySelector('select');
+            const option = select.options[select.selectedIndex];
+            row.querySelector('.select-value').textContent =
+                option ? option.textContent.replace(/\s*\(.*\)\s*$/, '') : '';
+        });
+    },
+
+    // Settings save as they change, like iOS Settings — there is no Save button.
     saveSettingsFromForm() {
         const select = document.getElementById('voiceSelect');
         const provider = TTS.effectiveProvider();
@@ -1306,22 +1808,40 @@ const UI = {
             patch.openaiVoice = select.value;
         }
         Storage.saveSettings(patch);
-        this.showError('');
-        const btn = document.getElementById('saveSettingsBtn');
-        btn.textContent = 'Saved ✓';
-        setTimeout(() => { btn.textContent = 'Save settings'; }, 1500);
     },
 
     async refreshVoices() {
         // Save the key field first so the fetch can use it.
         Storage.saveSettings({ elevenlabsKey: document.getElementById('elevenlabsKey').value.trim() });
+        const btn = document.getElementById('refreshVoicesBtn');
+        btn.disabled = true;
+        btn.textContent = 'Fetching voices…';
         try {
             const voices = await TTS.listVoices();
             Storage.saveSettings({ cachedVoices: voices });
             this.populateVoiceSelect();
             this.showError('');
+            btn.textContent = `${voices.length} voices added`;
         } catch (error) {
             this.showError('Could not fetch voices: ' + error.message);
+            btn.textContent = 'Fetch my ElevenLabs voices';
+        } finally {
+            btn.disabled = false;
+            setTimeout(() => { btn.textContent = 'Fetch my ElevenLabs voices'; }, 2500);
         }
+    },
+
+    async confirmResetPath() {
+        const ok = await confirmAction({
+            title: 'Reset the Retreat Path?',
+            message: 'You will start again at stage 1. Your journal and sit history are kept.',
+            confirmLabel: 'Reset Path',
+            destructive: true,
+        });
+        if (!ok) return;
+        Journal.resetPath();
+        this._pathFrontierShown = null;
+        this.renderHome();
+        Haptics.success();
     },
 };

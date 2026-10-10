@@ -12,8 +12,13 @@ struct ZenBotApp: App {
 
     var body: some Scene {
         WindowGroup {
+            // Edge to edge (the page pads itself with env(safe-area-inset-*)), but NOT
+            // under the keyboard: SwiftUI shrinks the web view above it, so docked
+            // composers rise with the keyboard. Ignoring the keyboard region too makes
+            // WKWebView shift the whole page, fixed bars included, off the top.
             WebView()
-                .ignoresSafeArea()
+                .ignoresSafeArea(.container)
+                .background(Color(red: 0.965, green: 0.957, blue: 0.941).ignoresSafeArea())
                 .preferredColorScheme(.light)
         }
     }
@@ -60,6 +65,31 @@ final class AudioSessionBridge: NSObject, WKScriptMessageHandler {
     }
 }
 
+/// Supplies the nil inputAccessoryView grafted onto WKWebView's content view.
+private final class NoAccessoryView: NSObject {
+    @objc var inputAccessoryView: UIView? { nil }
+}
+
+/* Native haptics for the web UI: `webkit.messageHandlers.zenbotHaptics.postMessage(kind)`
+   with kind = selection | light | medium | success (see js/native.js). */
+final class HapticsBridge: NSObject, WKScriptMessageHandler {
+    private let selection = UISelectionFeedbackGenerator()
+    private let light = UIImpactFeedbackGenerator(style: .light)
+    private let medium = UIImpactFeedbackGenerator(style: .medium)
+    private let notification = UINotificationFeedbackGenerator()
+
+    func userContentController(_ userContentController: WKUserContentController,
+                               didReceive message: WKScriptMessage) {
+        switch message.body as? String {
+        case "selection": selection.selectionChanged()
+        case "light": light.impactOccurred()
+        case "medium": medium.impactOccurred()
+        case "success": notification.notificationOccurred(.success)
+        default: break
+        }
+    }
+}
+
 struct WebView: UIViewRepresentable {
     static func makeWebView(frame: CGRect = .zero,
                             configuration: WKWebViewConfiguration) -> WKWebView {
@@ -69,7 +99,27 @@ struct WebView: UIViewRepresentable {
         configuration.ignoresViewportScaleLimits = false
         let webView = WKWebView(frame: frame, configuration: configuration)
         webView.scrollView.pinchGestureRecognizer?.isEnabled = false
+        hideFormAccessoryBar(in: webView)
         return webView
+    }
+
+    /* WKWebView puts a web-form bar (‹ › ✓) above the keyboard; a native app has none.
+       Give the content view a subclass whose inputAccessoryView is nil. */
+    static func hideFormAccessoryBar(in webView: WKWebView) {
+        guard let content = webView.scrollView.subviews.first(where: {
+                  String(describing: type(of: $0)).hasPrefix("WKContent") }),
+              let baseClass = object_getClass(content) else { return }
+        let name = "\(baseClass)_AwareNoAccessory"
+        var subclass: AnyClass? = NSClassFromString(name)
+        if subclass == nil, let created = objc_allocateClassPair(baseClass, name, 0),
+           let method = class_getInstanceMethod(NoAccessoryView.self,
+                                                #selector(getter: NoAccessoryView.inputAccessoryView)) {
+            class_addMethod(created, #selector(getter: UIResponder.inputAccessoryView),
+                            method_getImplementation(method), method_getTypeEncoding(method))
+            objc_registerClassPair(created)
+            subclass = created
+        }
+        if let subclass { object_setClass(content, subclass) }
     }
 
     func makeUIView(context: Context) -> WKWebView {
@@ -78,14 +128,42 @@ struct WebView: UIViewRepresentable {
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         config.userContentController.add(context.coordinator, name: "zenbotAudio")
+        config.userContentController.add(HapticsBridge(), name: "zenbotHaptics")
+        #if DEBUG
+        Self.installDebugScript(into: config.userContentController)
+        #endif
 
         let webView = Self.makeWebView(configuration: config)
+        #if DEBUG
+        if #available(iOS 16.4, *) { webView.isInspectable = true }
+        #endif
         webView.isOpaque = false
         webView.backgroundColor = UIColor(red: 0.965, green: 0.957, blue: 0.941, alpha: 1) // #F6F4F0
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.load(URLRequest(url: URL(string: "zenbot://app/index.html")!))
         return webView
     }
+
+    #if DEBUG
+    /* Simulator screenshot hook (Debug builds only): launch with
+       `xcrun simctl launch <sim> com.duncanwebb.zenbot -AwareDebugJSFile /path/to/tour.js`
+       and the file's JavaScript runs once the web app has booted. */
+    static func installDebugScript(into controller: WKUserContentController) {
+        guard let path = UserDefaults.standard.string(forKey: "AwareDebugJSFile"),
+              let body = try? String(contentsOfFile: path, encoding: .utf8) else { return }
+        let source = """
+            (function waitForBoot() {
+                if (typeof UI === 'undefined' || typeof KB === 'undefined' || !KB.principles) {
+                    return setTimeout(waitForBoot, 100);
+                }
+                setTimeout(async () => { \(body)
+                }, 300);
+            })();
+            """
+        controller.addUserScript(WKUserScript(
+            source: source, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+    }
+    #endif
 
     func makeCoordinator() -> AudioSessionBridge { AudioSessionBridge() }
 
@@ -100,7 +178,7 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
         "html": "text/html", "js": "application/javascript", "css": "text/css",
         "json": "application/json", "png": "image/png", "mp3": "audio/mpeg",
         "webmanifest": "application/manifest+json", "svg": "image/svg+xml",
-        "txt": "text/plain", "ico": "image/x-icon",
+        "txt": "text/plain", "ico": "image/x-icon", "woff2": "font/woff2",
     ]
 
     func webView(_ webView: WKWebView, start urlSchemeTask: WKURLSchemeTask) {

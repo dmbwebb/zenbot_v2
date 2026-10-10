@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zenbot-cache-v19';
+const CACHE_NAME = 'zenbot-cache-v20';
 
 const ASSETS_TO_CACHE = [
     './',
@@ -14,12 +14,16 @@ const ASSETS_TO_CACHE = [
     './js/llm.js',
     './js/tts.js',
     './js/audio.js',
+    './js/native.js',
     './js/ui.js',
     './js/main.js',
     './assets/meditation-bell.mp3',
     './assets/saved/arriving-in-the-body.mp3',
     './assets/saved/meeting-the-wandering-mind.mp3',
     './assets/saved/open-awareness.mp3',
+    './assets/fonts/dm-serif-display.woff2',
+    './assets/fonts/dm-serif-display-italic.woff2',
+    './assets/fonts/outfit-variable.woff2',
     './icons/icon-192.png',
     './icons/icon-512.png',
 ];
@@ -52,7 +56,7 @@ self.addEventListener('activate', event => {
 // Fetch — never touch API calls. Static shell: cache-first with background revalidate
 // (fast open on flaky networks). Navigations + kb json: network-first with a short
 // timeout so fresh content lands when online but offline open stays instant.
-const SHELL_RE = /\.(js|css|mp3|png|webmanifest)$/;
+const SHELL_RE = /\.(js|css|mp3|png|webmanifest|woff2)$/;
 
 function networkWithTimeout(request, ms) {
     return Promise.race([

@@ -2,64 +2,101 @@
 
 window.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('versionDisplay').textContent = `v${VERSION}`;
+    Sheets.init();
+    Keyboard.init();
 
     await KB.load();
     UI.showScreen('home');
 
-    // ----- navigation -----
-    // A sit keeps playing if the user navigates away; the sit screen is only ever
-    // shown by UI.startSit, so the "Sit" tab doubles as the route back to it.
-    const sitResumable = () =>
-        UI.activeSession && audioManager.player.src && !audioManager.player.ended &&
-        (audioManager.isPlaying || audioManager.player.currentTime > 0);
-    document.querySelectorAll('.nav-link').forEach(btn => {
+    // ----- scrolling: bars respond like native navigation bars -----
+    let scrollQueued = false;
+    window.addEventListener('scroll', () => {
+        if (scrollQueued) return;
+        scrollQueued = true;
+        requestAnimationFrame(() => { scrollQueued = false; UI.onScroll(); });
+    }, { passive: true });
+
+    // When the keyboard rises in a chat, keep the latest message in view.
+    window.addEventListener('resize', () => {
+        if (document.body.classList.contains('keyboard-open') &&
+            (UI._currentScreen === 'teacher' || UI._currentScreen === 'reflect')) {
+            window.scrollTo(0, document.documentElement.scrollHeight);
+        }
+    });
+
+    // ----- tabs -----
+    // A sit keeps playing if the user leaves it (minimise, or a tab); the mini
+    // player above the tab bar is the route back to it.
+    document.querySelectorAll('.tab').forEach(btn => {
         btn.addEventListener('click', () => {
-            if (btn.dataset.nav === 'home' && sitResumable()) {
-                UI.showScreen('sit');
-                btn.classList.add('active'); // no nav-link maps to 'sit'
+            const target = btn.dataset.nav;
+            if (UI._currentScreen === target) {
+                // Re-tapping the current tab pops a pushed page, then scrolls to the top.
+                const pushed = ['sessionDetail', 'notebookPage'].find(id => PushPage.isOpen(id));
+                if (pushed) PushPage.close(pushed);
+                else window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
                 return;
             }
-            UI.showScreen(btn.dataset.nav);
+            Haptics.selection();
+            UI.showScreen(target);
         });
     });
+    document.getElementById('miniPlayerOpen').addEventListener('click', () => {
+        if (UI.sitResumable()) UI.showScreen('sit');
+    });
+    document.getElementById('miniPlayerToggle').addEventListener('click', () => {
+        audioManager.togglePlayPause();
+        Haptics.light();
+    });
+
+    // ----- toast -----
+    document.getElementById('errorMessage').addEventListener('click', () => UI.dismissError());
 
     // ----- home -----
     const promptInput = document.getElementById('prompt');
     const durationInput = document.getElementById('duration');
-    const guidanceSelect = document.getElementById('guidance');
 
     document.querySelectorAll('.preset-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-            promptInput.value = btn.dataset.topic;
-            durationInput.value = btn.dataset.duration;
-            if (guidanceSelect.value === 'bells-only') guidanceSelect.value = 'medium';
-            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
+            UI.openComposer({ topic: btn.dataset.topic, duration: btn.dataset.duration });
         });
     });
-    [promptInput, durationInput].forEach(input => {
-        input.addEventListener('input', () => {
-            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
-        });
-    });
+    document.getElementById('customSitBtn').addEventListener('click', () => UI.openComposer());
 
     document.getElementById('savedMeditationList').addEventListener('click', (event) => {
         const button = event.target.closest('[data-saved-meditation]');
         if (button) UI.beginSavedMeditation(button.dataset.savedMeditation);
     });
 
-    guidanceSelect.addEventListener('change', () => {
-        document.getElementById('intervalBellGroup').style.display =
-            guidanceSelect.value === 'bells-only' ? 'block' : 'none';
+    document.getElementById('guidance').addEventListener('change', () => Haptics.selection());
+    document.getElementById('voiceGuidance').addEventListener('change', () => {
+        UI.syncGuidance();
+        Haptics.selection();
+    });
+    document.getElementById('intervalBell').addEventListener('change', () => Haptics.selection());
+    durationInput.addEventListener('input', () => UI.syncIntervalOptions());
+
+    // Steppers (− n min +) clamp to their input's min/max.
+    document.addEventListener('click', (e) => {
+        const step = e.target.closest('[data-step-target]');
+        if (!step) return;
+        const input = document.getElementById(step.dataset.stepTarget);
+        const min = Number(input.min) || 1;
+        const max = Number(input.max) || 90;
+        const next = Math.min(max, Math.max(min, (parseInt(input.value, 10) || min) + Number(step.dataset.step)));
+        input.value = String(next);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        Haptics.selection();
     });
 
     document.getElementById('meditationForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const topic = promptInput.value.trim();
         const duration = parseInt(durationInput.value, 10);
-        const guidance = guidanceSelect.value;
+        const guidance = UI.getGuidance();
         if (guidance !== 'bells-only' && !topic) {
             UI.showError('Choose a topic for the sit.');
+            promptInput.focus();
             return;
         }
         if (!duration || duration < 1) {
@@ -69,9 +106,12 @@ window.addEventListener('DOMContentLoaded', async () => {
         UI.beginSession({ topic: topic || 'Silent sitting', duration, guidance });
     });
 
-    // ----- Retreat Path screen -----
-    // The home card is only an entry point; the path lives on its own screen.
-    document.getElementById('pathCard').addEventListener('click', () => UI.showScreen('path'));
+    // ----- Retreat Path -----
+    document.getElementById('pathCardOpen').addEventListener('click', () => UI.showScreen('path'));
+    document.getElementById('pathBeginBtn').addEventListener('click', () => {
+        if (UI.sitResumable()) UI.showScreen('sit');
+        else UI.beginPathSit();
+    });
 
     // Tap a waypoint to open its description; the action inside selects it for
     // practice (earlier stages can be revisited; later ones stay locked).
@@ -79,6 +119,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         const practice = e.target.closest('.wp-practice');
         if (practice) {
             UI.selectPathStage(Number(practice.closest('.wp').dataset.stage));
+            Haptics.selection();
             return;
         }
         const head = e.target.closest('.wp-head');
@@ -92,53 +133,37 @@ window.addEventListener('DOMContentLoaded', async () => {
     pathDurationInput.addEventListener('change', (e) => UI.setPathDuration(e.target.value));
     document.getElementById('pathDurationDecrease').addEventListener('click', () => {
         UI.adjustPathDuration(-1);
+        Haptics.selection();
     });
     document.getElementById('pathDurationIncrease').addEventListener('click', () => {
         UI.adjustPathDuration(1);
+        Haptics.selection();
     });
     document.getElementById('pathCustomGuidanceToggle').addEventListener('click', () => {
-        const panel = document.getElementById('pathCustomGuidancePanel');
-        UI.setPathGuidanceOpen(panel.hidden);
+        UI.setPathGuidanceOpen(!Sheets.isOpen('pathOptionsSheet'));
     });
-
-    document.getElementById('continuePathBtn').addEventListener('click', () => {
-        const stage = KB.currentPathStage();
-        if (!stage) return;
-        const duration = UI.setPathDuration(pathDurationInput.value);
-        UI.beginSession({
-            topic: stage.instruction_focus,
-            duration,
-            guidance: 'medium',
-            pathStage: stage,
-            customGuidance: document.getElementById('pathCustomGuidance').value.trim(),
-        });
-    });
+    document.getElementById('continuePathBtn').addEventListener('click', () => UI.beginPathSit());
 
     document.getElementById('talkBtn').addEventListener('click', () => UI.beginTalk());
     document.getElementById('readBtn').addEventListener('click', () => UI.showHomeReading());
+    document.getElementById('anotherReadingBtn').addEventListener('click', () => UI.showHomeReading());
 
     // ----- prepare -----
     document.getElementById('startSitBtn').addEventListener('click', () => UI.startSit());
     document.getElementById('stillReadingBtn').addEventListener('click', () => UI._clearAutoStart());
-    document.getElementById('cancelPrepareBtn').addEventListener('click', () => {
-        UI._genToken++;
-        audioManager.stopPlayback();
-        UI.activeSession = null;
-        UI.showScreen('home');
-    });
+    document.getElementById('cancelPrepareBtn').addEventListener('click', () => UI.cancelPrepare());
 
     // ----- sit -----
-    document.getElementById('playPauseBtn').addEventListener('click', () => audioManager.togglePlayPause());
+    document.getElementById('playPauseBtn').addEventListener('click', () => {
+        audioManager.togglePlayPause();
+        Haptics.light();
+    });
     document.getElementById('skipBackBtn').addEventListener('click', () => audioManager.skip(-15));
     document.getElementById('skipForwardBtn').addEventListener('click', () => audioManager.skip(15));
     document.getElementById('finishSitBtn').addEventListener('click', () => UI.finishSit());
+    document.getElementById('minimizeSitBtn').addEventListener('click', () => UI.minimizeSit());
     document.getElementById('backToReadingBtn').addEventListener('click', () => UI.backToReading());
-    document.getElementById('toggleScriptBtn').addEventListener('click', () => {
-        const display = document.getElementById('scriptDisplay');
-        const hidden = display.style.display === 'none';
-        display.style.display = hidden ? 'block' : 'none';
-        document.getElementById('toggleScriptBtn').textContent = hidden ? 'Hide script' : 'Show script';
-    });
+    document.getElementById('toggleScriptBtn').addEventListener('click', () => Sheets.open('scriptSheet'));
 
     audioManager.onComplete = () => {
         // Let the final bell ring out, then move to reflection. Fires only at the
@@ -155,8 +180,11 @@ window.addEventListener('DOMContentLoaded', async () => {
         const btn = document.getElementById('playPauseBtn');
         btn.querySelector('.play-icon').style.display = isPlaying ? 'none' : 'block';
         btn.querySelector('.pause-icon').style.display = isPlaying ? 'block' : 'none';
+        btn.setAttribute('aria-label', isPlaying ? 'Pause' : 'Play');
         document.getElementById('breathCircle').classList.toggle('breathing', isPlaying);
+        UI.updateAccessories();
     };
+    audioManager.onTick = () => UI.updateMiniPlayer();
 
     // ----- reflect -----
     document.getElementById('saveReflectionBtn').addEventListener('click', () => UI.saveReflection());
@@ -169,7 +197,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     const reflectChatInput = document.getElementById('reflectChatInput');
     reflectChatInput.addEventListener('input', () => UI.resizeInterviewComposer());
     reflectChatInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
             e.preventDefault();
             document.getElementById('reflectChatForm').requestSubmit();
         }
@@ -177,23 +205,24 @@ window.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('endInterviewBtn').addEventListener('click', () => UI.endInterview());
 
     // ----- journal -----
-    document.getElementById('exportJournalBtn').addEventListener('click', () => Storage.exportJournal());
-    document.getElementById('importJournalInput').addEventListener('change', async (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        try {
-            Storage.importJournal(await file.text());
-            UI.showError('');
-            UI.renderJournal();
-        } catch (error) {
-            UI.showError('Import failed: ' + error.message);
-        }
-        e.target.value = '';
+    document.getElementById('sessionList').addEventListener('click', (e) => {
+        const row = e.target.closest('[data-session-id]');
+        if (row) UI.openSessionDetail(row.dataset.sessionId);
     });
+    document.getElementById('sessionDetailBack').addEventListener('click', () => PushPage.close('sessionDetail'));
+    document.getElementById('notebookOpen').addEventListener('click', () => PushPage.open('notebookPage'));
+    document.querySelectorAll('[data-push-back]').forEach(btn => {
+        btn.addEventListener('click', () => PushPage.close(btn.dataset.pushBack));
+    });
+    document.querySelectorAll('.push-page').forEach(page => {
+        page.addEventListener('scroll', () => {
+            page.querySelector('.flow-bar').classList.toggle('is-scrolled', page.scrollTop > 40);
+        }, { passive: true });
+    });
+
     UI.prepareOfflinePracticeForm();
     document.getElementById('offlinePracticeToggle').addEventListener('click', () => {
-        const open = document.getElementById('offlinePracticeForm').hidden;
-        UI.setOfflinePracticeFormOpen(open);
+        UI.setOfflinePracticeFormOpen(!Sheets.isOpen('offlineSheet'));
     });
     document.getElementById('offlinePracticeCancel').addEventListener('click', () => {
         UI.setOfflinePracticeFormOpen(false);
@@ -204,47 +233,79 @@ window.addEventListener('DOMContentLoaded', async () => {
     });
 
     // ----- teacher -----
+    const chatInput = document.getElementById('chatInput');
+    const chatSendBtn = document.getElementById('chatSendBtn');
+    UI._syncSendButton(chatInput, chatSendBtn);
     document.getElementById('chatForm').addEventListener('submit', (e) => {
         e.preventDefault();
         UI.sendChat();
     });
-
-    // ----- settings -----
-    document.getElementById('saveSettingsBtn').addEventListener('click', () => UI.saveSettingsFromForm());
-    document.getElementById('refreshVoicesBtn').addEventListener('click', () => UI.refreshVoices());
-    document.getElementById('ttsProviderSelect').addEventListener('change', (e) => {
-        Storage.saveSettings({ ttsProvider: e.target.value });
-        UI.populateVoiceSelect();
+    chatInput.addEventListener('input', () => {
+        autoGrow(chatInput);
+        if (!UI._chatBusy) UI._syncSendButton(chatInput, chatSendBtn);
     });
-    document.getElementById('speedRange').addEventListener('input', (e) => {
-        document.getElementById('speedValue').textContent = `${e.target.value}×`;
-    });
-    // Two-tap confirm — native confirm() is a silent no-op in the iOS WKWebView
-    // (no WKUIDelegate), so the button itself asks for confirmation.
-    const resetPathBtn = document.getElementById('resetPathBtn');
-    let resetPathTimer = null;
-    resetPathBtn.addEventListener('click', () => {
-        if (resetPathTimer) {
-            clearTimeout(resetPathTimer);
-            resetPathTimer = null;
-            resetPathBtn.textContent = 'Reset path to stage 1';
-            Journal.resetPath();
-            UI.renderHome();
-        } else {
-            resetPathBtn.textContent = 'Tap again to confirm';
-            resetPathTimer = setTimeout(() => {
-                resetPathTimer = null;
-                resetPathBtn.textContent = 'Reset path to stage 1';
-            }, 4000);
+    chatInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+            e.preventDefault();
+            document.getElementById('chatForm').requestSubmit();
         }
     });
+    document.getElementById('newChatBtn').addEventListener('click', () => UI.newChat());
+    document.getElementById('chatLog').addEventListener('click', (e) => {
+        const suggestion = e.target.closest('[data-question]');
+        if (!suggestion) return;
+        chatInput.value = suggestion.dataset.question;
+        UI.sendChat();
+    });
+
+    // ----- settings (saved as they change) -----
+    let settingsTimer = null;
+    const settingsForm = document.getElementById('settingsForm');
+    settingsForm.addEventListener('input', (e) => {
+        if (e.target.type === 'file') return;
+        if (e.target.id === 'speedRange') {
+            document.getElementById('speedValue').textContent = `${e.target.value}×`;
+        }
+        clearTimeout(settingsTimer);
+        settingsTimer = setTimeout(() => UI.saveSettingsFromForm(), 350);
+    });
+    settingsForm.addEventListener('change', (e) => {
+        if (e.target.type === 'file') return;
+        clearTimeout(settingsTimer);
+        if (e.target.id === 'ttsProviderSelect') {
+            Storage.saveSettings({ ttsProvider: e.target.value });
+            UI.populateVoiceSelect();
+        }
+        UI.saveSettingsFromForm();
+        UI.syncSelectValues();
+        if (e.target.id === 'pathEnabled') {
+            Haptics.selection();
+            UI.renderHome();
+        }
+    });
+    document.getElementById('refreshVoicesBtn').addEventListener('click', () => UI.refreshVoices());
+    document.getElementById('resetPathBtn').addEventListener('click', () => UI.confirmResetPath());
     document.getElementById('importReadingsInput').addEventListener('change', async (e) => {
         const file = e.target.files[0];
         if (!file) return;
         try {
             const n = Storage.importReadings(await file.text());
             KB.readings = Storage.getImportedReadings();
-            document.getElementById('readingsStatus').textContent = `${n} readings imported.`;
+            document.getElementById('readingsStatus').textContent = `${n} readings imported`;
+        } catch (error) {
+            UI.showError('Import failed: ' + error.message);
+        }
+        e.target.value = '';
+    });
+    document.getElementById('exportJournalBtn').addEventListener('click', () => Storage.exportJournal());
+    document.getElementById('importJournalInput').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+            Storage.importJournal(await file.text());
+            UI.showError('');
+            UI.renderJournal();
+            UI.renderPracticeWeek();
         } catch (error) {
             UI.showError('Import failed: ' + error.message);
         }
@@ -254,7 +315,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     // ----- keyboard shortcuts during a sit -----
     document.addEventListener('keydown', (e) => {
         const sitVisible = document.querySelector('[data-screen="sit"]').style.display !== 'none';
-        if (!sitVisible || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (!sitVisible || Sheets._stack.length || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
         switch (e.key.toLowerCase()) {
             case ' ':
                 e.preventDefault();
