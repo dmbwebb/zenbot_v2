@@ -11,6 +11,9 @@ BUILD=1
 [ "${3:-}" = "--no-build" ] && { BUILD=0; shift; }
 GLOB="${3:-*}"
 mkdir -p "$OUT"
+# xcodebuild test leaves the simulator shut down; install/launch need it booted.
+xcrun simctl boot "$SIM" 2>/dev/null || true
+xcrun simctl bootstatus "$SIM" >/dev/null
 APP=../DerivedData/Build/Products/Debug-iphonesimulator/ZenBot.app
 if [ "$BUILD" = 1 ]; then
   (cd .. && ./sync_webapp.sh >/dev/null && xcodegen generate >/dev/null &&
