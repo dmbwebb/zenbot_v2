@@ -103,17 +103,28 @@ final class NativeUXTests: XCTestCase {
         XCTAssertEqual(filled["topic"] as? String, "Open awareness meditation")
         XCTAssertEqual(filled["duration"] as? String, "15")
 
-        // Bells reveals the interval control; the stepper clamps at its minimum.
+        // Spoken guidance off = bells only: reveals the interval control, which offers
+        // only bells that ring inside the sit; the stepper clamps at its minimum.
         let bells = try await js("""
-            document.querySelector('#guidance input[value="bells-only"]').click();
+            const voice = document.getElementById('voiceGuidance');
+            voice.checked = false;
+            voice.dispatchEvent(new Event('change', { bubbles: true }));
             const shown = document.getElementById('intervalBellGroup').style.display !== 'none';
+            const fifteenAllowed = !document.querySelector('input[name="intervalBell"][value="15"]').disabled;
             const minus = document.querySelector('[data-step-target="duration"][data-step="-1"]');
             document.getElementById('duration').value = '1';
             minus.click();
-            return { shown, clamped: document.getElementById('duration').value };
+            return {
+                shown, fifteenAllowed, guidance: UI.getGuidance(),
+                clamped: document.getElementById('duration').value,
+                fiveDisabledAtOne: document.querySelector('input[name="intervalBell"][value="5"]').disabled,
+            };
         """) as! [String: Any]
         XCTAssertEqual(bells["shown"] as? Bool, true)
+        XCTAssertEqual(bells["guidance"] as? String, "bells-only")
+        XCTAssertEqual(bells["fifteenAllowed"] as? Bool, false, "a 15-min bell can't ring in a 15-min sit")
         XCTAssertEqual(bells["clamped"] as? String, "1")
+        XCTAssertEqual(bells["fiveDisabledAtOne"] as? Bool, true)
 
         // Beginning closes the sheet and hides the tab bar for the full-screen flow.
         try await js("""
@@ -161,6 +172,20 @@ final class NativeUXTests: XCTestCase {
         XCTAssertEqual(mini["title"] as? String, "Arriving in the Body")
         XCTAssertTrue((mini["time"] as? String ?? "").contains("left"))
         XCTAssertEqual(mini["stillPlaying"] as? Bool, true, "minimising must not stop the sit")
+
+        // One accessory slot: during a sit the home card and Path bar don't offer a new Begin.
+        let slot = try await js("""
+            const heroLabel = document.getElementById('pathBeginBtn').textContent;
+            document.querySelector('.tab[data-nav="path"]').click();
+            return {
+                heroLabel,
+                barHidden: getComputedStyle(document.getElementById('pathPracticeBar')).display === 'none',
+                miniShown: !document.getElementById('miniPlayer').hidden,
+            };
+        """) as! [String: Any]
+        XCTAssertEqual(slot["heroLabel"] as? String, "Return to your sit")
+        XCTAssertEqual(slot["barHidden"] as? Bool, true)
+        XCTAssertEqual(slot["miniShown"] as? Bool, true)
 
         // The mini player follows across tabs and leads back into the sit.
         try await js("document.querySelector('.tab[data-nav=\"journal\"]').click(); return true;")
@@ -246,6 +271,40 @@ final class NativeUXTests: XCTestCase {
         // Re-tapping the current tab pops back to the list, like UINavigationController.
         try await js("document.querySelector('.tab[data-nav=\"journal\"]').click(); return true;")
         try await waitUntil("!PushPage.isOpen('sessionDetail')")
+    }
+
+    func testClosingShowsTheWeekAndCelebratesTodaysFirstSit() async throws {
+        try await js("""
+            LLM.complete = async ({ system }) => (system || '').includes('Interview mode')
+                ? '<closing>Rest there.</closing>'
+                : '<insights></insights><suggestion>Again tomorrow.</suggestion>';
+            UI.activeSession = Journal.newSession({ topic: 'Breath', duration: 10, guidance: 'less', mode: 'guided' });
+            UI.openReflect();
+            document.getElementById('reflectionText').value = 'Quiet.';
+            document.getElementById('saveReflectionBtn').click();
+            return true;
+        """)
+        try await waitUntil("document.getElementById('reflectDoneBtn').style.display !== 'none' && !document.getElementById('reflectDoneBtn').disabled")
+        let closing = try await js("""
+            const today = document.querySelector('#closingWeek .practice-day:last-child');
+            return {
+                days: document.querySelectorAll('#closingWeek .practice-day').length,
+                celebrating: today.classList.contains('is-celebrating'),
+                complete: today.classList.contains('is-complete'),
+                note: document.getElementById('teacherClosingText').textContent,
+                status: document.getElementById('reflectChatStatus').textContent,
+            };
+        """) as! [String: Any]
+        XCTAssertEqual(closing["days"] as? Int, 7)
+        XCTAssertEqual(closing["celebrating"] as? Bool, true, "today's tick fills in on the closing screen")
+        XCTAssertEqual(closing["complete"] as? Bool, true)
+        XCTAssertEqual(closing["note"] as? String, "Saved to your journal.", "confirmation sits by Done")
+        XCTAssertEqual(closing["status"] as? String, "Finished", "the header doesn't repeat it")
+        // Back home it is already counted, so it doesn't celebrate twice.
+        try await js("document.getElementById('reflectDoneBtn').click(); return true;")
+        try await Task.sleep(nanoseconds: 600_000_000)
+        let again = try await jsBool("document.querySelector('#practiceDays .practice-day:last-child').classList.contains('is-celebrating')")
+        XCTAssertFalse(again)
     }
 
     func testPracticeBarOnlyOnPathAndChipMirrorsDuration() async throws {

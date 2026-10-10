@@ -32,7 +32,8 @@ window.addEventListener('DOMContentLoaded', async () => {
             const target = btn.dataset.nav;
             if (UI._currentScreen === target) {
                 // Re-tapping the current tab pops a pushed page, then scrolls to the top.
-                if (PushPage.isOpen('sessionDetail')) PushPage.close('sessionDetail');
+                const pushed = ['sessionDetail', 'notebookPage'].find(id => PushPage.isOpen(id));
+                if (pushed) PushPage.close(pushed);
                 else window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
                 return;
             }
@@ -67,11 +68,13 @@ window.addEventListener('DOMContentLoaded', async () => {
         if (button) UI.beginSavedMeditation(button.dataset.savedMeditation);
     });
 
-    document.getElementById('guidance').addEventListener('change', () => {
+    document.getElementById('guidance').addEventListener('change', () => Haptics.selection());
+    document.getElementById('voiceGuidance').addEventListener('change', () => {
         UI.syncGuidance();
         Haptics.selection();
     });
     document.getElementById('intervalBell').addEventListener('change', () => Haptics.selection());
+    durationInput.addEventListener('input', () => UI.syncIntervalOptions());
 
     // Steppers (− n min +) clamp to their input's min/max.
     document.addEventListener('click', (e) => {
@@ -105,7 +108,10 @@ window.addEventListener('DOMContentLoaded', async () => {
 
     // ----- Retreat Path -----
     document.getElementById('pathCardOpen').addEventListener('click', () => UI.showScreen('path'));
-    document.getElementById('pathBeginBtn').addEventListener('click', () => UI.beginPathSit());
+    document.getElementById('pathBeginBtn').addEventListener('click', () => {
+        if (UI.sitResumable()) UI.showScreen('sit');
+        else UI.beginPathSit();
+    });
 
     // Tap a waypoint to open its description; the action inside selects it for
     // practice (earlier stages can be revisited; later ones stay locked).
@@ -204,9 +210,15 @@ window.addEventListener('DOMContentLoaded', async () => {
         if (row) UI.openSessionDetail(row.dataset.sessionId);
     });
     document.getElementById('sessionDetailBack').addEventListener('click', () => PushPage.close('sessionDetail'));
-    document.getElementById('sessionDetail').addEventListener('scroll', (e) => {
-        e.currentTarget.querySelector('.flow-bar').classList.toggle('is-scrolled', e.currentTarget.scrollTop > 40);
-    }, { passive: true });
+    document.getElementById('notebookOpen').addEventListener('click', () => PushPage.open('notebookPage'));
+    document.querySelectorAll('[data-push-back]').forEach(btn => {
+        btn.addEventListener('click', () => PushPage.close(btn.dataset.pushBack));
+    });
+    document.querySelectorAll('.push-page').forEach(page => {
+        page.addEventListener('scroll', () => {
+            page.querySelector('.flow-bar').classList.toggle('is-scrolled', page.scrollTop > 40);
+        }, { passive: true });
+    });
 
     UI.prepareOfflinePracticeForm();
     document.getElementById('offlinePracticeToggle').addEventListener('click', () => {
@@ -238,6 +250,7 @@ window.addEventListener('DOMContentLoaded', async () => {
             document.getElementById('chatForm').requestSubmit();
         }
     });
+    document.getElementById('newChatBtn').addEventListener('click', () => UI.newChat());
     document.getElementById('chatLog').addEventListener('click', (e) => {
         const suggestion = e.target.closest('[data-question]');
         if (!suggestion) return;
