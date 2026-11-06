@@ -49,7 +49,7 @@ Native-app shell (v3.17): five tab screens (`home`/`path`/`journal`/`teacher`/`s
 ## Knowledge base (kb/)
 - `principles.json` (style guide + principles + talk themes), `techniques.json` (instruction modules), `path.json` (Retreat Path stages): paraphrased, committed.
 - `readings.json` (verbatim passages + pith quotes): **gitignored — never commit or publish** (repo is public, GitHub Pages live). Import into browsers via Settings → Readings.
-- `kb_build/` (gitignored): raw per-chapter extracts from the book, research notes, build scripts. Source book: `~/Downloads/experience_of_insight_goldstein/`.
+- `kb_build/` (gitignored): raw per-chapter extracts from the book, research notes, build scripts. Source book: `~/Downloads/experience_of_insight_goldstein/`. `kb/*.json` is the live source and has been hand-edited since the build (31-stage path, style-guide bans); `kb_build/principles.json` and `kb_build/path.json` are stale build outputs (13 stages), so never copy `kb_build` over `kb`.
 - Prompt builders in `prompts.js` must keep working when any KB file is missing (hosted version without readings).
 
 ## iOS wrapper (ios/)
