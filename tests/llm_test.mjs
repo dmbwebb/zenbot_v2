@@ -64,7 +64,9 @@ function textTurn(text, stopReason = 'end_turn') {
 // Registry: current models only, and every retired ID maps onto one that exists.
 const anthropicIds = CONFIG.models.anthropic.map(m => m.id);
 const openaiIds = CONFIG.models.openai.map(m => m.id);
-assert.deepEqual([...anthropicIds], ['claude-fable-5-1', 'claude-opus-5-5', 'claude-sonnet-5-5']);
+assert.deepEqual([...anthropicIds], ['claude-opus-5-5', 'claude-fable-5-1', 'claude-sonnet-5-5']);
+assert.equal(CONFIG.defaultModel, 'claude-opus-5-5');
+assert.equal(CONFIG.quickModel, 'claude-opus-5-5');
 assert.deepEqual([...openaiIds], ['gpt-6.1-sol', 'gpt-6-astra', 'gpt-6-luna']);
 assert.ok(anthropicIds.includes(CONFIG.defaultModel));
 assert.ok(anthropicIds.includes(CONFIG.quickModel));
@@ -73,13 +75,25 @@ for (const [oldId, newId] of Object.entries(CONFIG.modelUpgrades)) {
     assert.ok(anthropicIds.includes(newId) || openaiIds.includes(newId), `${oldId} → ${newId} exists`);
 }
 
-// Fresh install defaults to the new best model.
-assert.equal(Storage.getSettings().model, 'claude-fable-5-1');
+// Fresh install defaults to Opus 5.5.
+assert.equal(Storage.getSettings().model, 'claude-opus-5-5');
 
-// A saved retired model follows its upgrade, and the upgrade is persisted.
+// v3.19: a saved Claude model moves to Opus 5.5 once and the move is persisted;
+// a later re-pick in Settings sticks, and an OpenAI choice is left alone.
+store.set(CONFIG.settingsKey, JSON.stringify({ model: 'claude-fable-5-1', anthropicKey: 'sk-test' }));
+assert.equal(Storage.getSettings().model, 'claude-opus-5-5');
+const moved = JSON.parse(store.get(CONFIG.settingsKey));
+assert.equal(moved.model, 'claude-opus-5-5');
+assert.equal(moved.opus55DefaultApplied, true);
+store.set(CONFIG.settingsKey, JSON.stringify({ ...moved, model: 'claude-sonnet-5-5' }));
+assert.equal(Storage.getSettings().model, 'claude-sonnet-5-5');
+store.set(CONFIG.settingsKey, JSON.stringify({ model: 'gpt-6-luna', anthropicKey: 'sk-test' }));
+assert.equal(Storage.getSettings().model, 'gpt-6-luna');
+
+// After that move, a saved retired model follows its upgrade, and the upgrade is persisted.
 for (const [oldId, newId] of [['claude-fable-5', 'claude-fable-5-1'], ['claude-opus-4-8', 'claude-opus-5-5'],
     ['claude-sonnet-4-6', 'claude-sonnet-5-5'], ['gpt-5.5', 'gpt-6.1-sol']]) {
-    store.set(CONFIG.settingsKey, JSON.stringify({ model: oldId, anthropicKey: 'sk-test' }));
+    store.set(CONFIG.settingsKey, JSON.stringify({ model: oldId, anthropicKey: 'sk-test', opus55DefaultApplied: true }));
     assert.equal(Storage.getSettings().model, newId);
     assert.equal(JSON.parse(store.get(CONFIG.settingsKey)).model, newId);
 }
@@ -110,14 +124,14 @@ const deltas = [];
 await LLM.stream({ system: 'S', user: 'U', model: LLM.quickModel(), effort: CONFIG.quickEffort,
     maxTokens: 600, onDelta: (t) => deltas.push(t) });
 req = requests.at(-1);
-assert.equal(req.body.model, 'claude-sonnet-5-5');
+assert.equal(req.body.model, 'claude-opus-5-5');
 assert.equal(req.body.output_config.effort, 'low');
 assert.deepEqual(deltas, ['Settle.']);
 
 // An unknown saved model falls back to the default.
 nextEvents = textTurn('ok');
 await LLM.complete({ user: 'U', model: 'claude-opus-4-1' });
-assert.equal(requests.at(-1).body.model, 'claude-fable-5-1');
+assert.equal(requests.at(-1).body.model, 'claude-opus-5-5');
 
 // A refusal (whole fallback chain declined) and a length cut-off both fail loudly.
 nextEvents = textTurn('Partial', 'refusal');

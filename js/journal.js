@@ -1,20 +1,20 @@
 /* journal.js — practice journal domain logic: sessions, stats, streaks, path progress */
 
 const Journal = {
-    newSession({ topic, duration, guidance, mode, pathStage, customGuidance }) {
+    newSession({ topic, duration, guidance, mode, pathStage, customGuidance, walking }) {
         return {
             id: 's' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
             date: new Date().toISOString(),
             topic,
             duration,
             guidance,
-            mode: mode || 'guided',     // 'guided' | 'bells' | 'talk' | 'path' | 'saved' | 'offline'
+            mode: mode || 'guided',     // 'guided' | 'walking' | 'bells' | 'talk' | 'path' | 'saved' | 'offline'
+            walking: walking || null,   // walking sits: 'path' (back and forth) | 'outdoors'
             pathStage: pathStage || null,
             customGuidance: customGuidance || '',
             ratings: null,              // { concentration, mindfulness, effort } 1-5
             reflection: '',
             interview: [],              // post-sit interview: [{role: 'teacher'|'user', text}]
-            interviewPlan: null,        // v3.15: {v, opener, alternates, angles, pith} — see Prompts.planInterview
             teacherResponse: '',
             suggestion: '',
             completed: false,
@@ -85,23 +85,6 @@ const Journal = {
             }
         }
         return out;
-    },
-
-    // Opening moves (Prompts.INTERVIEW_MOVES keys) used by recent interviews.
-    recentInterviewOpeners({ limit = 6, excludeId = null } = {}) {
-        return this._pastSessions(excludeId)
-            .filter(s => s.interviewPlan && s.interviewPlan.opener)
-            .slice(0, limit)
-            .map(s => s.interviewPlan.opener);
-    },
-
-    // First-turn inquiry angles used by recent v3.15 interviews. Older plans
-    // have no angles and are simply absent from the rotation history.
-    recentInterviewAngles({ limit = 6, excludeId = null } = {}) {
-        return this._pastSessions(excludeId)
-            .filter(s => s.interviewPlan && Array.isArray(s.interviewPlan.angles) && s.interviewPlan.angles[0])
-            .slice(0, limit)
-            .map(s => s.interviewPlan.angles[0]);
     },
 
     recentTeacherClosings({ limit = 3, excludeId = null } = {}) {

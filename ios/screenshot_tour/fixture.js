@@ -33,7 +33,7 @@ Storage.saveSettings({
     journal.sessions = sits.reverse().map(([ago, topic, duration, mode, ratings, reflection, interview, response, suggestion], i) => ({
         id: 'fixture' + i, date: day(ago), topic, duration, guidance: 'medium', mode,
         pathStage: mode === 'path' ? 9 : null, customGuidance: '', ratings, reflection,
-        interview, interviewPlan: null, teacherResponse: response, suggestion, completed: true,
+        interview, teacherResponse: response, suggestion, completed: true,
     }));
     journal.insights = [
         '**Working on now**',

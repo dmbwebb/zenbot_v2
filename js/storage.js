@@ -85,6 +85,13 @@ const Storage = {
             settings.model = upgradedModel;
             this._set(CONFIG.settingsKey, settings);
         }
+        // v3.19 migration (one-time): Duncan chose Opus 5.5 for Aware, so a saved
+        // Claude model moves to it once; a later re-pick in Settings sticks.
+        if (!settings.opus55DefaultApplied) {
+            if (String(settings.model).startsWith('claude-')) settings.model = CONFIG.defaultModel;
+            settings.opus55DefaultApplied = true;
+            this._set(CONFIG.settingsKey, settings);
+        }
         // env.local.js (gitignored, local/iOS-bundle only) seeds keys not set in the UI.
         // Overlay at read time — never persisted, so removing the file removes the keys.
         const env = window.ZENBOT_ENV || {};

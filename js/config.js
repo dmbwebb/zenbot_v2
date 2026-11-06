@@ -1,14 +1,14 @@
 /* config.js — constants, defaults, model & voice registries */
 
-const VERSION = '3.18';
+const VERSION = '3.19';
 const DEBUG = false;
 
 const CONFIG = {
     // LLM providers. Anthropic preferred; OpenAI is the fallback if only an OpenAI key is set.
     models: {
         anthropic: [
-            { id: 'claude-fable-5-1', label: 'Fable 5.1 (best)' },
             { id: 'claude-opus-5-5', label: 'Opus 5.5' },
+            { id: 'claude-fable-5-1', label: 'Fable 5.1' },
             { id: 'claude-sonnet-5-5', label: 'Sonnet 5.5 (faster)' },
         ],
         openai: [
@@ -24,10 +24,11 @@ const CONFIG = {
         'claude-sonnet-4-6': 'claude-sonnet-5-5',
         'gpt-5.5': 'gpt-6.1-sol',
     },
-    defaultModel: 'claude-fable-5-1',
-    // Cheaper/faster model for small calls (pep talk). Sonnet 5.5 always thinks and
-    // thinking counts toward max_tokens, so these calls run at low effort.
-    quickModel: 'claude-sonnet-5-5',
+    // Duncan's choice (Nov 2026): Opus 5.5 for every Anthropic call.
+    defaultModel: 'claude-opus-5-5',
+    // Model for small calls (the pre-sit word), at low effort so it starts quickly:
+    // it always thinks, and thinking counts toward max_tokens.
+    quickModel: 'claude-opus-5-5',
     quickEffort: 'low',
 
     anthropic: {
