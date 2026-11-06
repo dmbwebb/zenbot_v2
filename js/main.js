@@ -62,6 +62,10 @@ window.addEventListener('DOMContentLoaded', async () => {
         });
     });
     document.getElementById('customSitBtn').addEventListener('click', () => UI.openComposer());
+    document.getElementById('walkingBtn').addEventListener('click', () => {
+        UI.openComposer({ topic: 'Walking meditation', duration: 15, walking: true });
+    });
+    document.getElementById('walkingWhere').addEventListener('change', () => Haptics.selection());
 
     document.getElementById('savedMeditationList').addEventListener('click', (event) => {
         const button = event.target.closest('[data-saved-meditation]');
@@ -103,7 +107,7 @@ window.addEventListener('DOMContentLoaded', async () => {
             UI.showError('Choose a duration.');
             return;
         }
-        UI.beginSession({ topic: topic || 'Silent sitting', duration, guidance });
+        UI.beginSession({ topic: topic || 'Silent sitting', duration, guidance, walking: UI.getWalking() });
     });
 
     // ----- Retreat Path -----

@@ -15,19 +15,20 @@ Runs entirely in the browser — no backend, your API keys stay in local storage
 2. **Prepare** — an inspiring passage appears instantly, a short personal word from
    the teacher streams in (grounded in your practice journal), while your meditation
    is composed and voiced in the background.
-3. **Sit** — bells, precise guidance, long silences. Wake lock keeps the screen alive.
-4. **Reflect** — write what you noticed, rate the sit. The teacher responds, and your
-   cumulative "teacher's notebook" is rewritten to carry today into tomorrow.
+3. **Sit** — bells, precise guidance, long silences. Audio keeps playing with the screen locked.
+4. **Reflect** — write what you noticed, rate the sit. The teacher talks it through with you,
+   and your cumulative "teacher's notebook" is rewritten to carry today into tomorrow.
 
-Plus: **Ask the Teacher** (practice Q&A chat), **Evening talks** (short generated dharma
-talks), **bells-only sits** with optional interval bells, and a **Retreat Path** that follows
-the book's actual 30-day instruction sequence.
+Plus: **guided walking meditation** (back and forth on a short path, or out walking, with the
+phone in your pocket), **Ask the Teacher** (practice Q&A chat), **Evening talks** (short
+generated dharma talks), **bells-only sits** with optional interval bells, and a **Retreat
+Path** that follows the book's actual 30-day instruction sequence.
 
 ## Setup
 
 1. Open the app (GitHub Pages or `python3 -m http.server` locally).
 2. In **Settings**, paste:
-   - an **Anthropic API key** (script generation, pep talks, reflections, chat) — required
+   - an **Anthropic API key** (Claude Opus 5.5: scripts, pep talks, reflections, chat) — required
    - an **ElevenLabs API key** (the voice) — recommended; ~£5/mo Starter tier covers daily sits
    - an **OpenAI API key** — optional fallback for both
 3. Optionally import `kb/readings.json` (the verbatim readings library — not in this repo,

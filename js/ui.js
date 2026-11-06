@@ -340,14 +340,29 @@ const UI = {
     },
 
     // The custom-sit sheet; presets open it pre-filled so length and guidance can still change.
-    openComposer({ topic = '', duration = null } = {}) {
+    // A walking meditation is always spoken, so its sheet asks where instead.
+    _composerWalking: false,
+    openComposer({ topic = '', duration = null, walking = false } = {}) {
+        this._composerWalking = walking;
         const prompt = document.getElementById('prompt');
         prompt.value = topic;
         if (duration) document.getElementById('duration').value = String(duration);
-        if (topic && this.getGuidance() === 'bells-only') this.setGuidance('medium');
+        if ((topic || walking) && this.getGuidance() === 'bells-only') this.setGuidance('medium');
+        document.getElementById('walkingGroup').hidden = !walking;
+        document.getElementById('voiceGuidanceGroup').hidden = walking;
         this.syncGuidance();
-        document.getElementById('composerTitle').textContent = topic ? 'Ready to sit' : 'New sit';
+        let title = 'New sit';
+        if (walking) title = 'Walking meditation';
+        else if (topic) title = 'Ready to sit';
+        document.getElementById('composerTitle').textContent = title;
         Sheets.open('composerSheet');
+    },
+
+    // 'path' | 'outdoors' when the composer is set up for a walk, else null.
+    getWalking() {
+        if (!this._composerWalking) return null;
+        const checked = document.querySelector('input[name="walkingWhere"]:checked');
+        return checked ? checked.value : 'path';
     },
 
     // Spoken guidance on → less/medium/more; off → a silent, bells-only sit.
@@ -745,7 +760,8 @@ const UI = {
         Haptics.light();
     },
 
-    async beginSession({ topic, duration, guidance, mode, pathStage, customGuidance }) {
+    // walking: 'path' | 'outdoors' for a guided walking meditation, else null.
+    async beginSession({ topic, duration, guidance, mode, pathStage, customGuidance, walking = null }) {
         // Debounce accidental double-clicks — each call kicks off paid LLM work
         // (the _genToken guard discards the first result but not its cost).
         if (Date.now() - this._lastBeginAt < 1000) return;
@@ -764,11 +780,16 @@ const UI = {
         audioManager.stopPlayback();
         Haptics.medium();
 
+        let sessionMode = 'guided';
+        if (isBells) sessionMode = 'bells';
+        else if (pathStage) sessionMode = 'path';
+        else if (walking) sessionMode = 'walking';
         this.activeSession = Journal.newSession({
             topic, duration, guidance,
-            mode: isBells ? 'bells' : (pathStage ? 'path' : 'guided'),
+            mode: sessionMode,
             pathStage: pathStage ? pathStage.stage : null,
             customGuidance,
+            walking,
         });
 
         // Prepare screen
@@ -776,7 +797,10 @@ const UI = {
         const eyebrow = pathStage
             ? `Retreat Path · Stage ${pathStage.stage} · ${duration} min`
             : `${isBells ? 'Bells only' : topic} · ${duration} min`;
-        this._resetPrepare({ eyebrow });
+        const beginLabel = walking ? 'Begin walking' : 'Begin sitting';
+        this._resetPrepare(walking
+            ? { eyebrow, heading: 'Before you walk', status: 'Composing your walk…', action: beginLabel }
+            : { eyebrow });
         const readingCard = document.getElementById('prepareReadingCard');
         const pepEl = document.getElementById('pepTalk');
         const statusText = document.getElementById('buildStatusText');
@@ -798,13 +822,14 @@ const UI = {
             // 2. Pep talk — streams in (best effort; failures are non-fatal).
             const settings = Storage.getSettings();
             if (settings.anthropicKey || settings.openaiKey) {
-                const pep = Prompts.pepTalk({ topic, duration, passage, pathStage, customGuidance });
+                const pep = Prompts.pepTalk({ topic, duration, passage, pathStage, customGuidance, walking });
                 LLM.stream({
                     system: pep.system,
                     user: pep.user,
                     model: LLM.quickModel(),
                     effort: CONFIG.quickEffort,
-                    maxTokens: 600,
+                    // Thinking counts toward this cap on every current model; a cap is not a cost.
+                    maxTokens: 2000,
                     onDelta: (text) => {
                         if (isCancelled()) return;
                         pepEl.style.display = 'block';
@@ -822,17 +847,20 @@ const UI = {
                 await audioManager.createBellsOnlyMeditation(duration, interval, meta, isCancelled);
                 progressFill.style.width = '100%';
             } else {
-                statusText.textContent = 'Composing your sit…';
+                statusText.textContent = walking ? 'Composing your walk…' : 'Composing your sit…';
                 progressFill.style.width = '8%';
-                const technique = KB.matchTechnique(topic, pathStage ? pathStage.technique_key : null);
+                let techniqueKey = null;
+                if (pathStage) techniqueKey = pathStage.technique_key;
+                else if (walking) techniqueKey = 'intentions_walking';
+                const technique = KB.matchTechnique(topic, techniqueKey);
                 const promptParts = Prompts.meditationScript({
-                    topic, duration, guidance, technique, pathStage, passage, customGuidance,
+                    topic, duration, guidance, technique, pathStage, passage, customGuidance, walking,
                 });
                 const raw = await LLM.complete({
                     system: promptParts.system,
                     user: promptParts.user,
                     model: settings.model,
-                    maxTokens: 8000,
+                    maxTokens: 16000,
                 });
                 if (isCancelled()) return;
                 this.activeScript = this.extractScript(raw);
@@ -847,16 +875,16 @@ const UI = {
             }
             if (isCancelled()) return;
             statusText.textContent = 'Ready when you are.';
-            this._prepareReady('Begin sitting');
+            this._prepareReady(beginLabel);
             // Retreat Path sits start themselves once the reading has had time
             // to be read — the countdown is visible and cancellable.
             if (pathStage) this._scheduleAutoStart();
         } catch (error) {
             if (error.cancelled || isCancelled()) return;
             console.error('Generation failed:', error);
-            const retryArgs = { topic, duration, guidance, mode, pathStage, customGuidance };
+            const retryArgs = { topic, duration, guidance, mode, pathStage, customGuidance, walking };
             this.showScreen(this._lastTab);
-            this.showError(`Could not prepare the sit: ${error.message}`, {
+            this.showError(`Could not prepare the ${walking ? 'walk' : 'sit'}: ${error.message}`, {
                 action: { label: 'Try again', run: () => this.beginSession(retryArgs) },
             });
         }
@@ -876,8 +904,6 @@ const UI = {
 
     extractScript(raw) {
         let script = raw;
-        const outlineMatch = script.match(/<meditation_outline>([\s\S]*?)<\/meditation_outline>/);
-        if (outlineMatch) console.log('Outline:', outlineMatch[1].trim());
         const scriptMatch = script.match(/<meditation_script>([\s\S]*?)<\/meditation_script>/);
         if (scriptMatch) script = scriptMatch[1].trim();
         // Normalize pause variants the model might emit — anything that escapes the strict
@@ -947,6 +973,7 @@ const UI = {
         if (!session) return '';
         const labels = {
             path: `Retreat Path · Stage ${session.pathStage}`,
+            walking: `Walking · ${session.duration} min · ${session.guidance} guidance`,
             saved: 'Saved meditation',
             bells: 'Bells only',
             talk: 'Evening talk',
@@ -1015,6 +1042,8 @@ const UI = {
         endBtn.style.display = 'none';
         endBtn.disabled = false;
         document.getElementById('reflectBarTitle').textContent = 'Reflection';
+        document.getElementById('reflectHeading').textContent =
+            this.activeSession && this.activeSession.mode === 'walking' ? 'How was your walk?' : 'How was your sit?';
         const chatInput = document.getElementById('reflectChatInput');
         chatInput.value = '';
         chatInput.style.height = '';
@@ -1109,9 +1138,6 @@ const UI = {
         session.ratings = this.readRatings();
         session.completed = true;
         session.interview = [];
-        // Fix the interview's opening move now, so every turn and retry works
-        // from the same plan and it persists with the first save below.
-        session.interviewPlan = Prompts.planInterview(session);
         const celebrateToday = session.mode !== 'talk' && !Journal.hasMeditatedToday();
 
         // The sit counts NOW — an abandoned interview must not lose the session

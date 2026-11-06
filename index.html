@@ -76,6 +76,16 @@
       </button>
     </div>
 
+    <h2 class="group-header">Walking</h2>
+    <div class="group">
+      <button type="button" class="row" id="walkingBtn">
+        <span class="row-text"><span class="row-title">Walking meditation</span>
+          <span class="row-subtitle">Guided, with the phone in your pocket</span></span>
+        <span class="row-value">15 min</span>
+        <svg class="row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5.5 6.5 6.5L9 18.5"/></svg>
+      </button>
+    </div>
+
     <h2 class="group-header" id="savedMeditationsTitle">Saved for offline</h2>
     <div class="group" id="savedMeditationList" aria-labelledby="savedMeditationsTitle"></div>
     <p class="group-footer">Recorded sits that play without a connection.</p>
@@ -195,7 +205,7 @@
     </header>
 
     <div id="reflectForm" class="flow-content">
-      <h2 class="flow-heading">How was your sit?</h2>
+      <h2 class="flow-heading" id="reflectHeading">How was your sit?</h2>
       <div class="group">
         <label class="visually-hidden" for="reflectionText">Your reflection</label>
         <textarea id="reflectionText" class="field-textarea" rows="5"
@@ -516,7 +526,14 @@
             </div>
           </div>
         </div>
-        <div class="group group-spaced">
+        <div id="walkingGroup" hidden>
+          <h3 class="group-header">Where you'll walk</h3>
+          <div class="segmented" id="walkingWhere" role="radiogroup" aria-label="Where you'll walk">
+            <label><input type="radio" name="walkingWhere" value="path" checked><span>Back and forth</span></label>
+            <label><input type="radio" name="walkingWhere" value="outdoors"><span>Out walking</span></label>
+          </div>
+        </div>
+        <div class="group group-spaced" id="voiceGuidanceGroup">
           <label class="row field-row switch-row" for="voiceGuidance">
             <span class="row-title">Spoken guidance</span>
             <input type="checkbox" id="voiceGuidance" class="switch" role="switch" checked>
