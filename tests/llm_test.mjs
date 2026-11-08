@@ -167,4 +167,26 @@ assert.equal(openaiBody.model, 'gpt-6.1-sol');
 assert.ok(!('output_config' in openaiBody) && !('fallbacks' in openaiBody));
 assert.equal(LLM.quickModel(), 'gpt-6.1-sol');
 
+// With both keys saved, picking a GPT model in Settings routes every call (main and
+// quick) to OpenAI; Anthropic is never contacted (v3.20 fix: it used to swap in Opus).
+store.set(CONFIG.settingsKey, JSON.stringify({ model: 'gpt-6-luna', anthropicKey: 'sk-test', openaiKey: 'sk-oa',
+    opus55DefaultApplied: true }));
+const urls = [];
+context.fetch = async (url, init) => {
+    urls.push(url);
+    openaiBody = JSON.parse(init.body);
+    return { ok: true, status: 200, json: async () => ({ choices: [{ finish_reason: 'stop', message: { content: 'Hi' } }] }) };
+};
+assert.equal(await LLM.complete({ user: 'U', model: Storage.getSettings().model }), 'Hi');
+assert.equal(openaiBody.model, 'gpt-6-luna');
+assert.equal(LLM.quickModel(), 'gpt-6-luna');
+await LLM.complete({ user: 'U', model: LLM.quickModel(), effort: CONFIG.quickEffort });
+assert.equal(await LLM.complete({ user: 'U' }), 'Hi');
+assert.ok(urls.length === 3 && urls.every(u => u === CONFIG.openai.chatUrl), `all calls go to OpenAI: ${urls}`);
+
+// A GPT model saved without an OpenAI key still falls back to Anthropic.
+store.set(CONFIG.settingsKey, JSON.stringify({ model: 'gpt-6.1-sol', anthropicKey: 'sk-test', opus55DefaultApplied: true }));
+assert.deepEqual({ ...LLM.resolveModel('gpt-6.1-sol') }, { provider: 'anthropic', model: 'claude-opus-5-5' });
+assert.equal(LLM.quickModel(), 'claude-opus-5-5');
+
 console.log('PASS tests/llm_test.mjs');

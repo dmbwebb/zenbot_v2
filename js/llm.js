@@ -1,4 +1,4 @@
-/* llm.js — LLM client. Anthropic (preferred, browser-direct) with OpenAI fallback.
+/* llm.js — LLM client. Anthropic (browser-direct) or OpenAI, following the model picked in Settings.
    Anthropic notes (verified 2026-06):
    - CORS opt-in header: anthropic-dangerous-direct-browser-access: true
    - content is an ARRAY of blocks; a thinking block may precede text — filter type === "text"
@@ -8,25 +8,38 @@
    - a safety decline is stop_reason "refusal"; `fallbacks: 'default'` retries it server-side */
 
 const LLM = {
-    provider() {
+    // The provider whose registry lists this model id, or null.
+    _providerOf(model) {
+        return Object.keys(CONFIG.models).find(p => CONFIG.models[p].some(m => m.id === model)) || null;
+    },
+
+    // The model's own provider when its key is set, so a GPT model picked in Settings
+    // uses OpenAI even with an Anthropic key saved; otherwise Anthropic, then OpenAI.
+    // With no model given, follows the model saved in Settings.
+    provider(model = Storage.getSettings().model) {
         const s = Storage.getSettings();
+        const own = this._providerOf(model);
+        if (own === 'anthropic' && s.anthropicKey) return own;
+        if (own === 'openai' && s.openaiKey) return own;
         if (s.anthropicKey) return 'anthropic';
         if (s.openaiKey) return 'openai';
         return null;
     },
 
-    // Resolve a model for the active provider; fall back if the configured model
-    // belongs to a provider whose key is missing.
+    // Resolve a model for its provider; fall back if the requested model is unknown
+    // or belongs to a provider whose key is missing.
     resolveModel(requested) {
-        const provider = this.provider();
+        const provider = this.provider(requested);
         if (!provider) throw new Error('No API key configured. Add one in Settings.');
-        const ids = CONFIG.models[provider].map(m => m.id);
-        if (requested && ids.includes(requested)) return { provider, model: requested };
+        if (this._providerOf(requested) === provider) return { provider, model: requested };
         return { provider, model: provider === 'anthropic' ? CONFIG.defaultModel : CONFIG.models.openai[0].id };
     },
 
+    // Small calls stay on the provider of the model saved in Settings.
     quickModel() {
-        return this.provider() === 'anthropic' ? CONFIG.quickModel : CONFIG.models.openai[0].id;
+        const saved = Storage.getSettings().model;
+        if (this.provider(saved) === 'anthropic') return CONFIG.quickModel;
+        return this._providerOf(saved) === 'openai' ? saved : CONFIG.models.openai[0].id;
     },
 
     // One-shot completion. Streams under the hood for robustness; returns full text.

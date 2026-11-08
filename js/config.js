@@ -1,10 +1,10 @@
 /* config.js — constants, defaults, model & voice registries */
 
-const VERSION = '3.19';
+const VERSION = '3.20';
 const DEBUG = false;
 
 const CONFIG = {
-    // LLM providers. Anthropic preferred; OpenAI is the fallback if only an OpenAI key is set.
+    // LLM providers. The provider follows the model picked in Settings when its key is set; otherwise Anthropic, then OpenAI.
     models: {
         anthropic: [
             { id: 'claude-opus-5-5', label: 'Opus 5.5' },
