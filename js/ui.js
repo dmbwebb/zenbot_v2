@@ -1775,6 +1775,7 @@ const UI = {
         const select = document.getElementById('voiceSelect');
         select.innerHTML = '';
         const provider = TTS.effectiveProvider();
+        select.dataset.provider = provider;
         document.getElementById('refreshVoicesBtn').style.display = provider === 'elevenlabs' ? '' : 'none';
         document.getElementById('elevenPaceGroup').style.display =
             provider === 'elevenlabs' && !TTS.elevenIsV3() ? '' : 'none';
@@ -1818,8 +1819,7 @@ const UI = {
     // Settings save as they change, like iOS Settings — there is no Save button.
     saveSettingsFromForm() {
         const select = document.getElementById('voiceSelect');
-        const provider = TTS.effectiveProvider();
-        const patch = {
+        Storage.saveSettings({
             anthropicKey: document.getElementById('anthropicKey').value.trim(),
             elevenlabsKey: document.getElementById('elevenlabsKey').value.trim(),
             openaiKey: document.getElementById('openaiKey').value.trim(),
@@ -1828,14 +1828,21 @@ const UI = {
             userName: document.getElementById('userName').value.trim() || 'friend',
             pathEnabled: document.getElementById('pathEnabled').checked,
             elevenSpeed: parseFloat(document.getElementById('speedRange').value),
-        };
-        if (provider === 'elevenlabs') {
-            patch.elevenVoiceId = select.value;
-            patch.elevenVoiceName = select.options[select.selectedIndex]?.textContent || '';
+        });
+        // A key just typed can switch the engine while the picker still lists the
+        // other engine's voices; saving then stored e.g. 'onyx' as the ElevenLabs
+        // voice. Repopulate for the new engine instead of saving a stale pick.
+        const provider = TTS.effectiveProvider();
+        if (select.dataset.provider !== provider) {
+            this.populateVoiceSelect();
+        } else if (provider === 'elevenlabs') {
+            Storage.saveSettings({
+                elevenVoiceId: select.value,
+                elevenVoiceName: select.options[select.selectedIndex]?.textContent || '',
+            });
         } else {
-            patch.openaiVoice = select.value;
+            Storage.saveSettings({ openaiVoice: select.value });
         }
-        Storage.saveSettings(patch);
     },
 
     async refreshVoices() {

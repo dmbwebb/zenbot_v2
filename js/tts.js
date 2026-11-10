@@ -34,16 +34,25 @@ const TTS = {
         return text.split(/(?<=[.!?…])\s+/).map(t => t.trim()).filter(Boolean);
     },
 
+    // The ElevenLabs voice for one sit. A rotation entry (Theo Silk or Artaius)
+    // resolves at random here; callers pick once per sit so the voice never
+    // changes mid-meditation.
+    pickElevenVoice() {
+        const id = Storage.getSettings().elevenVoiceId;
+        const pool = CONFIG.elevenlabs.voiceRotations?.[id];
+        return pool ? pool[Math.floor(Math.random() * pool.length)] : id;
+    },
+
     // Render one instruction block. Both providers return one AudioBuffer per block.
-    async synthesizeBlock(text, { previousText, nextText, audioContext }) {
+    async synthesizeBlock(text, { previousText, nextText, audioContext, voiceId }) {
         if (this.effectiveProvider() === 'elevenlabs') {
-            const buffer = await this._elevenLabs(text, { previousText, nextText, audioContext });
+            const buffer = await this._elevenLabs(text, { previousText, nextText, audioContext, voiceId });
             return [buffer];
         }
         return [await this._openai(text, audioContext)];
     },
 
-    async _elevenLabs(text, { previousText, nextText, audioContext }) {
+    async _elevenLabs(text, { previousText, nextText, audioContext, voiceId }) {
         const s = Storage.getSettings();
         const body = { model_id: CONFIG.elevenlabs.defaultModelId };
         if (this.elevenIsV3()) {
@@ -65,7 +74,7 @@ const TTS = {
             if (nextText) body.next_text = nextText;
         }
 
-        const url = `${CONFIG.elevenlabs.baseUrl}/text-to-speech/${s.elevenVoiceId}` +
+        const url = `${CONFIG.elevenlabs.baseUrl}/text-to-speech/${voiceId || this.pickElevenVoice()}` +
                     `?output_format=${CONFIG.elevenlabs.outputFormat}`;
         const resp = await fetch(url, {
             method: 'POST',

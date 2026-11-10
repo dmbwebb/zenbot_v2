@@ -1,6 +1,6 @@
 /* config.js — constants, defaults, model & voice registries */
 
-const VERSION = '3.20';
+const VERSION = '3.21';
 const DEBUG = false;
 
 const CONFIG = {
@@ -48,10 +48,15 @@ const CONFIG = {
     },
     elevenlabs: {
         baseUrl: 'https://api.elevenlabs.io/v1',
-        // Theo Silk (community library voice) on Eleven v3 — chosen from the Oct 2026
-        // listening test over Onyx and George. Library voices work by ID without adding.
-        defaultVoiceId: 'UmQN7jS1Ee8B1czsUtQh',
-        defaultVoiceName: 'Theo Silk (deep, British, meditative)',
+        // Theo Silk and Artaius (community library voices) on Eleven v3, from the
+        // Oct 2026 listening test; library voices work by ID without adding. Since
+        // v3.21 the default picks one of the two at random for each sit.
+        defaultVoiceId: 'alternate:theo-artaius',
+        defaultVoiceName: 'Theo Silk or Artaius (random each sit)',
+        // Picker entries that resolve to one concrete voice per sit (TTS.pickElevenVoice).
+        voiceRotations: {
+            'alternate:theo-artaius': ['UmQN7jS1Ee8B1czsUtQh', 'b7MDAvO8w5EIC2H7xdXI'],
+        },
         defaultModelId: 'eleven_v3',
         outputFormat: 'mp3_44100_128',
         voiceSettings: {
@@ -64,7 +69,9 @@ const CONFIG = {
         },
         // Voices that suit meditation (premade IDs verified against GET /v1/voices, Jun 2026).
         suggestedVoices: [
+            { id: 'alternate:theo-artaius', name: 'Theo Silk or Artaius (random each sit)' },
             { id: 'UmQN7jS1Ee8B1czsUtQh', name: 'Theo Silk (deep, British, meditative)' },
+            { id: 'b7MDAvO8w5EIC2H7xdXI', name: 'Artaius (calm, British narrator)' },
             { id: 'JBFqnCBsd6RMkjVDRZzb', name: 'George (warm storyteller)' },
             { id: 'nPczCjzI2devNBz1zQrb', name: 'Brian (deep, resonant)' },
             { id: 'onwK4e9ZLuTAKqWW03F9', name: 'Daniel (steady)' },

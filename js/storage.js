@@ -78,6 +78,17 @@ const Storage = {
             settings.theoSilkDefaultApplied = true;
             this._set(CONFIG.settingsKey, settings);
         }
+        // v3.21 migration (one-time): Duncan wanted Artaius alongside Theo Silk, a
+        // random one per sit, so an install still on Theo Silk moves to that
+        // rotation once; re-picking Theo Silk alone afterwards sticks.
+        if (!settings.theoArtaiusAlternateApplied) {
+            if (settings.elevenVoiceId === 'UmQN7jS1Ee8B1czsUtQh') {
+                settings.elevenVoiceId = CONFIG.elevenlabs.defaultVoiceId;
+                settings.elevenVoiceName = CONFIG.elevenlabs.defaultVoiceName;
+            }
+            settings.theoArtaiusAlternateApplied = true;
+            this._set(CONFIG.settingsKey, settings);
+        }
         // v3.18 migration: a model saved in Settings that has been retired moves to
         // its successor, per CONFIG.modelUpgrades.
         const upgradedModel = CONFIG.modelUpgrades[settings.model];

@@ -159,6 +159,7 @@ class AudioManager {
         place(this.bellBuffer);
         silence(3); // breathing room after the opening bell
 
+        const voiceId = TTS.pickElevenVoice(); // one voice for the whole sit
         let done = 0;
         for (const seg of segments) {
             if (isCancelled()) throw this._cancelled();
@@ -171,6 +172,7 @@ class AudioManager {
                     previousText: speechSegments[i - 1]?.text || '',
                     nextText: speechSegments[i + 1]?.text || '',
                     audioContext: this.audioContext,
+                    voiceId,
                 });
                 for (let j = 0; j < blockBuffers.length; j++) {
                     place(await this._toTargetRate(blockBuffers[j]));

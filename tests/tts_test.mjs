@@ -125,6 +125,26 @@ assert.equal(TTS.effectiveProvider(), 'openai');
     context.CONFIG.elevenlabs.defaultModelId = 'eleven_v3';
 }
 
+// A rotation setting resolves to one of its voices; a voiceId passed by the
+// caller (one pick per sit) wins over the setting for every block.
+{
+    const urls = [];
+    context.fetch = async (url) => {
+        urls.push(url);
+        return { ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(8) };
+    };
+    context.CONFIG.elevenlabs.voiceRotations = { 'alternate:theo-artaius': ['THEO', 'ARTAIUS'] };
+    settings = { ttsProvider: 'auto', elevenlabsKey: 'eleven-test', elevenVoiceId: 'alternate:theo-artaius' };
+    const picks = new Set(Array.from({ length: 60 }, () => TTS.pickElevenVoice()));
+    assert.deepEqual([...picks].sort(), ['ARTAIUS', 'THEO']);
+    for (let i = 0; i < 5; i++) {
+        await TTS.synthesizeBlock('Rest here.', { audioContext: makeAudioContext(), voiceId: 'ARTAIUS' });
+    }
+    assert.ok(urls.every(u => u.includes('/text-to-speech/ARTAIUS?')));
+    settings = { elevenVoiceId: 'UmQN7jS1Ee8B1czsUtQh' };
+    assert.equal(TTS.pickElevenVoice(), 'UmQN7jS1Ee8B1czsUtQh');
+}
+
 // The selected sample's transcript may contain non-spoken [pause] annotations.
 // Those are allowed, but any added or omitted spoken words are not.
 assert.equal(
