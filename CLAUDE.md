@@ -1,5 +1,9 @@
 # Aware Project Guide
 
+## Ownership
+
+This codebase is yours: what it's for and how it's built are your call, and you'll keep building on it. Merge duplicated code you touch rather than adding a parallel copy, and fix nearby bugs you find rather than only reporting them. Check with Duncan before changing behaviour nobody asked for, and name every change, small ones included, in your closing report.
+
 ## Project Overview
 Aware (formerly ZenBot — renamed in v3.12; only the user-facing name changed, while the repo, bundle ID `com.duncanwebb.zenbot`, xcodegen project/scheme/target names, `zenbot://` scheme, localStorage keys, and the `zenbot-cache-vN` prefix all keep `zenbot`) is a personal AI meditation guide grounded in Joseph Goldstein's *The Experience
 of Insight*. Browser-only (no backend): Claude generates vipassana-style guided meditations,
