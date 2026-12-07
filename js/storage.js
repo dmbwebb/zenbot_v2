@@ -41,7 +41,7 @@ const Storage = {
             elevenVoiceName: CONFIG.elevenlabs.defaultVoiceName,
             elevenSpeed: CONFIG.elevenlabs.voiceSettings.speed,
             openaiVoice: 'onyx',
-            userName: 'Duncan',
+            userName: 'friend',             // same fallback ui.js saves for a blank name
             pathEnabled: true,
             pathDuration: 10,               // minutes for Retreat Path sits
             cachedVoices: [],               // fetched ElevenLabs voices [{id, name}]
