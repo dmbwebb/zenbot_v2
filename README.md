@@ -7,6 +7,8 @@ Generates precise, vipassana-style guided meditations with Claude, speaks them w
 ElevenLabs voice, shows you something worth reading before you sit, and keeps a cumulative
 practice journal that makes every next session smarter.
 
+![Aware on iPhone: the home screen, the Retreat Path, a guided sit playing, and the post-sit chat with the teacher](docs/screenshot.png)
+
 Runs entirely in the browser — no backend, your API keys stay in local storage.
 
 ## The flow
