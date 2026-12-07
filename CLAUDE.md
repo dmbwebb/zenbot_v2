@@ -80,4 +80,4 @@ SwiftUI + WKWebView over a custom `zenbot://` scheme; bundles the web app + full
 
 ## Deployment
 GitHub Pages from `main` → http://www.duncan-webb.com/zenbot_v2/. Remember: anything committed is public.
-- Work happens on the local `v3` branch, which has no remote. `origin/main`, which Pages serves, is still v2.6 (Mar 2026), so a v3 release reaches Duncan only through TestFlight. Publishing to the web means `git push origin v3:main` (a fast-forward of the whole v3 line, made public); that is Duncan's call, so ask before suggesting it as a routine deploy step.
+- Work happens on the local `v3` branch, which has no remote. Publishing to the web means `git push origin v3:main` (a fast-forward, every commit made public); v3.21 was published that way on 2026-12-07 after a history scan for keys, book passages and personal details. Each publish is Duncan's call, so ask before treating it as a routine deploy step, and rescan the new commits first.
